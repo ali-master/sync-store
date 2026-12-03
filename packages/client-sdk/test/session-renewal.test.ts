@@ -146,3 +146,36 @@ test("manual renewal and offline startup never fetch another delegated token", a
     server.stop(true);
   }
 });
+
+test("going offline aborts initial session acquisition even if the provider later returns", async () => {
+  let online = true,
+    attempts = 0;
+  let notify: ((value: boolean) => void) | undefined;
+  let signal: AbortSignal | undefined;
+  const provider = Promise.withResolvers<BrowserSession>();
+  const pending = SyncStore.connect({
+    serverUrl: "https://unused.invalid",
+    mode: "http",
+    connectivity: {
+      isOnline: () => online,
+      subscribe: (fn) => {
+        notify = fn;
+        return () => {
+          notify = undefined;
+        };
+      },
+    },
+    session: async (abort) => {
+      attempts++;
+      signal = abort;
+      return provider.promise;
+    },
+  });
+  online = false;
+  notify!(false);
+  expect(signal?.aborted).toBe(true);
+  await expect(pending).rejects.toThrow("Network is offline");
+  provider.resolve(session("late"));
+  expect(notify).toBeUndefined();
+  expect(attempts).toBe(1);
+});

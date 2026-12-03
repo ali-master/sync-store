@@ -1,4 +1,31 @@
-import type { BrowserSession } from "../types";
+import type { BrowserSession, ConnectivitySignal } from "../types";
+
+/** Stop waiting immediately when offline, even if an application provider ignores its signal. */
+export function acquireBrowserSession(
+  provider: (signal?: AbortSignal) => Promise<BrowserSession>,
+  connectivity: ConnectivitySignal,
+) {
+  const abort = new AbortController();
+  let stop: (() => void) | undefined;
+  return new Promise<BrowserSession>((resolve, reject) => {
+    const offline = () => {
+      const error = new Error("Network is offline");
+      abort.abort(error);
+      reject(error);
+    };
+    stop = connectivity.subscribe((online) => {
+      if (!online) offline();
+    });
+    if (!connectivity.isOnline() || abort.signal.aborted) {
+      offline();
+      return;
+    }
+    provider(abort.signal).then((session) => {
+      if (!connectivity.isOnline()) offline();
+      else resolve(session);
+    }, reject);
+  }).finally(() => stop?.());
+}
 
 export function validateBrowserSession(session: BrowserSession) {
   if (

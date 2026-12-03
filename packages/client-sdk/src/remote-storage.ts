@@ -1,4 +1,8 @@
-import { DelegatedSession, validateBrowserSession } from "./core/delegated-session";
+import {
+  acquireBrowserSession,
+  DelegatedSession,
+  validateBrowserSession,
+} from "./core/delegated-session";
 import { assertJson } from "./utils/json";
 import {
   createTransport,
@@ -71,9 +75,8 @@ export class SyncStore<
     mode?: SyncStoreConfig["mode"];
     postQuantumPublicKey?: string;
   }): Promise<{ storage: SyncStore; expiresAt: number }> {
-    if (!(options.connectivity ?? browserConnectivity).isOnline())
-      throw new Error("Network is offline");
-    const session = await options.session();
+    const connectivity = options.connectivity ?? browserConnectivity;
+    const session = await acquireBrowserSession(options.session, connectivity);
     validateBrowserSession(session);
     const endpoint = new URL(options.serverUrl);
     const storage = new SyncStore({
