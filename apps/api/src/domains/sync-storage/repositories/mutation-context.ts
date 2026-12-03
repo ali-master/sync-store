@@ -51,12 +51,13 @@ export function runMutation<T>(
   return metrics.mutation(payload, () => receipted(database, userId, requestId, payload, work));
 }
 
-async function receipted<T>(
+export async function receipted<T>(
   database: Database,
   userId: string,
   requestId: string | undefined,
   payload: unknown,
   work: () => Promise<T>,
+  retention?: { collection: string; seconds: number },
 ): Promise<T> {
   if (requestId === undefined) return inMutation(database, work);
   if (typeof requestId !== "string" || !/^[A-Za-z0-9._:-]{1,128}$/.test(requestId))
@@ -68,7 +69,8 @@ async function receipted<T>(
     _id: string;
     fingerprint: string;
     result: T | null;
-  }>("mutation_receipts");
+    expiresAt?: Date;
+  }>(retention?.collection ?? "mutation_receipts");
   const id = JSON.stringify([userId, requestId]);
   const session = database.client.startSession();
   try {
@@ -88,7 +90,15 @@ async function receipted<T>(
               }
               return receipt.result;
             }
-            await receipts.insertOne({ _id: id, fingerprint, result: null as T }, { session });
+            await receipts.insertOne(
+              {
+                _id: id,
+                fingerprint,
+                result: null,
+                ...(retention && { expiresAt: new Date(Date.now() + retention.seconds * 1000) }),
+              },
+              { session },
+            );
             const result = await mutationSession.run(session, work);
             await receipts.updateOne(
               { _id: id },

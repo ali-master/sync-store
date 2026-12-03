@@ -1,4 +1,15 @@
-import { Body, Controller, Delete, Get, Header, Param, Put, Query, Req } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  Headers,
+  Param,
+  Put,
+  Query,
+  Req,
+} from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { serverStorageOwner, type StoragePrincipal } from "../server-storage/access";
 import { ApiKeyAuth } from "../sync-storage/decorators/api-key-auth.decorator";
@@ -39,8 +50,9 @@ export class DurableObjectsController {
     @Param("namespace") namespace: string,
     @Param("id") id: string,
     @Body() body: unknown,
+    @Headers("idempotency-key") requestId?: string,
   ) {
-    return this.objects.put(serverStorageOwner(req), namespace, id, body);
+    return this.objects.put(serverStorageOwner(req), namespace, id, body, requestId);
   }
 
   @Delete(":id")
@@ -50,7 +62,8 @@ export class DurableObjectsController {
     @Param("namespace") namespace: string,
     @Param("id") id: string,
     @Query("expectedVersion") version?: string,
+    @Headers("idempotency-key") requestId?: string,
   ) {
-    return this.objects.delete(serverStorageOwner(req), namespace, id, version);
+    return this.objects.delete(serverStorageOwner(req), namespace, id, version, requestId);
   }
 }

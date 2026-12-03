@@ -1,3 +1,5 @@
+import { mutationSession, receipted } from "../sync-storage/repositories/mutation-context";
+import { durableReceipts } from "./durable-objects.indexes";
 import { encodeStorageJson } from "../server-storage/json";
 import { BadRequestException, ConflictException, Injectable } from "@nestjs/common";
 import { MongoServerError } from "mongodb";
@@ -82,7 +84,7 @@ export class DurableObjectsService {
     return snapshot(id, await this.objects.findOne({ _id: key }));
   }
 
-  put(owner: string, namespace: string, id: string, body: unknown) {
+  put(owner: string, namespace: string, id: string, body: unknown, requestId?: string) {
     if (
       !body ||
       typeof body !== "object" ||
@@ -102,11 +104,18 @@ export class DurableObjectsService {
       id,
       expectedVersion,
       encodeStorageJson(value, "Durable object state"),
+      requestId,
     );
   }
 
-  delete(owner: string, namespace: string, id: string, expectedVersion: unknown) {
-    return this.change(owner, namespace, id, expectedVersion, null);
+  delete(
+    owner: string,
+    namespace: string,
+    id: string,
+    expectedVersion: unknown,
+    requestId?: string,
+  ) {
+    return this.change(owner, namespace, id, expectedVersion, null, requestId);
   }
 
   private async change(
@@ -115,11 +124,39 @@ export class DurableObjectsService {
     id: string,
     expected: unknown,
     value: string | null,
+    requestId?: string,
   ) {
     const key = JSON.stringify([owner, name(namespace, "namespace"), name(id, "id")]);
     const version = integer(expected, "expectedVersion", 0, Number.MAX_SAFE_INTEGER - 1);
+    const write = () => this.compareAndSwap(key, owner, namespace, id, version, value);
+    if (requestId === undefined) return write();
+    const result = await receipted(
+      this.database,
+      key,
+      requestId,
+      {
+        method: value === null ? "DELETE" : "PUT",
+        version,
+        value: value === null ? null : JSON.parse(value),
+      },
+      async () => JSON.stringify(await write()),
+      durableReceipts,
+    );
+    // Keep application JSON opaque to the BSON driver, including keys such as _bsontype.
+    return JSON.parse(result) as Awaited<ReturnType<typeof write>>;
+  }
+
+  private async compareAndSwap(
+    key: string,
+    owner: string,
+    namespace: string,
+    id: string,
+    version: number,
+    value: string | null,
+  ) {
+    const session = mutationSession.getStore();
     if (value === null && version === 0) {
-      if (await this.objects.findOne({ _id: key }, { projection: { _id: 1 } }))
+      if (await this.objects.findOne({ _id: key }, { projection: { _id: 1 }, session }))
         throw new ConflictException("Durable object version changed");
       return snapshot(id, null);
     }
@@ -128,7 +165,7 @@ export class DurableObjectsService {
       const result = await this.objects.updateOne(
         { _id: key, version },
         { $set: next, $setOnInsert: { owner, namespace, id } },
-        { upsert: version === 0, writeConcern: { w: "majority" } },
+        { upsert: version === 0, ...(session ? { session } : { writeConcern: { w: "majority" } }) },
       );
       if (result.matchedCount || result.upsertedCount) return snapshot(id, next);
     } catch (error) {
