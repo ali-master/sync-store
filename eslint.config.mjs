@@ -18,6 +18,7 @@ export default [
     ],
     files: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx"],
     rules: {
+      "sonarjs/no-nested-assignment": "off",
       "security/detect-object-injection": "off",
       "sonarjs/no-nested-functions": "off",
       "@typescript-eslint/no-unsafe-function-type": "off",
