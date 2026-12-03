@@ -6,7 +6,7 @@ import {
   OnModuleInit,
   NotFoundException,
 } from "@nestjs/common";
-import { MongoFieldFilter as F, MongoAndExpr, MongoOrExpr } from "@prisma/orm-mongo/query-ast";
+import { MongoFieldFilter as F, MongoAndExpr, MongoOrExpr } from "@prisma/orm-mongo/query-ast/execution";
 import { Cron } from "@nestjs/schedule";
 import { Database, InjectDatabase } from "@root/modules/db";
 import { SyncStorageRepository } from "../repositories/sync-storage.repository";

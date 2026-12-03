@@ -1,8 +1,8 @@
 {
-  "schemaVersion": "1",
+  "formatVersion": 1,
   "targetFamily": "mongo",
   "target": "mongo",
-  "profileHash": "251b3ce23f6c9f561892e7c1af9d2cc941a13d64ba1aa7226b90036b09568cc3",
+  "profileHash": "67feb08173c52ded68d78fc12ab21d028c4bb9a0b90d162f518e67a8bad4c589",
   "roots": {
     "api_keys": {
       "model": "ApiKey",
@@ -2361,10 +2361,31 @@
                   "keys": [
                     {
                       "direction": 1,
+                      "field": "expiresAt"
+                    }
+                  ],
+                  "kind": "mongo-index",
+                  "name": "expiresAt_1"
+                },
+                {
+                  "keys": [
+                    {
+                      "direction": 1,
+                      "field": "isActive"
+                    }
+                  ],
+                  "kind": "mongo-index",
+                  "name": "isActive_1"
+                },
+                {
+                  "keys": [
+                    {
+                      "direction": 1,
                       "field": "key"
                     }
                   ],
                   "kind": "mongo-index",
+                  "name": "key_1",
                   "unique": true
                 },
                 {
@@ -2382,25 +2403,8 @@
                       "field": "_id"
                     }
                   ],
-                  "kind": "mongo-index"
-                },
-                {
-                  "keys": [
-                    {
-                      "direction": 1,
-                      "field": "isActive"
-                    }
-                  ],
-                  "kind": "mongo-index"
-                },
-                {
-                  "keys": [
-                    {
-                      "direction": 1,
-                      "field": "expiresAt"
-                    }
-                  ],
-                  "kind": "mongo-index"
+                  "kind": "mongo-index",
+                  "name": "tenantId_1_createdAt_1__id_1"
                 }
               ],
               "kind": "mongo-collection",
@@ -2697,7 +2701,8 @@
                       "field": "_id"
                     }
                   ],
-                  "kind": "mongo-index"
+                  "kind": "mongo-index",
+                  "name": "tenantId_1_createdAt_1__id_1"
                 }
               ],
               "kind": "mongo-collection",
@@ -2739,6 +2744,26 @@
                   "keys": [
                     {
                       "direction": 1,
+                      "field": "date"
+                    }
+                  ],
+                  "kind": "mongo-index",
+                  "name": "date_1"
+                },
+                {
+                  "keys": [
+                    {
+                      "direction": 1,
+                      "field": "userId"
+                    }
+                  ],
+                  "kind": "mongo-index",
+                  "name": "userId_1"
+                },
+                {
+                  "keys": [
+                    {
+                      "direction": 1,
                       "field": "userId"
                     },
                     {
@@ -2747,25 +2772,8 @@
                     }
                   ],
                   "kind": "mongo-index",
+                  "name": "userId_1_date_1",
                   "unique": true
-                },
-                {
-                  "keys": [
-                    {
-                      "direction": 1,
-                      "field": "userId"
-                    }
-                  ],
-                  "kind": "mongo-index"
-                },
-                {
-                  "keys": [
-                    {
-                      "direction": 1,
-                      "field": "date"
-                    }
-                  ],
-                  "kind": "mongo-index"
                 }
               ],
               "kind": "mongo-collection",
@@ -2903,28 +2911,11 @@
                   "keys": [
                     {
                       "direction": 1,
-                      "field": "userId"
-                    }
-                  ],
-                  "kind": "mongo-index"
-                },
-                {
-                  "keys": [
-                    {
-                      "direction": 1,
-                      "field": "key"
-                    }
-                  ],
-                  "kind": "mongo-index"
-                },
-                {
-                  "keys": [
-                    {
-                      "direction": 1,
                       "field": "archivedAt"
                     }
                   ],
-                  "kind": "mongo-index"
+                  "kind": "mongo-index",
+                  "name": "archivedAt_1"
                 },
                 {
                   "keys": [
@@ -2933,7 +2924,28 @@
                       "field": "expiresAt"
                     }
                   ],
-                  "kind": "mongo-index"
+                  "kind": "mongo-index",
+                  "name": "expiresAt_1"
+                },
+                {
+                  "keys": [
+                    {
+                      "direction": 1,
+                      "field": "key"
+                    }
+                  ],
+                  "kind": "mongo-index",
+                  "name": "key_1"
+                },
+                {
+                  "keys": [
+                    {
+                      "direction": 1,
+                      "field": "userId"
+                    }
+                  ],
+                  "kind": "mongo-index",
+                  "name": "userId_1"
                 }
               ],
               "kind": "mongo-collection",
@@ -3023,28 +3035,11 @@
                   "keys": [
                     {
                       "direction": 1,
-                      "field": "userId"
-                    }
-                  ],
-                  "kind": "mongo-index"
-                },
-                {
-                  "keys": [
-                    {
-                      "direction": 1,
-                      "field": "instanceId"
-                    }
-                  ],
-                  "kind": "mongo-index"
-                },
-                {
-                  "keys": [
-                    {
-                      "direction": 1,
                       "field": "action"
                     }
                   ],
-                  "kind": "mongo-index"
+                  "kind": "mongo-index",
+                  "name": "action_1"
                 },
                 {
                   "keys": [
@@ -3053,7 +3048,18 @@
                       "field": "createdAt"
                     }
                   ],
-                  "kind": "mongo-index"
+                  "kind": "mongo-index",
+                  "name": "createdAt_1"
+                },
+                {
+                  "keys": [
+                    {
+                      "direction": 1,
+                      "field": "instanceId"
+                    }
+                  ],
+                  "kind": "mongo-index",
+                  "name": "instanceId_1"
                 },
                 {
                   "keys": [
@@ -3062,7 +3068,18 @@
                       "field": "ipAddress"
                     }
                   ],
-                  "kind": "mongo-index"
+                  "kind": "mongo-index",
+                  "name": "ipAddress_1"
+                },
+                {
+                  "keys": [
+                    {
+                      "direction": 1,
+                      "field": "userId"
+                    }
+                  ],
+                  "kind": "mongo-index",
+                  "name": "userId_1"
                 }
               ],
               "kind": "mongo-collection",
@@ -3182,37 +3199,11 @@
                   "keys": [
                     {
                       "direction": 1,
-                      "field": "itemId"
-                    }
-                  ],
-                  "kind": "mongo-index"
-                },
-                {
-                  "keys": [
-                    {
-                      "direction": 1,
-                      "field": "userId"
-                    }
-                  ],
-                  "kind": "mongo-index"
-                },
-                {
-                  "keys": [
-                    {
-                      "direction": 1,
-                      "field": "status"
-                    }
-                  ],
-                  "kind": "mongo-index"
-                },
-                {
-                  "keys": [
-                    {
-                      "direction": 1,
                       "field": "conflictType"
                     }
                   ],
-                  "kind": "mongo-index"
+                  "kind": "mongo-index",
+                  "name": "conflictType_1"
                 },
                 {
                   "keys": [
@@ -3221,7 +3212,38 @@
                       "field": "createdAt"
                     }
                   ],
-                  "kind": "mongo-index"
+                  "kind": "mongo-index",
+                  "name": "createdAt_1"
+                },
+                {
+                  "keys": [
+                    {
+                      "direction": 1,
+                      "field": "itemId"
+                    }
+                  ],
+                  "kind": "mongo-index",
+                  "name": "itemId_1"
+                },
+                {
+                  "keys": [
+                    {
+                      "direction": 1,
+                      "field": "status"
+                    }
+                  ],
+                  "kind": "mongo-index",
+                  "name": "status_1"
+                },
+                {
+                  "keys": [
+                    {
+                      "direction": 1,
+                      "field": "userId"
+                    }
+                  ],
+                  "kind": "mongo-index",
+                  "name": "userId_1"
                 }
               ],
               "kind": "mongo-collection",
@@ -3319,6 +3341,7 @@
                     }
                   ],
                   "kind": "mongo-index",
+                  "name": "userId_1",
                   "unique": true
                 }
               ],
@@ -3431,6 +3454,56 @@
                   "keys": [
                     {
                       "direction": 1,
+                      "field": "connectedAt"
+                    }
+                  ],
+                  "kind": "mongo-index",
+                  "name": "connectedAt_1"
+                },
+                {
+                  "keys": [
+                    {
+                      "direction": 1,
+                      "field": "instanceId"
+                    }
+                  ],
+                  "kind": "mongo-index",
+                  "name": "instanceId_1"
+                },
+                {
+                  "keys": [
+                    {
+                      "direction": 1,
+                      "field": "ipAddress"
+                    }
+                  ],
+                  "kind": "mongo-index",
+                  "name": "ipAddress_1"
+                },
+                {
+                  "keys": [
+                    {
+                      "direction": 1,
+                      "field": "lastActivity"
+                    }
+                  ],
+                  "kind": "mongo-index",
+                  "name": "lastActivity_1"
+                },
+                {
+                  "keys": [
+                    {
+                      "direction": 1,
+                      "field": "userId"
+                    }
+                  ],
+                  "kind": "mongo-index",
+                  "name": "userId_1"
+                },
+                {
+                  "keys": [
+                    {
+                      "direction": 1,
                       "field": "userId"
                     },
                     {
@@ -3443,52 +3516,8 @@
                     }
                   ],
                   "kind": "mongo-index",
+                  "name": "userId_1_instanceId_1_socketId_1",
                   "unique": true
-                },
-                {
-                  "keys": [
-                    {
-                      "direction": 1,
-                      "field": "userId"
-                    }
-                  ],
-                  "kind": "mongo-index"
-                },
-                {
-                  "keys": [
-                    {
-                      "direction": 1,
-                      "field": "instanceId"
-                    }
-                  ],
-                  "kind": "mongo-index"
-                },
-                {
-                  "keys": [
-                    {
-                      "direction": 1,
-                      "field": "connectedAt"
-                    }
-                  ],
-                  "kind": "mongo-index"
-                },
-                {
-                  "keys": [
-                    {
-                      "direction": 1,
-                      "field": "lastActivity"
-                    }
-                  ],
-                  "kind": "mongo-index"
-                },
-                {
-                  "keys": [
-                    {
-                      "direction": 1,
-                      "field": "ipAddress"
-                    }
-                  ],
-                  "kind": "mongo-index"
                 }
               ],
               "kind": "mongo-collection",
@@ -3596,42 +3625,21 @@
                   "keys": [
                     {
                       "direction": 1,
-                      "field": "userId"
-                    },
-                    {
-                      "direction": 1,
-                      "field": "key"
-                    }
-                  ],
-                  "kind": "mongo-index",
-                  "unique": true
-                },
-                {
-                  "keys": [
-                    {
-                      "direction": 1,
-                      "field": "userId"
-                    }
-                  ],
-                  "kind": "mongo-index"
-                },
-                {
-                  "keys": [
-                    {
-                      "direction": 1,
                       "field": "instanceId"
                     }
                   ],
-                  "kind": "mongo-index"
+                  "kind": "mongo-index",
+                  "name": "instanceId_1"
                 },
                 {
                   "keys": [
                     {
                       "direction": 1,
-                      "field": "timestamp"
+                      "field": "isDeleted"
                     }
                   ],
-                  "kind": "mongo-index"
+                  "kind": "mongo-index",
+                  "name": "isDeleted_1"
                 },
                 {
                   "keys": [
@@ -3640,25 +3648,8 @@
                       "field": "lastModified"
                     }
                   ],
-                  "kind": "mongo-index"
-                },
-                {
-                  "keys": [
-                    {
-                      "direction": 1,
-                      "field": "isDeleted"
-                    }
-                  ],
-                  "kind": "mongo-index"
-                },
-                {
-                  "keys": [
-                    {
-                      "direction": 1,
-                      "field": "ttl"
-                    }
-                  ],
-                  "kind": "mongo-index"
+                  "kind": "mongo-index",
+                  "name": "lastModified_1"
                 },
                 {
                   "keys": [
@@ -3667,7 +3658,38 @@
                       "field": "priority"
                     }
                   ],
-                  "kind": "mongo-index"
+                  "kind": "mongo-index",
+                  "name": "priority_1"
+                },
+                {
+                  "keys": [
+                    {
+                      "direction": 1,
+                      "field": "timestamp"
+                    }
+                  ],
+                  "kind": "mongo-index",
+                  "name": "timestamp_1"
+                },
+                {
+                  "keys": [
+                    {
+                      "direction": 1,
+                      "field": "ttl"
+                    }
+                  ],
+                  "kind": "mongo-index",
+                  "name": "ttl_1"
+                },
+                {
+                  "keys": [
+                    {
+                      "direction": 1,
+                      "field": "userId"
+                    }
+                  ],
+                  "kind": "mongo-index",
+                  "name": "userId_1"
                 },
                 {
                   "keys": [
@@ -3684,7 +3706,23 @@
                       "field": "key"
                     }
                   ],
-                  "kind": "mongo-index"
+                  "kind": "mongo-index",
+                  "name": "userId_1_isDeleted_1_key_1"
+                },
+                {
+                  "keys": [
+                    {
+                      "direction": 1,
+                      "field": "userId"
+                    },
+                    {
+                      "direction": 1,
+                      "field": "key"
+                    }
+                  ],
+                  "kind": "mongo-index",
+                  "name": "userId_1_key_1",
+                  "unique": true
                 }
               ],
               "kind": "mongo-collection",
@@ -3813,7 +3851,8 @@
                       "field": "_id"
                     }
                   ],
-                  "kind": "mongo-index"
+                  "kind": "mongo-index",
+                  "name": "createdAt_1__id_1"
                 }
               ],
               "kind": "mongo-collection",
@@ -3895,6 +3934,7 @@
                     }
                   ],
                   "kind": "mongo-index",
+                  "name": "owner_1_name_1",
                   "unique": true
                 }
               ],
@@ -3956,7 +3996,8 @@
                       "field": "_id"
                     }
                   ],
-                  "kind": "mongo-index"
+                  "kind": "mongo-index",
+                  "name": "owner_1_branch_1_createdAt_1__id_1"
                 },
                 {
                   "keys": [
@@ -3969,7 +4010,8 @@
                       "field": "createdAt"
                     }
                   ],
-                  "kind": "mongo-index"
+                  "kind": "mongo-index",
+                  "name": "projected_1_createdAt_1"
                 }
               ],
               "kind": "mongo-collection",
@@ -4027,10 +4069,10 @@
         "kind": "mongo-database"
       }
     },
-    "storageHash": "922f2f4a6ca1bdb756f67e35e7a16c99832ed21c005b9dcb30d9b1c2960585d4"
+    "storageHash": "ecee63166725467bfcf90ba55b61d27cd47da9636d735020a2d3226e5bbc8837"
   },
   "execution": {
-    "executionHash": "c261b9688a1e2ddf9f6dbf1bae0c1978f193703bc6effb506da4936a42d13bb2",
+    "executionHash": "ea3c9d5e5012678e6ebf298d3e70c0dd4e6118d2b1cf794a13b053b70473d069",
     "mutations": {
       "defaults": [
         {
@@ -4209,7 +4251,7 @@
       ]
     }
   },
-  "capabilities": {},
+  "requiredCapabilities": [],
   "extensions": {},
   "meta": {},
   "_generated": {

@@ -7,10 +7,10 @@ model ApiKey {
   name       String
   key        String    @unique
   isActive   Bool   
-  expiresAt  Date?
-  lastUsedAt Date?
-  createdAt  Date  @onCreate(now())
-  updatedAt  Date  @onCreate(now()) @onUpdate(now())
+  expiresAt  DateTime?
+  lastUsedAt DateTime?
+  createdAt  DateTime  @onCreate(now())
+  updatedAt  DateTime  @onCreate(now()) @onUpdate(now())
 
   // Description and metadata
   description String? 
@@ -39,11 +39,11 @@ model ApiKey {
   currentHourUsage    Int32      
   currentDailyUsage   Int32      
   currentMonthlyUsage Int32      
-  lastQuotaResetAt    Date @onCreate(now())
-  quotaWindow_minute Date?
-  quotaWindow_hour Date?
-  quotaWindow_day Date?
-  quotaWindow_month Date?
+  lastQuotaResetAt    DateTime @onCreate(now())
+  quotaWindow_minute DateTime?
+  quotaWindow_hour DateTime?
+  quotaWindow_day DateTime?
+  quotaWindow_month DateTime?
 
   // Origin and Website Restrictions
   originRestrictions String?   // Array of OriginRestriction objects
@@ -66,7 +66,7 @@ model ApiKey {
   totalCalls        Int32       
   successfulCalls   Int32       
   failedCalls       Int32       
-  lastFailedAt      Date?
+  lastFailedAt      DateTime?
   lastFailureReason String?
 
   // Performance metrics
@@ -76,7 +76,7 @@ model ApiKey {
 
   // Security metrics
   securityViolations    Int32       
-  lastSecurityViolation Date?
+  lastSecurityViolation DateTime?
 
   @@index([isActive])
   @@index([expiresAt])
@@ -93,20 +93,20 @@ model SyncStorageItem {
   value        String    // JSON serialized value
   metadata     String?   // JSON serialized metadata
   version      Int32      
-  timestamp    Int64
-  lastModified Date @onCreate(now())
+  timestamp    Int64BigInt
+  lastModified DateTime @onCreate(now())
   isDeleted    Bool  
   // Pending immutable events are committed atomically with this item.
   outbox       Json?
   leaseToken   String?
-  leaseUntil   Date?
+  leaseUntil   DateTime?
 
   // Advanced features
   size            Int32        // Size in bytes for quota management
   compressionType String? // gzip, lz4, etc.
   encryptionType  String? // AES-256, ChaCha20, etc.
   tags            String?    // JSON array of tags for organization
-  ttl             Date? // Time to live for automatic cleanup
+  ttl             DateTime? // Time to live for automatic cleanup
   priority        Int32        // Priority for conflict resolution
 
   // Relationships
@@ -132,9 +132,9 @@ model SyncSession {
   instanceId     String
   socketId       String?
   connectionType String     // websocket, sse, polling
-  connectedAt    Date  @onCreate(now())
-  lastActivity   Date  @onCreate(now())
-  disconnectedAt Date?
+  connectedAt    DateTime  @onCreate(now())
+  lastActivity   DateTime  @onCreate(now())
+  disconnectedAt DateTime?
 
   // Connection metadata
   userAgent String?
@@ -180,8 +180,8 @@ model SyncConflict {
   aiModel       String? // Model used for resolution
   humanReviewed Bool 
 
-  createdAt  Date  @onCreate(now())
-  resolvedAt Date?
+  createdAt  DateTime  @onCreate(now())
+  resolvedAt DateTime?
 
   // Relationships
   item SyncStorageItem @relation(fields: [itemId], references: [id])
@@ -221,7 +221,7 @@ model SyncAudit {
   metadata String?  // JSON
   tags     String?  // JSON array
 
-  createdAt Date @onCreate(now())
+  createdAt DateTime @onCreate(now())
 
   // Relationships
   item SyncStorageItem? @relation(fields: [itemId], references: [id])
@@ -240,8 +240,8 @@ model SyncQuota {
   userId String @unique
 
   // Storage quotas
-  maxStorageBytes     Int64  // 100MB default
-  currentStorageBytes Int64 
+  maxStorageBytes     Int64BigInt  // 100MB default
+  currentStorageBytes Int64BigInt
   maxItems            Int32    
   currentItems        Int32    
 
@@ -266,9 +266,9 @@ model SyncQuota {
   compressionEnabled   Bool 
   priorityQueueEnabled Bool 
 
-  lastResetAt Date @onCreate(now())
-  createdAt   Date @onCreate(now())
-  updatedAt   Date @onCreate(now()) @onUpdate(now())
+  lastResetAt DateTime @onCreate(now())
+  createdAt   DateTime @onCreate(now())
+  updatedAt   DateTime @onCreate(now()) @onUpdate(now())
 
   @@map("sync_quotas")
 }
@@ -277,7 +277,7 @@ model SyncQuota {
 model SyncAnalytics {
   id     String   @id @map("_id")
   userId String
-  date   Date // Daily aggregation
+  date   DateTime // Daily aggregation
 
   // Usage metrics
   totalOperations  Int32 
@@ -293,7 +293,7 @@ model SyncAnalytics {
   p99ResponseTimeMs Int32   
 
   // Storage metrics
-  storageUsedBytes Int64 
+  storageUsedBytes Int64BigInt
   itemCount        Int32    
   avgItemSizeBytes Int32    
 
@@ -305,7 +305,7 @@ model SyncAnalytics {
   // Session metrics
   activeSessions         Int32    
   peakConcurrentSessions Int32    
-  avgSessionDurationMs   Int64 
+  avgSessionDurationMs   Int64BigInt
 
   // Error metrics
   errorRate   Double 
@@ -316,7 +316,7 @@ model SyncAnalytics {
   userBehaviorPatterns   String?  // JSON object with patterns
   performanceBottlenecks String?  // JSON object with bottlenecks
 
-  createdAt Date @onCreate(now())
+  createdAt DateTime @onCreate(now())
 
   @@unique([userId, date])
   @@index([userId])
@@ -340,13 +340,13 @@ model SyncArchive {
   compressionRatio Double  
 
   // Timestamps
-  originalCreatedAt Date
-  archivedAt        Date  @onCreate(now())
-  expiresAt         Date? // When to delete from archive
+  originalCreatedAt DateTime
+  archivedAt        DateTime  @onCreate(now())
+  expiresAt         DateTime? // When to delete from archive
 
   // Retrieval info
   retrievalCount  Int32       
-  lastRetrievedAt Date?
+  lastRetrievedAt DateTime?
 
   @@index([userId])
   @@index([key])
@@ -360,7 +360,7 @@ model Tenant {
   id String @id @map("_id")
   name String
   isActive Bool
-  createdAt Date @onCreate(now())
+  createdAt DateTime @onCreate(now())
   @@index([createdAt, id])
   @@map("tenants")
 }
@@ -368,7 +368,7 @@ model Project {
   id String @id @map("_id")
   tenantId String?
   name String
-  createdAt Date @onCreate(now())
+  createdAt DateTime @onCreate(now())
   @@index([tenantId, createdAt, id])
   @@map("projects")
 }
@@ -377,7 +377,7 @@ model VersionBranch {
   owner String
   name String
   head String?
-  createdAt Date
+  createdAt DateTime
   @@unique([owner, name])
   @@map("version_branches")
 }
@@ -388,7 +388,7 @@ model VersionCommit {
   parent String?
   tree String
   message String
-  createdAt Date
+  createdAt DateTime
   projected Bool
   @@index([owner, branch, createdAt, id])
   @@index([projected, createdAt])
