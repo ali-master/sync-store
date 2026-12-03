@@ -93,10 +93,22 @@ test.skipIf(!url || !databaseUrl)(
       await kv.put(name, { value: "private" }, { ttlSeconds: 60 });
       expect((await kv.get(name))?.value).toEqual({ value: "private" });
       expect((await kv.list({ prefix: "گزارش/" })).keys.map((entry) => entry.key)).toEqual([name]);
-      expect((await objects.put("counter", 1, 0)).version).toBe(1);
+      const batch = await kv.getMany([name, "absent", name]);
+      expect(batch.map((entry) => entry?.value)).toEqual([
+        { value: "private" },
+        undefined,
+        { value: "private" },
+      ]);
+      const operation = { idempotencyKey: "create-counter" };
+      const first = await objects.put("counter", 1, 0, operation);
+      expect(first.version).toBe(1);
       expect(
         (await objects.transaction("counter", (s) => ({ value: (s.value ?? 0) + 1 }))).version,
       ).toBe(2);
+      expect(await objects.put("counter", 1, 0, operation)).toEqual(first);
+      await expect(objects.put("counter", 100, 0, operation)).rejects.toMatchObject({
+        status: 409,
+      });
       await expect(objects.put("counter", 100, 1)).rejects.toMatchObject({ status: 409 });
       for (const key of allKeys.slice(-2)) {
         expect(await createKV(options(key.key)).get(name)).toBeNull();
@@ -181,7 +193,10 @@ test.skipIf(!url || !databaseUrl)(
       expect(
         (await call("admin/keys/" + reader._id, admin.key, "PATCH", { dataScopes: ["*"] })).status,
       ).toBe(400);
-      expect((await objects.delete("counter", 2)).exists).toBe(false);
+      const remove = { idempotencyKey: "delete-counter" };
+      const deleted = await objects.delete("counter", 2, remove);
+      expect(deleted.exists).toBe(false);
+      expect(await objects.delete("counter", 2, remove)).toEqual(deleted);
       expect(await kv.delete(name)).toEqual({ deleted: true });
       await tenants.updateOne({ _id: tenant }, { $set: { isActive: false } });
       expect((await call(path, app.key)).status).toBe(403);
@@ -193,6 +208,18 @@ test.skipIf(!url || !databaseUrl)(
           tenants.deleteMany({ _id: { $in: [tenant, otherTenant] } }),
           db.collection("kv_entries").deleteMany({ namespace: ns }),
           db.collection("durable_objects").deleteMany({ namespace: ns }),
+          db
+            .collection<{ _id: string }>("durable_object_receipts")
+            .deleteMany({
+              _id: {
+                $in: ["create-counter", "delete-counter"].map((op) =>
+                  JSON.stringify([
+                    JSON.stringify([JSON.stringify([tenant, project]), ns, "counter"]),
+                    op,
+                  ]),
+                ),
+              },
+            }),
           db
             .collection("sync_audits")
             .deleteMany({ userId: "tenant:" + tenant + ":admin:" + admin._id }),
