@@ -1,3 +1,5 @@
+import { ensureKvIndexes } from "../../domains/kv/kv.indexes";
+import { ensureDurableObjectIndexes } from "../../domains/durable-objects/durable-objects.indexes";
 import { Injectable, OnApplicationShutdown, OnModuleInit } from "@nestjs/common";
 import mongo from "@prisma/orm-mongo/runtime";
 import { contractFromJson } from "@prisma/orm-mongo/static";
@@ -38,6 +40,7 @@ export class Database implements OnModuleInit, OnApplicationShutdown {
       throw new Error(
         "Sync Store requires a MongoDB replica set for atomic storage, history and request receipts",
       );
+    await Promise.all([ensureKvIndexes(this.native), ensureDurableObjectIndexes(this.native)]);
     if (process.env.SYNC_TRANSPORT_KEY_FILE) {
       await this.native
         .collection("transport_replays")

@@ -1,3 +1,6 @@
+import { KvModule } from "../kv/kv.module";
+import { DurableObjectsModule } from "../durable-objects/durable-objects.module";
+import { ServerStorageAdminController } from "./server-storage.controller";
 import { Module } from "@nestjs/common";
 import { SyncStorageModule } from "../sync-storage/sync-storage.module";
 import { AdminController } from "./admin.controller";
@@ -10,8 +13,14 @@ import { SsoController } from "./sso.controller";
 import { SsoService } from "./sso.service";
 
 @Module({
-  imports: [SyncStorageModule],
-  controllers: [AdminController, SetupController, SsoController, SettingsController],
+  imports: [SyncStorageModule, KvModule, DurableObjectsModule],
+  controllers: [
+    AdminController,
+    ServerStorageAdminController,
+    SetupController,
+    SsoController,
+    SettingsController,
+  ],
   providers: [AdminService, AdminGuard, SetupService, SsoService],
   exports: [AdminService],
 })
