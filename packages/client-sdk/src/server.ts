@@ -57,9 +57,17 @@ export class ServerStorageClient {
       throw new RangeError("timeoutMs must be between 1 and 300000");
   }
 
-  async request<T>(method: "GET" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T> {
+  async request<T>(
+    method: "GET" | "POST" | "PUT" | "DELETE",
+    path: string,
+    body?: unknown,
+  ): Promise<T> {
     const url = new URL(this.base + path);
-    if (!/^\/(?:kv|durable-objects)\//.test(path) || url.href !== this.base + path || url.hash)
+    if (
+      !/^\/(?:kv|queues|durable-objects)\//.test(path) ||
+      url.href !== this.base + path ||
+      url.hash
+    )
       throw new TypeError("Invalid backend storage path");
     if (body !== undefined) assertJson(body);
     const headers: Record<string, string> = {

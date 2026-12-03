@@ -1,3 +1,4 @@
+import { QueuesModule } from "../queues/queues.module";
 import { KvModule } from "../kv/kv.module";
 import { DurableObjectsModule } from "../durable-objects/durable-objects.module";
 import { ServerStorageAdminController } from "./server-storage.controller";
@@ -13,7 +14,7 @@ import { SsoController } from "./sso.controller";
 import { SsoService } from "./sso.service";
 
 @Module({
-  imports: [SyncStorageModule, KvModule, DurableObjectsModule],
+  imports: [SyncStorageModule, KvModule, DurableObjectsModule, QueuesModule],
   controllers: [
     AdminController,
     ServerStorageAdminController,

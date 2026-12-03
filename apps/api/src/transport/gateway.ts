@@ -10,7 +10,7 @@ import { encryptedExchange } from "./replay";
 // The encapsulated origin is a protocol constant. Dispatch only to local sync routes.
 const targetOrigin = "https://sync-store.invalid";
 const syncRoute =
-  /^\/api\/v1\/(?:kv\/|durable-objects\/|item\/|history\/|versioning\/|conflicts\/|(?:items|keys|clear)$)/;
+  /^\/api\/v1\/(?:kv\/|queues\/|durable-objects\/|item\/|history\/|versioning\/|conflicts\/|(?:items|keys|clear)$)/;
 const innerHeaders = ["x-api-key", "x-user-id", "x-instance-id", "x-branch", "idempotency-key"];
 const peerHeaders = [
   "host",

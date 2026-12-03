@@ -16,6 +16,7 @@ import {
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { InjectDatabase, type Database } from "../../modules/db";
 import { DurableObjectsService } from "../durable-objects/durable-objects.service";
+import { QueuesService } from "../queues/queues.service";
 import { KvService } from "../kv/kv.service";
 import { assertServerStoragePolicy, type StoragePrincipal } from "../server-storage/access";
 import { AdminGuard } from "./admin.guard";
@@ -53,6 +54,7 @@ export class ServerStorageAdminController {
     private readonly objects: DurableObjectsService,
     private readonly admin: AdminService,
     @InjectDatabase() private readonly database: Database,
+    private readonly queues: QueuesService,
   ) {}
 
   @Get("server-storage/access")
@@ -89,6 +91,16 @@ export class ServerStorageAdminController {
     )
       throw new NotFoundException("Project not found in selected tenant");
     return JSON.stringify([tenant, project]);
+  }
+
+  @Get("queues/:namespace/failed")
+  @Header("Cache-Control", "private, no-store")
+  async failedJobs(
+    @Req() req: StoragePrincipal,
+    @Param("namespace") queue: string,
+    @Query() q: Selection,
+  ) {
+    return this.queues.failed(await this.owner(req, q), queue);
   }
 
   @Get("kv/:namespace/keys")
