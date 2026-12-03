@@ -209,6 +209,21 @@
         "react",
       ],
     },
+    "packages/collab": {
+      "name": "@usex/collab",
+      "version": "0.1.0",
+      "dependencies": {
+        "@automerge/automerge": "^3.5.0",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "tsup": "^9.0.0",
+        "typescript": "^6.0.3",
+      },
+      "peerDependencies": {
+        "@usex/sync-store": "^0.4.0",
+      },
+    },
     "packages/durable-objects": {
       "name": "@usex/durable-objects",
       "version": "0.1.0",
@@ -334,6 +349,8 @@
     "@ark/schema": ["@ark/schema@0.56.8", "", { "dependencies": { "@ark/util": "0.56.8" } }, "sha512-R05TOe85oQBGFFw2zKMuZpqkXibLKuC/aJt6VwFn5Cjc4x3NkWfhvGRpRDycNkj3ddcHnOPtIsmjVowJO9Yxdw=="],
 
     "@ark/util": ["@ark/util@0.56.8", "", {}, "sha512-XLiQyGfpJcws1zCtp2Cva8s1oheCdFn1Rt6JSyC4NnkDrpwCJnlaiawuuOc1Z97vMH+jEzW5vyyf0xOju5wUQA=="],
+
+    "@automerge/automerge": ["@automerge/automerge@3.5.0", "", {}, "sha512-ejbqJWfXWM2QbTcUK/5ugYiQiyOP7LYVAp/RuSvthCc07oek0FClMxEuouuhjrLjVPDSI34RP1ftGc45PF7WRA=="],
 
     "@babel/code-frame": ["@babel/code-frame@7.27.1", "", { "dependencies": { "@babel/helper-validator-identifier": "7.27.1", "js-tokens": "4.0.0", "picocolors": "1.1.1" } }, "sha512-cjQ7ZlQ0Mv3b47hABuTevyTuYN4i+loJKGeV9flcCgIK37cCXRh+L1bd3iBHlynerhQ7BhCkn2BPbQUL+rGqFg=="],
 
@@ -1684,6 +1701,8 @@
     "@unrs/resolver-binding-win32-x64-msvc": ["@unrs/resolver-binding-win32-x64-msvc@1.11.1", "", { "os": "win32", "cpu": "x64" }, "sha512-lrW200hZdbfRtztbygyaq/6jP6AKE8qQN2KvPcJ+x7wiD038YtnYtZ82IMNJ69GJibV7bwL3y9FgK+5w/pYt6g=="],
 
     "@usex/api": ["@usex/api@workspace:apps/api"],
+
+    "@usex/collab": ["@usex/collab@workspace:packages/collab"],
 
     "@usex/dashboard": ["@usex/dashboard@workspace:apps/dashboard"],
 

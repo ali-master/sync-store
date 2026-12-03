@@ -1,0 +1,46 @@
+{
+  "name": "@usex/collab",
+  "version": "0.1.0",
+  "description": "Offline collaborative documents backed by Sync Store and Automerge",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ali-master/sync-store.git",
+    "directory": "packages/collab"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "bun --bun tsup src/index.ts --format esm,cjs --dts --clean",
+    "test": "bun test test",
+    "test:types": "tsc --noEmit",
+    "prepack": "bun run build"
+  },
+  "dependencies": {
+    "@automerge/automerge": "^3.5.0"
+  },
+  "devDependencies": {
+    "@usex/tsconfig": "workspace:*",
+    "tsup": "^9.0.0",
+    "typescript": "^6.0.3"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "packageManager": "bun@1.4.5",
+  "peerDependencies": {
+    "@usex/sync-store": "^0.4.0"
+  }
+}
