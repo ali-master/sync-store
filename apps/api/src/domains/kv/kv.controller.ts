@@ -1,4 +1,16 @@
-import { Body, Controller, Delete, Get, Header, Param, Put, Query, Req } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  HttpCode,
+  Post,
+  Param,
+  Put,
+  Query,
+  Req,
+} from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { serverStorageOwner, type StoragePrincipal } from "../server-storage/access";
 import { ApiKeyAuth } from "../sync-storage/decorators/api-key-auth.decorator";
@@ -19,6 +31,18 @@ export class KvController {
     @Query() query: KvListOptions,
   ) {
     return this.kv.list(serverStorageOwner(req), namespace, query);
+  }
+
+  @Post()
+  @HttpCode(200)
+  @Header("Cache-Control", "private, no-store")
+  @ApiKeyAuth("kv:read")
+  getMany(
+    @Req() req: StoragePrincipal,
+    @Param("namespace") namespace: string,
+    @Body() body: unknown,
+  ) {
+    return this.kv.getMany(serverStorageOwner(req), namespace, body);
   }
 
   @Get(":key")

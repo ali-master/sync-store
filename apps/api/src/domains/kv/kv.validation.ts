@@ -21,6 +21,21 @@ export function kvKey(value: unknown): string {
   return key;
 }
 
+export function kvBatchKeys(body: unknown): string[] {
+  if (
+    !body ||
+    typeof body !== "object" ||
+    Array.isArray(body) ||
+    Object.keys(body).length !== 1 ||
+    !Object.hasOwn(body, "keys")
+  )
+    throw new BadRequestException("Expected a JSON body containing keys");
+  const { keys } = body as { keys: unknown };
+  if (!Array.isArray(keys) || !keys.length || keys.length > 32)
+    throw new BadRequestException("A KV batch must contain 1 to 32 keys");
+  return Array.from(keys, kvKey);
+}
+
 export function kvWrite(body: unknown) {
   if (
     typeof body !== "object" ||

@@ -1,7 +1,14 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, NotFoundException, PayloadTooLargeException } from "@nestjs/common";
 import { Database, InjectDatabase } from "../../modules/db";
 import { KV_COLLECTION } from "./kv.indexes";
-import { kvKey, kvNamespace, kvPage, kvWrite, type KvListOptions } from "./kv.validation";
+import {
+  kvBatchKeys,
+  kvKey,
+  kvNamespace,
+  kvPage,
+  kvWrite,
+  type KvListOptions,
+} from "./kv.validation";
 
 interface KvDocument {
   _id: string;
@@ -37,6 +44,26 @@ export class KvService {
     );
     if (!entry) throw new NotFoundException("KV key not found");
     return { ...metadata(entry), value: JSON.parse(entry.json) as unknown };
+  }
+
+  async getMany(owner: string, namespace: string, body: unknown) {
+    const keys = kvBatchKeys(body);
+    const counts = new Map<string, number>();
+    for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1);
+    const ids = [...counts.keys()].map((key) => documentId(owner, namespace, key));
+    const cursor = this.entries.find(
+      { _id: { $in: ids }, ...live() },
+      { projection: { _id: 0, key: 1, json: 1, expiresAt: 1 } },
+    );
+    const found = new Map<string, { key: string; expiresAt: string | null; value: unknown }>();
+    let bytes = 0;
+    for await (const entry of cursor) {
+      bytes += Buffer.byteLength(entry.json) * counts.get(entry.key)!;
+      if (bytes > 512 * 1024)
+        throw new PayloadTooLargeException("KV batch values exceed 512 KiB; request fewer keys");
+      found.set(entry.key, { ...metadata(entry), value: JSON.parse(entry.json) });
+    }
+    return { entries: keys.map((key) => found.get(key) ?? null) };
   }
 
   async put(owner: string, namespace: string, key: string, body: unknown) {

@@ -126,6 +126,17 @@ test.skipIf(!url || !databaseUrl)(
         403,
       );
       expect((await call(path, restricted.key)).status).toBe(403);
+      expect(
+        (await call(`admin/keys/${reader._id}`, admin.key, "PATCH", { canWrite: false })).status,
+      ).toBe(200);
+      const bulk = await call(`kv/${ns}/keys`, reader.key, "POST", {
+        keys: [name, "missing", name],
+      });
+      expect(bulk.status).toBe(200);
+      expect(bulk.headers.get("cache-control")).toContain("no-store");
+      expect((await bulk.json()).payload.entries.map((entry: any) => entry?.value ?? null)).toEqual(
+        ["dashboard edit", null, "dashboard edit"],
+      );
       const backendNamespaces = {
         "kv:read": [ns],
         "kv:write": ["another"],
@@ -143,6 +154,9 @@ test.skipIf(!url || !databaseUrl)(
         (await call("admin/keys/" + app._id, admin.key, "PATCH", { access: projectAccess })).status,
       ).toBe(200);
       expect((await kv.get(name))?.value).toBe("dashboard edit");
+      expect(
+        (await call(`kv/${ns.toUpperCase()}/keys`, app.key, "POST", { keys: [name] })).status,
+      ).toBe(403);
       await expect(kv.delete(name)).rejects.toMatchObject({ status: 403 });
       await expect(objects.list()).rejects.toMatchObject({ status: 403 });
       expect((await call(`kv/${ns.toUpperCase()}/keys`, app.key)).status).toBe(403);
