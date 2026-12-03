@@ -79,6 +79,13 @@ for (const load of [name => import(name), name => require(name)]) {
   assert.equal(typeof core.SyncStore.connect, 'function');
   assert.equal('RemoteStorage' in core, false);
   assert.equal('createRemoteStorage' in core, false);
+  // Loading the optional crypto chunk must work through both ESM and CommonJS exports.
+  const pinned = new advanced.HttpTransport({
+    serverUrl: 'https://example.invalid', mode: advanced.TransportMode.HTTP,
+    userId: 'consumer', instanceId: 'package-check', postQuantumPublicKey: 'AA==',
+  });
+  assert.equal((await pinned.getItem('test')).error, 'Invalid X-Wing public key');
+  pinned.destroy();
   const emitter = new advanced.EventEmitter();
   let received;
   emitter.on('value', value => { received = value; });
