@@ -209,6 +209,18 @@
         "react",
       ],
     },
+    "packages/durable-objects": {
+      "name": "@usex/durable-objects",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "^0.4.0",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "tsup": "^9.0.0",
+        "typescript": "^6.0.3",
+      },
+    },
     "packages/kv": {
       "name": "@usex/kv",
       "version": "0.1.0",
@@ -1733,6 +1745,8 @@
     "@usex/dashboard": ["@usex/dashboard@workspace:apps/dashboard"],
 
     "@usex/docs": ["@usex/docs@workspace:apps/docs"],
+
+    "@usex/durable-objects": ["@usex/durable-objects@workspace:packages/durable-objects"],
 
     "@usex/kv": ["@usex/kv@workspace:packages/kv"],
 

@@ -1,0 +1,43 @@
+{
+  "name": "@usex/durable-objects",
+  "version": "0.1.0",
+  "description": "Versioned, transactional JSON objects for trusted Sync Store backends",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ali-master/sync-store.git",
+    "directory": "packages/durable-objects"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "bun --bun tsup src/index.ts --format esm,cjs --dts --clean",
+    "test": "bun test test",
+    "test:types": "tsc --noEmit",
+    "prepack": "bun run build"
+  },
+  "dependencies": {
+    "@usex/sync-store": "^0.4.0"
+  },
+  "devDependencies": {
+    "@usex/tsconfig": "workspace:*",
+    "tsup": "^9.0.0",
+    "typescript": "^6.0.3"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "packageManager": "bun@1.4.5"
+}

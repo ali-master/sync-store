@@ -1,0 +1,25 @@
+# @usex/durable-objects
+
+Store named JSON objects in a Sync Store tenant and project. A write succeeds when the supplied version matches the current version. Use this package in a trusted backend with the `durable-objects:read` and `durable-objects:write` API key scopes.
+
+```ts
+import { DurableObjects } from "@usex/durable-objects";
+
+const objects = new DurableObjects({
+  serverUrl: "https://sync.example.com",
+  apiKey: process.env.SYNC_STORE_API_KEY!,
+});
+const counters = objects.namespace<{ count: number }>("counters");
+const result = await counters.transaction("page-views", (current) => ({
+  value: { count: (current.value?.count ?? 0) + 1 },
+}));
+console.log(result.value?.count);
+```
+
+The handler runs in your process and may execute again if another writer wins. Keep it free of external side effects. The default limit is five attempts. Pass `{ maxAttempts: 1 }` as the third argument to try once, or choose any limit up to 20. A handler exception, timeout, or network failure is returned to the caller. After a lost response, read the object to inspect its latest state before deciding whether to retry.
+
+Use `get(id)`, `put(id, value, expectedVersion)`, and `delete(id, expectedVersion)` for explicit compare-and-swap. A new ID starts at version zero. A delete at version zero on a never-created ID returns the same empty state. Every stored write or deletion increments the version. A deletion keeps the revision as a tombstone, so recreating a deleted object requires its latest revision. JSON `null` is an existing value when `exists` is true. To delete in a transaction, return `{ delete: true }`.
+
+`list({ limit, after })` returns the IDs, versions, and update times of live objects in ascending ID order. Pass `nextCursor` as `after` to continue. Pages contain up to 100 objects and default to 50. Namespace names and IDs use 1–128 ASCII letters, digits, periods, underscores, or hyphens and begin with a letter or digit. Each JSON value may use up to 256 KiB when encoded as UTF-8, with a maximum nesting depth of 64.
+
+To enable application-level transport encryption, supply `postQuantumPublicKey` in the constructor with the public key distributed by your server operator.
