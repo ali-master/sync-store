@@ -19,6 +19,7 @@
     "guides/react",
     "guides/offline-sync",
     "guides/collab",
+    "guides/queues",
     "guides/idempotency",
     "guides/multi-tenancy",
     "guides/branches-and-commits",
