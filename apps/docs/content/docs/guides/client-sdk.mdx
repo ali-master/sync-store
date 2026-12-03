@@ -72,6 +72,13 @@ Use `connect`, `disconnect`, `reconnect` and `error` for connection UI. A local 
 
 ## Select a transport
 
+Set `serverUrl` to an HTTPS origin for encrypted REST requests and WebSocket
+events. To keep HTTP sync credentials and content encrypted through the TLS
+proxy, pass the API's pinned base64 public key in `postQuantumPublicKey`
+and use `mode: "http"` or omit the mode. These clients poll for changes.
+For live WebSocket events, use the strict hybrid TLS deployment with a
+compatible browser or server runtime. [Post-quantum transport encryption](/docs/guides/transport-encryption)
+
 - `websocket`: Socket.IO with acknowledgements and server events.
 - `http`: REST with polling-based subscriptions; updates are not instant push events.
 - `auto`: attempts WebSocket and can fall back to HTTP.

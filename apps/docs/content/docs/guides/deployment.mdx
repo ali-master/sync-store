@@ -28,6 +28,9 @@ docker compose -f compose.yml -f compose.scale.yml -f compose.tls.yml up -d --bu
 
 Port 443 serves TLS; the HTTP listener redirects to the HTTPS origin. Configure certificate renewal and reload Nginx after replacing certificate files. A key with **Require HTTPS** accepts HTTPS/WSS through the trusted edge and rejects plain HTTP and forged forwarding headers sent directly to a backend.
 
+For a TLS listener that requires hybrid key exchange on every client connection,
+follow [Post-quantum transport encryption](/docs/guides/transport-encryption).
+
 ## Quota windows with multiple replicas
 
 Minute, hour, day and month quotas use **UTC calendar boundaries**, not a sliding duration since the first request. MongoDB's clock determines the current window. Every admitted request checks the limits, rolls over stale windows and increments all four counters in one atomic update shared by every replica.

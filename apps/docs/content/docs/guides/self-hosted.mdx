@@ -114,6 +114,9 @@ Continue to the last command only if initialization succeeds. Existing keys and 
 
 ## Before exposing it to the internet
 
+To require hybrid TLS for all client connections, use the
+[post-quantum transport guide](/docs/guides/transport-encryption).
+
 The default setup listens on **localhost only** and does not publish MongoDB's port. Access it locally or through an SSH tunnel. For a public service, configure an HTTPS reverse proxy with Socket.IO support and set the **Public API URL** in Settings (or `API_URL`) to the public origin.
 
 This is a simple single-server setup, not a high-availability installation. It uses a MongoDB administrator account for initialization and runtime; use a dedicated restricted runtime account for a hardened deployment. Back up MongoDB and test restoring it before relying on stored data.
