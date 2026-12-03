@@ -197,6 +197,13 @@ The pre-install/pre-upgrade hook runs `bun run db:deploy` once using the same
 image, environment, scheduling settings and security context as the application.
 Successful Jobs are removed. Failed Jobs remain for inspection until the next
 attempt. A failed hook blocks the release before application resources update.
+The deployment command recognizes the five recorded legacy Prisma storage
+hashes, verifies the matching historical stage and migrates to the contract
+included in the image. An unrecognized signature or managed data without a
+marker requires investigation before rollout. Rehearse with the candidate
+image on a restored replica set and keep the previous image and cutover backup.
+[MongoDB upgrade and recovery procedure](../../apps/docs/content/docs/guides/database-upgrades.mdx)
+
 Set `migration.enabled=false` only when a separate process has already applied
 the required migrations. Serialize upgrades against the same database.
 

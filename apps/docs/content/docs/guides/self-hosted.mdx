@@ -99,6 +99,12 @@ If the build or MongoDB reports **No space left on device**, check `docker syste
 
 ## Update an existing installation
 
+The `init` service verifies the database and applies migrations before the
+new API starts. Preserve the current image digest and test the candidate
+against a restored backup before running it on existing data. The deployment
+guide covers signatures from older releases and recovery from failed checks.
+[MongoDB installation and upgrades](/docs/guides/database-upgrades)
+
 To run multiple backend replicas, follow [Scale WebSocket delivery](/docs/guides/deployment#scale-websocket-delivery). The scaling Compose file supplies a single proxy address for all replicas.
 
 Back up the database and `.env` first. Obtain the new source revision while keeping both, then run:

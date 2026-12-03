@@ -33,6 +33,10 @@ Confirm the generated contract and deployed migrations match this revision. Mong
 
 Use `bun run db:generate` after contract changes. Review new migration plans before applying them. Do not rewrite an already applied migration.
 
+If installation reports an unknown storage signature or a populated unsigned
+database, keep the deployment logs and identify the last applied release from
+backups or deployment records. [Database upgrade recovery](/docs/guides/database-upgrades#adopt-a-populated-unsigned-database)
+
 ## Docker build fails
 
 A failure during image extraction with `No space left on device` is a Docker storage problem, even if the application compiled successfully. Inspect Docker disk usage and remove only resources you own and no longer need. Never prune database volumes as a generic fix.

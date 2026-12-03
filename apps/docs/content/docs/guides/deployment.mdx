@@ -61,6 +61,10 @@ DATABASE_URL='mongodb://...' bun run db:deploy
 bun run start:prod
 ```
 
+`db:deploy` verifies the database contract and applies the release's migration
+graph. Before upgrading an existing deployment, rehearse with the same image
+on a restored backup. [MongoDB installation and upgrades](/docs/guides/database-upgrades)
+
 Supply API_URL, DATABASE_URL, JWT_SECRET and CSRF_SECRET to the running process. The database provider connects and pings MongoDB at startup. A listening port alone is not a complete readiness check; perform an authorized read/write against an isolated readiness identity.
 
 ## Docker

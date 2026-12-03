@@ -24,6 +24,7 @@
     "guides/projects",
     "guides/history",
     "guides/deployment",
+    "guides/database-upgrades",
     "---References---",
     "reference/http-api",
     "reference/configuration",

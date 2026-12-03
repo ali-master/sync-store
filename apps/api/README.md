@@ -74,6 +74,11 @@ The persistence contract is maintained in `src/modules/db/contract.prisma`; gene
 files should be rebuilt with `db:generate`. Keep storage mutations, history, commit
 heads and pending publication in the same transaction when changing write behavior.
 
+For an existing database, rehearse `db:deploy` on a restored replica set and
+retain the cutover backup and previous image. The runbook covers recognized
+legacy Prisma signatures, failure handling and verified adoption of an
+unsigned installation. [MongoDB installation and upgrades](../docs/content/docs/guides/database-upgrades.mdx)
+
 ```sh
 bun run --cwd apps/api test
 bun run --cwd apps/api test:types

@@ -77,6 +77,12 @@ pre-install/pre-upgrade migration Job runs before normal release resources.
 Serialize deployments to the same environment/database. Retain failed Job logs
 for diagnosis and report the deployed commit, image digest and chart version.
 
+Run the candidate image's `bun run db:deploy` on a restored production backup
+before promotion. Repeat it against the same restore, then check an existing
+record and an authenticated write. The release deploy command verifies the
+Prisma signature and migration state. A failed migration gate blocks the
+application rollout. [Database upgrade runbook](../apps/docs/content/docs/guides/database-upgrades.mdx)
+
 Use a dedicated deploy identity scoped to the release namespace; store its
 credentials in CI secrets or use workload identity. If you automate deployment,
 run it only on trusted release branches after build and validation succeed.

@@ -1,0 +1,163 @@
+---
+title: MongoDB installation and upgrades
+description: Deploy the checked-in Prisma migration graph, identify a legacy database and recover a failed rollout.
+---
+
+Use `bun run db:deploy` from the repository root or the API package before
+starting the new API. Compose runs it in the `init` service. Helm runs it in
+a pre-install or pre-upgrade Job. Both use the same release image as the API.
+A direct container launch or a source installation needs a separate deployment
+step against its intended `DATABASE_URL`.
+
+## What deployment verifies
+
+Prisma records a contract signature in MongoDB. Its storage hash identifies
+a stage of the migration graph. The Prisma upgrade changes how it calculates
+this hash, including for previously deployed stages. The release includes a
+mapping from five exact legacy storage hashes to their corresponding historical
+migrations in `apps/api/prisma/legacy-storage-hashes.json`.
+
+| Initial database state | Deployment behavior |
+| --- | --- |
+| Empty database | Apply the checked-in migration chain from the beginning and verify the resulting contract. |
+| Recognized legacy signature | Verify and re-sign at the corresponding historical stage, apply the remaining migrations, then verify the target. |
+| Recognized current-format signature | Apply any remaining migrations and verify the target. A repeat deployment of the same version verifies the existing installation. |
+| Unknown storage hash or profile, or an unsigned database containing contract-managed collections or migration receipts | Stop for investigation. Keep the current database, migration history and diagnostics. |
+| Physical schema fails verification | The deployment fails. Identify the collection, validator or index reported by Prisma and compare it with the contract for the recorded stage. |
+
+The migration target is the contract shipped with the application. Deployment
+uses `--no-advance-ref` so container or CI runs can use a read-only release
+checkout. Run a read-only preview against the restored database before starting
+the migration. The deployment wrapper supports an explicit `--db <url>` or
+reads the connection from `DATABASE_URL`.
+
+```sh
+bun run db:deploy --show
+```
+
+The preview reports the route and any planned historical signing step. Live
+signing and the final `prisma db verify` run during deployment. Verification
+can report extra native collections, including the deployment lock collection.
+Prisma checks the contract-managed layout. Application data and behavior also
+need a restore test. [Prisma migration graph and contract signatures](https://www.prisma.io/docs/orm/migrations/the-migration-graph)
+
+## Rehearse an upgrade
+
+1. Record the database name, MongoDB version, current release and candidate
+   image digest. Retain the previous application image and its configuration.
+2. Take a consistent backup that includes application data, indexes, validators
+   and Prisma's migration metadata. With a managed replica set, use its snapshot
+   or point-in-time restore facility. For a self-managed replica set, a full
+   `mongodump --oplog` archive can capture writes during the dump. This mode
+   requires the whole replica set and a backup account with suitable privileges.
+   [MongoDB backup tool](https://www.mongodb.com/docs/database-tools/mongodump/)
+3. Restore the backup to an **isolated replica set**, using the same MongoDB
+   major version or compatible feature compatibility version. Replay the oplog
+   when restoring an archive made with `--oplog`. [MongoDB restore tool](https://www.mongodb.com/docs/database-tools/mongorestore/)
+4. Point the candidate image or source checkout at the restored database. Run
+   `bun run db:deploy` twice, start the candidate API, and sign in with a test
+   account. Read known records from the backup, including historical versions,
+   then write and read a disposable value. Check that the original records and
+   their version numbers survived. Keep the comparison and deployment logs.
+
+## Roll out the tested image
+
+Schedule the production change with a single migration runner. Quiesce
+writers, including old API replicas, and retain a backup or restore point
+from that cutover. Use the same image and configuration that passed rehearsal.
+
+- **Compose.** Keep the installation's existing project name, data volumes and
+  credentials. The command below assumes the base Compose deployment. Include
+  the same `-f` overlays and replica count you normally use for a scaled or
+  TLS deployment.
+
+  ```sh
+  docker compose stop api
+  docker compose up -d --build
+  docker compose ps -a init api
+  docker compose logs --tail=100 init
+  ```
+
+  The API waits for `init` to exit successfully. Investigate an unsuccessful
+  exit before resuming traffic.
+
+- **Helm.** The release's environment Secret and MongoDB replica set must
+  already exist. Pin the verified application image by digest. Wait for the
+  migration Job before rolling out application Pods. Manage traffic to old
+  Pods explicitly because the pre-upgrade Job runs before Helm replaces them.
+  Inspect failed Jobs with `kubectl get jobs` and `kubectl logs job/<job-name>`
+  in the release namespace. Successful hook Jobs are deleted.
+- **Source or standalone container.** Set `DATABASE_URL` using the deployment's
+  secret manager, run `bun run db:deploy` once against the correct database,
+  and start the new API processes only after success.
+
+Verify an authenticated read and write on the deployed version before reopening
+traffic. If a failure follows a completed migration or signing step, preserve
+the logs and inspect the new database state before retrying. Rolling the image
+or Helm release back leaves MongoDB at its current schema and signature. When
+the previous application cannot use that state, stop writers, restore the
+cutover backup to a separate replica set, validate it with the previous image,
+and switch the connection. Account for writes accepted after that backup.
+
+## Recover a deployment lock
+
+The deploy command reserves one MongoDB lock across verification, signing and
+migration. It releases the lock on normal completion or a handled error. A
+killed process can leave its lock behind. If another deployment owns it, wait
+for it to finish and inspect its outcome.
+
+For an abandoned lock, first stop and verify every migration runner for that
+database, including Compose jobs, Helm Jobs, CI and manual commands. Connect
+`mongosh` to the intended application database. Check its name and record the
+owner UUID and start time.
+
+```js
+db.getName()
+const locks = db.getCollection("sync_store_migration_locks")
+locks.findOne({ _id: "prisma-deploy" })
+```
+
+Inspect the failed runner's logs, last applied migration and live schema.
+A partially initialized schema with no signature needs the same investigation
+as an unsigned database. Restore the backup if a consistent completed stage
+cannot be established. Once you have confirmed the recorded owner is stopped,
+remove only its lock using the exact UUID you inspected.
+
+```js
+locks.deleteOne({ _id: "prisma-deploy", owner: "<verified stopped owner UUID>" })
+```
+
+A zero deletion count means the lock already disappeared or changed owners.
+Reinspect it before taking further action. Rerun the release's `db:deploy`
+and verify the application against the resulting database.
+
+## Adopt a populated unsigned database
+
+A missing marker does not identify which migrations have already run.
+First confirm that the connection points to the intended database. Recover the
+last deployed release and the last successfully applied migration from trusted
+deployment records or backups. Inspect the live collections, indexes,
+validators and application data on a restore of that database. A schema match
+alone cannot establish that a historical data migration ran.
+
+For an **unsigned** installation whose exact historical stage you have
+established, test the following procedure on the restore. Use the candidate
+release's checkout with its locked dependencies and the restored database URL.
+Replace the placeholder with the matching migration directory name from
+`apps/api/prisma/migrations/app`.
+
+```sh
+cd apps/api
+export MIGRATION_STAGE='<confirmed historical migration directory>'
+bun --bun prisma db sign --no-advance-ref "$MIGRATION_STAGE"
+bun run db:deploy
+```
+
+The sign command checks the live schema against that stage before writing
+its signature. After the restore passes the application checks, repeat the
+verified procedure during the production cutover. For an unexplained
+signature, missing migration evidence, schema mismatch or a policy that
+refuses signing, preserve the original database and stop the rollout. Recover
+the matching release or a known-good signed backup and investigate the
+difference. Editing the marker or guessing a later stage can skip pending
+work. [Prisma migration API](https://www.prisma.io/docs/orm/reference/migration-api)
