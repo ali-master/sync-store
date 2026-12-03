@@ -44,7 +44,8 @@
     "db:generate": "bun --bun prisma contract emit",
     "db:check-migrations": "bun prisma/check-migration-path.ts",
     "db:push": "bun --bun prisma db update",
-    "postinstall": "bun run db:generate"
+    "postinstall": "bun run db:generate",
+    "transport:keygen": "bun src/transport/keygen.ts"
   },
   "dependencies": {
     "@fastify/compress": "^9.3.0",
