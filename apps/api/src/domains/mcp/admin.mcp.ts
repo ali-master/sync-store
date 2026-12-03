@@ -303,15 +303,25 @@ export class AdminMcp {
   @Tool({
     name: "admin-rotate-key",
     title: "Replace an API key's secret",
-    description: `Replace the secret of an API key. The old secret stops working immediately, so every application that uses it fails until it is given the new one. The result's key field is the new secret, shown only this once. Rotating the installation administrator key also signs out every dashboard SSO session. Ask the user to confirm before calling it. ${ADMIN}`,
+    description: `Replace the secret of an API key. The old secret expires immediately by default. Application keys can use a bounded overlap while clients switch credentials. The result's key field is the new secret, shown only this once. Rotating the installation administrator key also signs out every dashboard SSO session. Ask the user to confirm before calling it. ${ADMIN}`,
     inputSchema: z.object({
+      graceSeconds: z
+        .number()
+        .int()
+        .min(0)
+        .max(604800)
+        .optional()
+        .describe("Seconds to continue accepting the previous application key."),
       keyId: z.string().min(1).max(500).describe("The key's _id, from admin-list-records."),
     }),
     annotations: destroy,
   })
-  async rotateKey({ keyId }: { keyId: string }, ctx: McpContext) {
+  async rotateKey(
+    { keyId, graceSeconds }: { keyId: string; graceSeconds?: number },
+    ctx: McpContext,
+  ) {
     const actor = await this.actor(ctx, "POST", `keys/${encodeURIComponent(keyId)}/rotate`);
-    return { keyId, ...(await this.admin.rotateKey(keyId, actor)) };
+    return { keyId, ...(await this.admin.rotateKey(keyId, actor, graceSeconds)) };
   }
 
   @Tool({
