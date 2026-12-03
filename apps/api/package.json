@@ -48,6 +48,7 @@
     "transport:keygen": "bun src/transport/keygen.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-kms": "^3.1184.0",
     "@fastify/compress": "^9.3.1",
     "@fastify/static": "^10.1.12",
     "@fastify/view": "^12.0.1",
