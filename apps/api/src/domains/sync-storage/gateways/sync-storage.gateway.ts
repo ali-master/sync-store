@@ -1,3 +1,5 @@
+import { feedReader } from "../repositories/change-feed";
+import { SyncStorageRepository } from "../repositories/sync-storage.repository";
 import {
   WebSocketGateway,
   WebSocketServer,
@@ -17,12 +19,13 @@ import { SetItemCommand } from "../commands/impl/set-item.command";
 import { RemoveItemCommand } from "../commands/impl/remove-item.command";
 import { GetItemQuery } from "../queries/impl/get-item.query";
 import { GetAllItemsQuery } from "../queries/impl/get-all-items.query";
-import { permits, storageTenant } from "../services/access-policy";
+import { storageTenant } from "../services/access-policy";
 import { socketCorsOrigin } from "../../../cors";
 import { OperationsService } from "../../analytics/operations.service";
 import { metrics } from "../../metrics/metrics.service";
 
 interface SyncMessage {
+  withCursor?: boolean;
   requestId?: string;
   type: "set" | "remove" | "get" | "getAll" | "subscribe" | "unsubscribe";
   key?: string;
@@ -36,6 +39,7 @@ interface SyncMessage {
 }
 
 interface SyncResponse {
+  cursor?: string;
   id?: string;
   type: "sync" | "response" | "error";
   key?: string;
@@ -67,6 +71,7 @@ export class SyncStorageGateway implements OnGatewayConnection, OnGatewayDisconn
     private readonly queryBus: QueryBus,
     private readonly apiKeyGuard: ApiKeyGuard,
     private readonly operations: OperationsService,
+    private readonly repository?: SyncStorageRepository,
   ) {}
 
   /** Authenticate before Socket.IO exposes the namespace as connected. */
@@ -244,6 +249,26 @@ export class SyncStorageGateway implements OnGatewayConnection, OnGatewayDisconn
     }
   }
 
+  @SubscribeMessage("sync:changes")
+  async handleChanges(@MessageBody() data: { cursor: string }, @ConnectedSocket() client: Socket) {
+    try {
+      const userId = client.data.identity.userId;
+      const reader = feedReader(userId, client.data.access, {
+        ...client.data,
+        id: client.data.apiKeyId,
+      });
+      return {
+        type: "response",
+        page: await this.repository!.changes(userId, reader, data.cursor),
+      };
+    } catch (error) {
+      return {
+        type: "error",
+        error: error instanceof Error ? error.message : "Failed to get changes",
+      };
+    }
+  }
+
   @SubscribeMessage("sync:getAll")
   async handleGetAllItems(
     @MessageBody() data: SyncMessage,
@@ -253,14 +278,22 @@ export class SyncStorageGateway implements OnGatewayConnection, OnGatewayDisconn
       const { prefix } = data;
       const { userId, instanceId } = client.data.identity;
 
+      const reader = feedReader(userId, client.data.access, {
+        ...client.data,
+        id: client.data.apiKeyId,
+      });
+      if (data.withCursor === true && this.repository)
+        return {
+          type: "response",
+          timestamp: Date.now(),
+          ...(await this.repository.snapshotWithCursor(userId, reader, prefix)),
+        };
       const query = new GetAllItemsQuery(userId, instanceId, prefix);
       const items = await this.queryBus.execute(query);
 
       return {
         type: "response",
-        items: client.data.access
-          ? items.filter((item: any) => permits(client.data.access, item.key, true))
-          : items,
+        items: items.filter((item: any) => reader.permits(item.key)),
         timestamp: Date.now(),
       };
     } catch (error) {

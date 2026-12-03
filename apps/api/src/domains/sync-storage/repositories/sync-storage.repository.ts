@@ -1,3 +1,4 @@
+import { advanceFeed, ensureFeedIndex, checkpoint, readChanges, feedReader } from "./change-feed";
 import { appendCommit, groupingCommit } from "./version-store";
 import { setting } from "../../settings/settings.store";
 import { storageProject, storageTenant } from "../services/access-policy";
@@ -68,6 +69,41 @@ function appendEvent(type: "sync" | "remove") {
 @Injectable()
 export class SyncStorageRepository {
   constructor(@InjectDatabase() private readonly database: Database) {}
+
+  async onModuleInit() {
+    await ensureFeedIndex(this.database.native);
+  }
+
+  /** Read the item set and its continuation at one majority-committed point in time. */
+  async snapshotWithCursor(userId: string, reader: ReturnType<typeof feedReader>, prefix?: string) {
+    return this.database.client.withSession((session) =>
+      session.withTransaction(
+        async () => {
+          const cursor = await checkpoint(this.database.native, userId, reader.scope, session);
+          const items: StorageItem[] = [];
+          for await (const document of this.collection
+            .find(
+              { userId, isDeleted: false },
+              {
+                projection: storageProjection,
+                session,
+                useBigInt64: true,
+              },
+            )
+            .sort({ timestamp: -1 })) {
+            if ((!prefix || document.key.startsWith(prefix)) && reader.permits(document.key))
+              items.push(this.toEntity({ ...document, id: document._id } as Item));
+          }
+          return { items, cursor };
+        },
+        { readConcern: { level: "snapshot" }, readPreference: "primary" },
+      ),
+    );
+  }
+
+  changes(userId: string, reader: ReturnType<typeof feedReader>, cursor: unknown) {
+    return readChanges(this.database.native, userId, reader, cursor);
+  }
 
   /** Share a durable result for retries of the same authenticated operation. */
   mutate<T>(
@@ -261,12 +297,19 @@ export class SyncStorageRepository {
 
   /** Persist a metadata-only report event atomically with the new storage version. */
   private async recordChange(document: ItemDocument, action: string) {
+    const sequence = await advanceFeed(
+      this.database.native,
+      document.userId,
+      mutationSession.getStore(),
+    );
     await this.database.native
       .collection<{ _id: string; [key: string]: any }>("storage_change_events")
       .updateOne(
         { _id: `${document._id}:${document.version}` },
         {
           $setOnInsert: {
+            sequence,
+            feedUser: document.userId,
             time: document.lastModified,
             project: storageProject(document.userId),
             tenantId: storageTenant(document.userId),

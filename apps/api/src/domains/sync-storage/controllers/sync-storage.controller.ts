@@ -11,6 +11,7 @@ import {
   HttpStatus,
   Query,
   Headers,
+  Header,
   Req,
   Post,
 } from "@nestjs/common";
@@ -26,7 +27,7 @@ import { StorageItemDto } from "../dto/storage-item.dto";
 import { StorageResponseDto } from "../dto/storage-response.dto";
 import { ApiKeyAuth } from "../decorators/api-key-auth.decorator";
 import { getUserId, getInstanceId } from "@root/modules/context/context.storage";
-import { permits } from "../services/access-policy";
+import { feedReader } from "../repositories/change-feed";
 import { SyncStorageRepository } from "../repositories/sync-storage.repository";
 
 @ApiTags("Sync Storage")
@@ -184,7 +185,27 @@ export class SyncStorageController {
     await this.commandBus.execute(command);
   }
 
+  @Get("changes")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({ summary: "Resume a scoped cursor with up to 50 changed records and tombstones" })
+  @ApiQuery({ name: "cursor", required: true, type: String })
+  changes(@Query("cursor") cursor: string, @Req() request: any) {
+    const userId = getUserId();
+    return this.repository.changes(
+      userId,
+      feedReader(userId, request.access, request.apiKey),
+      cursor,
+    );
+  }
+
   @Get("items")
+  @Header("Cache-Control", "private, no-store")
+  @ApiQuery({
+    name: "withCursor",
+    required: false,
+    enum: ["1"],
+    description: "Include a checkpoint captured before reading items",
+  })
   @ApiOperation({ summary: "Get all items for a user" })
   @ApiResponse({
     status: 200,
@@ -200,14 +221,17 @@ export class SyncStorageController {
   async getAllItems(
     @Query("prefix") prefix?: string,
     @Req() request?: any,
-  ): Promise<StorageResponseDto[]> {
+    @Query("withCursor") withCursor?: string,
+  ) {
     const userId = getUserId();
     const instanceId = getInstanceId();
     const query = new GetAllItemsQuery(userId, instanceId, prefix);
-    const items = await this.queryBus.execute(query);
-    return request?.access
-      ? items.filter((item: StorageResponseDto) => permits(request.access, item.key, true))
-      : items;
+    const reader = feedReader(userId, request?.access, request?.apiKey);
+    if (withCursor === "1") return this.repository.snapshotWithCursor(userId, reader, prefix);
+    const items = (await this.queryBus.execute(query)).filter((item: StorageResponseDto) =>
+      reader.permits(item.key),
+    );
+    return items;
   }
 
   @Get("keys")
@@ -223,14 +247,18 @@ export class SyncStorageController {
     description: "Optional prefix to filter items by key",
     type: String,
   })
-  async getKeys(@Query("prefix") prefix?: string, @Req() request?: any): Promise<string[]> {
+  async getKeys(
+    @Query("prefix") prefix?: string,
+    @Req() request?: any,
+    @Query("limit") limit?: string,
+  ): Promise<string[]> {
+    if (limit === "0") return [];
     const userId = getUserId();
     const instanceId = getInstanceId();
     const query = new GetKeysQuery(userId, instanceId, prefix);
     const keys = await this.queryBus.execute(query);
-    return request?.access
-      ? keys.filter((key: string) => permits(request.access, key, true))
-      : keys;
+    const reader = feedReader(userId, request?.access, request?.apiKey);
+    return keys.filter((key: string) => reader.permits(key));
   }
 
   @Delete("clear")
