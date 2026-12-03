@@ -20,6 +20,13 @@ import { helpClass, labelClass, textareaClass } from "./sheet";
 const accessClass =
   "rounded-xl border bg-card p-4 has-[[data-state=checked]]:border-primary/40 has-[[data-state=checked]]:bg-accent";
 
+const storageScopes = [
+  ["kv:read", "Read KV entries"],
+  ["kv:write", "Write KV entries"],
+  ["durable-objects:read", "Read Durable Objects"],
+  ["durable-objects:write", "Write Durable Objects"],
+] as const;
+
 /** Give every policy field a value the form can show, decoding lists stored as JSON text. */
 function keyPolicy(row: Row) {
   return Object.fromEntries(
@@ -62,6 +69,15 @@ export function KeyInspector({
   const [name, setName] = useState<string>(selected.name || "");
   const [canWrite, setCanWrite] = useState<boolean>(selected.canWrite ?? false);
   const [canRead, setCanRead] = useState<boolean>(selected.canRead ?? true);
+  const existingScopes = Array.isArray(selected.scopes)
+    ? selected.scopes
+    : parseJson<string[]>(selected.scopes || "[]", []);
+  const [dataScopes, setDataScopes] = useState<string[] | null>(null);
+  const visibleScopes =
+    dataScopes ??
+    storageScopes
+      .map(([scope]) => scope)
+      .filter((scope) => Array.isArray(existingScopes) && existingScopes.includes(scope));
   const rootKey = selected._id === bootstrapId;
   // The root key shows no access section, so its metadata is never read.
   const access = rootKey
@@ -78,7 +94,13 @@ export function KeyInspector({
         const data = new FormData(e.currentTarget);
         void run(async () => {
           const policy = readKeyPolicy(data, selected._new ? null : selected.expiresAt);
-          const body = { ...policy, name, canRead, canWrite };
+          const body = {
+            ...policy,
+            name,
+            canRead,
+            canWrite,
+            ...(selected._new || dataScopes !== null ? { dataScopes: visibleScopes } : {}),
+          };
           if (selected._new) {
             const result = await request("keys", "POST", body);
             onSecret(result.key);
@@ -146,6 +168,30 @@ export function KeyInspector({
             One literal prefix per line, case sensitive. Empty allows all keys for that permission.
             Do not add *. Restricted write keys cannot clear the entire project.
           </p>
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">Server storage permissions</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {storageScopes.map(([scope, label]) => (
+                <Checkbox
+                  key={scope}
+                  label={label}
+                  className={accessClass}
+                  checked={visibleScopes.includes(scope)}
+                  disabled={busy}
+                  onCheckedChange={(checked) =>
+                    setDataScopes(
+                      checked
+                        ? [...visibleScopes, scope]
+                        : visibleScopes.filter((value) => value !== scope),
+                    )
+                  }
+                />
+              ))}
+            </div>
+            <p className={helpClass}>
+              These scopes also require the corresponding read or write permission.
+            </p>
+          </fieldset>
         </section>
       )}
       <div className="grid grid-cols-2 gap-3">
