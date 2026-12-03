@@ -1,3 +1,4 @@
+import { admitEncryptedExchange, encryptedExchange } from "../../../transport/replay";
 import { readClientSession, verifyClientSession } from "../services/client-session";
 import {
   Injectable,
@@ -260,6 +261,9 @@ export class ApiKeyGuard implements CanActivate {
 
     // Validate all restrictions
     await this.validateRestrictions(request, restrictions, apiKeyRecord.id);
+
+    const envelope = encryptedExchange.getStore();
+    if (envelope) await admitEncryptedExchange(this.database.native, envelope);
 
     // Check rate limits and quotas
     const dimensions = {

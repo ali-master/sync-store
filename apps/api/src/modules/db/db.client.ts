@@ -38,6 +38,11 @@ export class Database implements OnModuleInit, OnApplicationShutdown {
       throw new Error(
         "Sync Store requires a MongoDB replica set for atomic storage, history and request receipts",
       );
+    if (process.env.SYNC_TRANSPORT_KEY_FILE) {
+      await this.native
+        .collection("transport_replays")
+        .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+    }
     const retention = Number(process.env.HISTORY_RETENTION_DAYS ?? 30);
     if (!Number.isInteger(retention) || retention < 1 || retention > 3650)
       throw new Error("HISTORY_RETENTION_DAYS must be an integer between 1 and 3650");
