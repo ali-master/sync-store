@@ -71,3 +71,18 @@ test("only write conflicts are retried and maxAttempts bounds a transaction", as
   ).rejects.toThrow("cancel");
   expect(writes).toBe(3);
 });
+
+test("explicit writes send stable operation IDs on PUT and DELETE", async () => {
+  const headers: Array<string | null> = [];
+  spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+    headers.push(new Headers(init?.headers).get("idempotency-key"));
+    return Response.json({ payload: snapshot(1, 1) });
+  });
+  const state = objects();
+  await state.put("views", 1, 0, { idempotencyKey: "operation-1" });
+  await state.delete("views", 1, { idempotencyKey: "operation-2" });
+  await expect(state.put("views", 1, 0, { idempotencyKey: "bad key" })).rejects.toThrow(
+    "Invalid Idempotency-Key",
+  );
+  expect(headers).toEqual(["operation-1", "operation-2"]);
+});

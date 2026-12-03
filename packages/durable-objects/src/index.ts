@@ -12,6 +12,10 @@ export type DurableObjectSnapshot<T> = {
   updatedAt: string | null;
 } & ({ exists: true; value: T } | { exists: false; value: null });
 
+export interface DurableWriteOptions {
+  idempotencyKey?: string;
+}
+
 export interface DurableObjectPage {
   items: Array<{ id: string; version: number; updatedAt: string }>;
   nextCursor: string | null;
@@ -58,14 +62,30 @@ export class DurableObjectNamespace<T> {
     return this.client.request("GET", `${this.path}/${name(id)}`);
   }
 
-  put(id: string, value: T, expectedVersion: number): Promise<DurableObjectSnapshot<T>> {
-    return this.client.request("PUT", `${this.path}/${name(id)}`, { expectedVersion, value });
+  put(
+    id: string,
+    value: T,
+    expectedVersion: number,
+    options: DurableWriteOptions = {},
+  ): Promise<DurableObjectSnapshot<T>> {
+    return this.client.request(
+      "PUT",
+      `${this.path}/${name(id)}`,
+      { expectedVersion, value },
+      options.idempotencyKey,
+    );
   }
 
-  delete(id: string, expectedVersion: number): Promise<DurableObjectSnapshot<T>> {
+  delete(
+    id: string,
+    expectedVersion: number,
+    options: DurableWriteOptions = {},
+  ): Promise<DurableObjectSnapshot<T>> {
     return this.client.request(
       "DELETE",
       `${this.path}/${name(id)}?expectedVersion=${encodeURIComponent(String(expectedVersion))}`,
+      undefined,
+      options.idempotencyKey,
     );
   }
 

@@ -61,6 +61,7 @@ export class ServerStorageClient {
     method: "GET" | "POST" | "PUT" | "DELETE",
     path: string,
     body?: unknown,
+    idempotencyKey?: string,
   ): Promise<T> {
     const url = new URL(this.base + path);
     if (
@@ -76,6 +77,11 @@ export class ServerStorageClient {
       "x-instance-id": this.instanceId,
       accept: "application/json",
     };
+    if (idempotencyKey !== undefined) {
+      if (typeof idempotencyKey !== "string" || !/^[A-Za-z0-9._:-]{1,128}$/.test(idempotencyKey))
+        throw new TypeError("Invalid Idempotency-Key");
+      headers["idempotency-key"] = idempotencyKey;
+    }
     if (body !== undefined) headers["content-type"] = "application/json";
     const init: RequestInit = {
       method,

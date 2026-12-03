@@ -166,3 +166,15 @@ the credential's method permissions. [Dashboard](/docs/guides/dashboard)
 In the dashboard key editor, enable a backend permission and enter one exact namespace per line beneath it. For example, grant `kv:read` for `catalog` and `durable-objects:write` for `counters`. Names are case-sensitive. An empty field gives the enabled permission access to every namespace in the key's project. Removing the permission denies the operation in all namespaces. Existing keys keep their previous permissions.
 
 The key administration API accepts the same restrictions in `access.backendNamespaces` alongside `projectId`, `readPrefixes`, and `writePrefixes`. Send an empty object to clear all namespace restrictions. Omitting the field preserves the current restrictions. A namespace-restricted credential cannot use administrative scopes; use an administrator credential to edit its policy.
+
+## Recover a committed object write
+
+For an operation that your backend may retry after a timeout, pass its stable ID to an explicit object write. Keep the ID and expected version with the operation. For at least 24 hours, repeating the same request returns the snapshot from the original commit, including after another writer updates the object.
+
+```ts
+const saved = await counters.put("page-views", { count: 12 }, 4, {
+  idempotencyKey: "import-2026-row-42",
+});
+```
+
+`delete(id, expectedVersion, { idempotencyKey })` supports the same recovery. A changed method, version, or value with an existing ID returns HTTP 409. The HTTP header is `Idempotency-Key`.
