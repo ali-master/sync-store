@@ -1,0 +1,31 @@
+# Apply after compose.yml, compose.scale.yml and compose.tls.yml.
+services:
+  api:
+    environment:
+      SYNC_TRANSPORT_KEY_FILE: /run/secrets/sync_transport_key
+      TRUSTED_PROXY_CIDRS: ${SYNC_PQ_NETWORK_PREFIX:-172.29.244}.2
+    networks:
+      - default
+      - pq_edge
+    secrets:
+      - sync_transport_key
+  proxy:
+    image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+    networks:
+      pq_edge:
+        ipv4_address: ${SYNC_PQ_NETWORK_PREFIX:-172.29.244}.2
+    ports: !override
+      - "${TLS_BIND_ADDRESS:-127.0.0.1}:443:443"
+    volumes:
+      - ./docker/nginx/pq.conf:/etc/nginx/sync-tls/pq.conf:ro
+
+networks:
+  pq_edge:
+    ipam:
+      config:
+        - subnet: ${SYNC_PQ_NETWORK_PREFIX:-172.29.244}.0/24
+          ip_range: ${SYNC_PQ_NETWORK_PREFIX:-172.29.244}.128/25
+
+secrets:
+  sync_transport_key:
+    file: ${SYNC_TRANSPORT_KEY_FILE:?Set to the private transport key file on the host}
