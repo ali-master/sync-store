@@ -1,0 +1,104 @@
+import { randomUUID } from "node:crypto";
+import { assertJson } from "./utils/json";
+
+export interface ServerStorageOptions {
+  /** HTTPS origin or versioned API base path. HTTP is accepted only on loopback. */
+  serverUrl: string;
+  apiKey: string;
+  postQuantumPublicKey?: string;
+  timeoutMs?: number;
+}
+
+export class ServerStorageError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "ServerStorageError";
+  }
+}
+
+/** Shared Node/Bun transport for the server storage packages. */
+export class ServerStorageClient {
+  private readonly base: string;
+  readonly #apiKey: string;
+  private readonly pin?: string;
+  private readonly timeout: number;
+  private readonly instanceId = randomUUID();
+  private encrypted?: Promise<
+    ReturnType<typeof import("./transport/post-quantum").createEncryptedFetch>
+  >;
+
+  constructor(options: ServerStorageOptions) {
+    const url = new URL(options.serverUrl);
+    const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    if (
+      (url.protocol !== "https:" && !(loopback && url.protocol === "http:")) ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash
+    )
+      throw new TypeError("Use an HTTPS API URL, or HTTP on loopback for local development");
+    if (
+      typeof options.apiKey !== "string" ||
+      !options.apiKey.trim() ||
+      /[\r\n]/.test(options.apiKey)
+    )
+      throw new TypeError("A backend API key is required");
+    this.base = url.origin + (url.pathname.replace(/\/$/, "") || "/api/v1");
+    this.#apiKey = options.apiKey;
+    this.pin = options.postQuantumPublicKey;
+    if (this.pin !== undefined && (url.protocol !== "https:" || !this.pin))
+      throw new TypeError("Pinned transport requires HTTPS and a public key");
+    this.timeout = options.timeoutMs ?? 10_000;
+    if (!Number.isSafeInteger(this.timeout) || this.timeout < 1 || this.timeout > 300_000)
+      throw new RangeError("timeoutMs must be between 1 and 300000");
+  }
+
+  async request<T>(method: "GET" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T> {
+    const url = new URL(this.base + path);
+    if (!/^\/(?:kv|durable-objects)\//.test(path) || url.href !== this.base + path || url.hash)
+      throw new TypeError("Invalid backend storage path");
+    if (body !== undefined) assertJson(body);
+    const headers: Record<string, string> = {
+      "x-api-key": this.#apiKey,
+      "x-user-id": "server-storage",
+      "x-instance-id": this.instanceId,
+      accept: "application/json",
+    };
+    if (body !== undefined) headers["content-type"] = "application/json";
+    const init: RequestInit = {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      redirect: "error",
+      cache: "no-store",
+      credentials: "omit",
+      signal: AbortSignal.timeout(this.timeout),
+    };
+    let response: Response;
+    if (this.pin !== undefined) {
+      const pin = this.pin;
+      this.encrypted ??= import("./transport/post-quantum").then(({ createEncryptedFetch }) =>
+        createEncryptedFetch(this.base, pin),
+      );
+      response = await (await this.encrypted)(path, init);
+    } else {
+      response = await fetch(url, init);
+    }
+    if (!response.ok) {
+      const problem = await response.json().catch(() => null);
+      const detail = problem?.detail ?? problem?.message;
+      throw new ServerStorageError(
+        response.status,
+        typeof detail === "string" ? detail : `Storage request failed (HTTP ${response.status})`,
+      );
+    }
+    const result = await response.json();
+    if (result === null || typeof result !== "object" || !Object.hasOwn(result, "payload"))
+      throw new Error("Invalid storage API response");
+    return result.payload as T;
+  }
+}

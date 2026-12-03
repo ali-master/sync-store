@@ -61,7 +61,7 @@ try {
   ]);
   const installed = join(consumer, "node_modules/@usex/sync-store");
   const packedManifest = JSON.parse(readFileSync(join(installed, "package.json"), "utf8"));
-  assert.deepEqual(Object.keys(packedManifest.exports).sort(), [".", "./advanced", "./react"]);
+  assert.deepEqual(Object.keys(packedManifest.exports).sort(), [".", "./advanced", "./react", "./server"]);
   for (const entry of Object.values(manifest.exports)) {
     for (const path of Object.values(entry)) assert.ok(readFileSync(join(installed, path)).length);
   }
@@ -72,6 +72,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 for (const load of [name => import(name), name => require(name)]) {
+  assert.equal(typeof (await load('@usex/sync-store/server')).ServerStorageClient, 'function');
   const core = await load('@usex/sync-store');
   const advanced = await load('@usex/sync-store/advanced');
   assert.equal(typeof (await load('@usex/sync-store/react')).SyncProvider, 'function');

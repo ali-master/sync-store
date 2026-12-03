@@ -1,6 +1,6 @@
 {
   "name": "@usex/sync-store",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Keep JSON application data in sync across tabs and devices with real-time updates, offline write queues, reconnect recovery and React hooks for self-hosted Sync Store.",
   "keywords": [
     "sync-store",
@@ -56,6 +56,11 @@
       "types": "./dist/advanced.d.ts",
       "import": "./dist/advanced.mjs",
       "require": "./dist/advanced.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.mjs",
+      "require": "./dist/server.js"
     }
   },
   "scripts": {
