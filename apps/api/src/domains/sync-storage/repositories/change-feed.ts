@@ -1,7 +1,13 @@
 import { BadRequestException } from "@nestjs/common";
 import { createHash, randomUUID } from "node:crypto";
 import type { ClientSession, Db } from "mongodb";
-import { defaultPolicy, permits, type AccessPolicy } from "../services/access-policy";
+import { openValue } from "../../../modules/db/value-cipher";
+import {
+  defaultPolicy,
+  permits,
+  storageTenant,
+  type AccessPolicy,
+} from "../services/access-policy";
 
 interface FeedHead {
   _id: string;
@@ -9,6 +15,7 @@ interface FeedHead {
   sequence: number;
 }
 interface Change {
+  bytes?: number;
   _id: string;
   feedUser: string;
   sequence: number;
@@ -158,7 +165,7 @@ export async function readChanges(
         sequence: { $gt: after, $lte: bound },
         expiresAt: { $gt: new Date() },
       },
-      { ...majority, projection: { _id: 1, sequence: 1, key: 1 } },
+      { ...majority, projection: { _id: 1, sequence: 1, key: 1, bytes: 1 } },
     )
     .sort({ sequence: 1 })
     .limit(50)
@@ -168,7 +175,17 @@ export async function readChanges(
     page.some((row, i) => row.sequence !== after + i + 1)
   )
     return { reset: true as const };
-  const permitted = page.filter((row) => reader.permits(row.key));
+  // The write path already records the UTF-8 value size. Limit hydration and response bytes
+  // for large values; a single permitted revision always makes forward progress.
+  let pageBytes = 0;
+  let consumed = 0;
+  for (const row of page) {
+    const bytes = reader.permits(row.key) ? (row.bytes ?? 0) : 0;
+    if (consumed && pageBytes + bytes > 2 * 1024 * 1024) break;
+    pageBytes += bytes;
+    consumed++;
+  }
+  const permitted = page.slice(0, consumed).filter((row) => reader.permits(row.key));
   const revisions = permitted.length
     ? await db
         .collection<Revision>("storage_history")
@@ -184,6 +201,7 @@ export async function readChanges(
     : [];
   if (revisions.length !== permitted.length) return { reset: true as const };
   const byId = new Map(revisions.map((row) => [row._id, row]));
+  const tenant = storageTenant(userId);
   const changes = permitted.map(({ _id }) => {
     const row = byId.get(_id)!;
     return {
@@ -196,12 +214,12 @@ export async function readChanges(
       ...(row.isDeleted
         ? {}
         : {
-            value: JSON.parse(row.value),
-            metadata: row.metadata ? JSON.parse(row.metadata) : undefined,
+            value: JSON.parse(openValue(tenant, row.value)),
+            metadata: row.metadata ? JSON.parse(openValue(tenant, row.metadata)) : undefined,
           }),
     };
   });
-  const next = after + page.length;
+  const next = after + consumed;
   return {
     reset: false as const,
     changes,

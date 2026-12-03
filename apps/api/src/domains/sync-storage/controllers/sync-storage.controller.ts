@@ -16,7 +16,16 @@ import {
   Post,
 } from "@nestjs/common";
 import { CommandBus, QueryBus } from "@nestjs/cqrs";
-import { ApiTags, ApiOperation, ApiResponse, ApiQuery, ApiParam, ApiHeader } from "@nestjs/swagger";
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiQuery,
+  ApiParam,
+  ApiHeader,
+  getSchemaPath,
+  ApiExtraModels,
+} from "@nestjs/swagger";
 import { SetItemCommand } from "../commands/impl/set-item.command";
 import { RemoveItemCommand } from "../commands/impl/remove-item.command";
 import { ClearStorageCommand } from "../commands/impl/clear-storage.command";
@@ -30,6 +39,7 @@ import { getUserId, getInstanceId } from "@root/modules/context/context.storage"
 import { feedReader } from "../repositories/change-feed";
 import { SyncStorageRepository } from "../repositories/sync-storage.repository";
 
+@ApiExtraModels(StorageResponseDto)
 @ApiTags("Sync Storage")
 @Controller()
 @ApiKeyAuth()
@@ -188,6 +198,45 @@ export class SyncStorageController {
   @Get("changes")
   @Header("Cache-Control", "private, no-store")
   @ApiOperation({ summary: "Resume a scoped cursor with up to 50 changed records and tombstones" })
+  @ApiResponse({
+    status: 200,
+    schema: {
+      oneOf: [
+        {
+          type: "object",
+          required: ["reset"],
+          properties: { reset: { type: "boolean", enum: [true] } },
+        },
+        {
+          type: "object",
+          required: ["reset", "changes", "cursor", "hasMore"],
+          properties: {
+            reset: { type: "boolean", enum: [false] },
+            cursor: { type: "string" },
+            hasMore: { type: "boolean" },
+            changes: {
+              type: "array",
+              maxItems: 50,
+              items: {
+                type: "object",
+                required: ["type", "key", "recordId", "version", "timestamp"],
+                properties: {
+                  type: { type: "string", enum: ["sync", "remove"] },
+                  key: { type: "string" },
+                  recordId: { type: "string" },
+                  version: { type: "integer" },
+                  timestamp: { type: "number" },
+                  source: { type: "string", enum: ["remote"] },
+                  value: {},
+                  metadata: { type: "object", additionalProperties: true },
+                },
+              },
+            },
+          },
+        },
+      ],
+    },
+  })
   @ApiQuery({ name: "cursor", required: true, type: String })
   changes(@Query("cursor") cursor: string, @Req() request: any) {
     const userId = getUserId();
@@ -204,13 +253,25 @@ export class SyncStorageController {
     name: "withCursor",
     required: false,
     enum: ["1"],
-    description: "Include a checkpoint captured before reading items",
+    description: "Return items and a checkpoint from the same transactional snapshot",
   })
   @ApiOperation({ summary: "Get all items for a user" })
   @ApiResponse({
     status: 200,
-    description: "Items retrieved successfully",
-    type: [StorageResponseDto],
+    description: "Items with an optional continuation cursor",
+    schema: {
+      oneOf: [
+        { type: "array", items: { $ref: getSchemaPath(StorageResponseDto) } },
+        {
+          type: "object",
+          required: ["items", "cursor"],
+          properties: {
+            cursor: { type: "string" },
+            items: { type: "array", items: { $ref: getSchemaPath(StorageResponseDto) } },
+          },
+        },
+      ],
+    },
   })
   @ApiQuery({
     name: "prefix",
@@ -235,6 +296,12 @@ export class SyncStorageController {
   }
 
   @Get("keys")
+  @ApiQuery({
+    name: "limit",
+    required: false,
+    enum: ["0"],
+    description: "Return an empty list to verify connectivity and credentials",
+  })
   @ApiOperation({ summary: "Get all keys for a user" })
   @ApiResponse({
     status: 200,

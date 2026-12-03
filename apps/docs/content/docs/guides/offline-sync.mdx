@@ -9,7 +9,7 @@ description: Understand local writes, acknowledgements, retries and the limits o
 2. The pending operation is persisted in a separate outbox namespace.
 3. When connected, operations are sent in order.
 4. Acknowledged operations are removed from the outbox.
-5. On reconnect, pending operations are flushed before the server snapshot is reconciled.
+5. On reconnect, pending operations are flushed before the cache is reconciled.
 
 A failed online write rejects and remains queued. A disconnected client can save locally. If browser storage is unavailable or full, writes can fail: surface the error instead of promising durability.
 
@@ -29,11 +29,19 @@ stop(); // Unsubscribe this listener.
 
 ## Delivery is at least once
 
-If the server accepts a mutation but its acknowledgement is lost, a retry can repeat that mutation and increase its version again. There is no exactly-once guarantee or operation-ID deduplication.
+The outbox stores a stable idempotency key before delivery. If an acknowledgement is lost, retrying the same mutation reuses the saved server receipt. Custom clients must reuse the same request ID and payload to get this behavior. See [safe retries](/docs/guides/idempotency).
 
 Server storage versions increase atomically. This is not a CRDT, a distributed transaction, or a guarantee that simultaneous edits are automatically merged without loss.
 
-The server separately appends an event to an embedded outbox in the same atomic MongoDB write. A replica crash cannot leave a committed storage mutation without its pending event. Another replica retries publication after lease expiry. Publication retries retain the same `eventId`; the SDK suppresses duplicate and older record versions, including deletion events. This event deduplication does not deduplicate retried write requests. See [server outbox durability](/docs/guides/deployment#atomic-server-outbox).
+The server separately appends an event to an embedded outbox in the same atomic MongoDB write. A replica crash cannot leave a committed storage mutation without its pending event. Another replica retries publication after lease expiry. Publication retries retain the same `eventId`; the SDK suppresses duplicate and older record versions, including deletion events. Each retried write is independently checked against its request receipt. See [server outbox durability](/docs/guides/deployment#atomic-server-outbox).
+
+## Resume from a change cursor
+
+The first synchronization reads a consistent snapshot and stores its cursor beside the local outbox. On reconnect or reload, the SDK requests only the changed versions. Each page contains at most 50 revisions and includes removals. The client saves the next cursor after applying the page, so an interrupted download resumes from the last completed page. Writes arriving while a page is being fetched stay in their normal queue.
+
+Cursors are scoped to the storage owner, branch and read policy. A policy change, an expired revision, or a gap in retained history triggers a fresh snapshot. Changing the SDK sync filter also triggers a snapshot. Older servers continue to use full snapshots. During deployment, upgrade all writing API replicas before serving cursor-enabled clients so every mutation participates in sequencing.
+
+Custom HTTP clients request `GET /api/v1/items?withCursor=1` for `{ items, cursor }`, then `GET /api/v1/changes?cursor=...`. Apply the returned `changes` in order, persist the next `cursor`, and repeat while `hasMore` is true. On `{ reset: true }`, refresh the snapshot. The Socket.IO equivalents are `sync:getAll` with `{ withCursor: true }` and `sync:changes` with `{ cursor }`. Encrypted HTTP carries the same requests inside the exchange.
 
 ## Remote deletions
 

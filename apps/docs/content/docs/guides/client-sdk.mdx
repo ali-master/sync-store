@@ -41,7 +41,7 @@ Use a trusted backend to bind production user IDs to authenticated sessions. A s
 
 | Method                           | Behavior                                                                         |
 | -------------------------------- | -------------------------------------------------------------------------------- |
-| `connect()`                      | Opens transport, flushes pending writes and downloads the server snapshot.       |
+| `connect()`                      | Opens transport, flushes pending writes and reconciles the cache from a snapshot or a change cursor.       |
 | `getItem(key)`                   | Synchronously reads the local cache; missing values return null.                 |
 | `setItem(key, value, metadata?)` | Stores JSON locally and queues delivery; await it to observe online errors.      |
 | `hasItem(key)`                   | Asynchronously checks existence; use it to distinguish missing from stored null. |
@@ -95,7 +95,7 @@ see [safe retries](/docs/guides/idempotency). Bind credentials to a
 namespaces for each project and permission boundary. Use `getHistory`,
 `previewRestore`, and `restoreVersion` for [version recovery](/docs/guides/history).
 
-Server events include `eventId`, `recordId` and `version` for durable outbox delivery. The SDK suppresses duplicate and stale versions. Custom clients must handle at-least-once events, retain deletion versions, and reconcile snapshots after reconnect. Mutation responses confirm that data and its event are saved; dispatch can lag during Redis outages.
+Server events include `eventId`, `recordId` and `version` for durable outbox delivery. The SDK suppresses duplicate and stale versions. Custom clients must handle at-least-once events, retain deletion versions, and reconcile from a saved cursor or snapshot after reconnect. Mutation responses confirm that data and its event are saved; dispatch can lag during Redis outages.
 
 Use distinct cache namespaces for independent clients on the same origin. A namespace separates browser storage; it is **not** a server-side access-control boundary.
 

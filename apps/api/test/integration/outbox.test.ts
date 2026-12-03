@@ -5,53 +5,23 @@ import { SyncStorageRepository } from "../../src/domains/sync-storage/repositori
 import { OutboxService } from "../../src/domains/sync-storage/services/outbox.service";
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)("atomic embedded outbox", () => {
-  test("mutations retain every version, failed publication retries the same ID, cleanup preserves pending removals", async () => {
+  async function checkOutbox() {
     const client = new MongoClient(process.env.TEST_DATABASE_URL!);
     await client.connect();
-    const native = client.db();
     const userId = `outbox-test-${crypto.randomUUID()}`;
-    const schema = await native.listCollections({ name: "sync_storage_items" }).next();
+    const schema = await client.db().listCollections({ name: "sync_storage_items" }).next();
     if (!schema?.options.validator)
       throw new Error("Apply the storage migrations before this test");
-    const collection = await native.createCollection(`outbox_fixture_${crypto.randomUUID()}`, {
+    // All feed, history, branch and item writes belong to the same disposable database.
+    const native = client.db("outbox_" + crypto.randomUUID().replaceAll("-", ""));
+    const collection = await native.createCollection("sync_storage_items", {
       validator: schema.options.validator,
     });
     await collection.createIndex({ userId: 1, key: 1 }, { unique: true });
-    const scoped = new Proxy(collection, {
-      get(target, property) {
-        if (property === "deleteMany")
-          return (filter: any) => target.deleteMany({ ...filter, userId });
-        const value = Reflect.get(target, property);
-        return typeof value === "function" ? value.bind(target) : value;
-      },
-    });
-    const history = await native.createCollection(`history_fixture_${crypto.randomUUID()}`);
-    const changes = await native.createCollection(`changes_fixture_${crypto.randomUUID()}`);
-    const repository = new SyncStorageRepository({
-      client,
-      native: {
-        collection: (name: string) =>
-          name === "storage_history"
-            ? history
-            : name === "storage_change_events"
-              ? changes
-              : name.startsWith("version_")
-                ? native.collection(name)
-                : scoped,
-      },
-    } as any);
-    // Worker queries are scoped to this fixture so no unrelated installation work is claimed.
-    const workerDb = {
-      native: {
-        collection: () => ({
-          findOneAndUpdate: (filter: any, ...args: any[]) =>
-            (collection.findOneAndUpdate as any)({ ...filter, userId }, ...args),
-          updateOne: (...args: any[]) => (collection.updateOne as any)(...args),
-        }),
-      },
-    } as any;
+    const database = { client, native } as any;
+    const repository = new SyncStorageRepository(database);
     const worker = new OutboxService(
-      workerDb,
+      database,
       {} as any,
       { record: async () => {}, published: async () => {} } as any,
     );
@@ -65,6 +35,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("atomic embedded outbox", () => 
         timestamp: Date.now(),
         lastModified: new Date(),
       });
+    let clearedEvents: unknown[] = [];
     try {
       await write("$literal", "$value");
       await write("$literal", false);
@@ -104,18 +75,28 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("atomic embedded outbox", () => 
       await write("b", null);
       await repository.clearAll(userId, "clearer");
       const cleared = await collection.find({ userId, key: { $in: ["a", "b"] } }).toArray();
-      expect(
-        cleared.every(
-          (d) =>
-            d.isDeleted && d.outbox[1].type === "remove" && d.outbox[1].instanceId === "clearer",
-        ),
-      ).toBe(true);
+      clearedEvents = cleared.map((row) => ({
+        deleted: row.isDeleted,
+        event: row.outbox[1]?.type,
+        instance: row.outbox[1]?.instanceId,
+      }));
     } finally {
       worker.onApplicationShutdown();
-      await collection.drop();
-      await history.drop();
-      await changes.drop();
-      await client.close();
+      try {
+        await native.dropDatabase();
+      } finally {
+        await client.close();
+      }
     }
+    expect(clearedEvents).toEqual(
+      Array(2).fill({ deleted: true, event: "remove", instance: "clearer" }),
+    );
+  }
+
+  test("mutations retain every version, failed publication retries the same ID, cleanup preserves pending removals", (done) => {
+    checkOutbox().then(
+      () => done(),
+      (error) => done(error),
+    );
   });
 });
