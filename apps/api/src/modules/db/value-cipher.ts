@@ -51,6 +51,16 @@ export function openValue(tenant: string, text: string): string {
   return Buffer.concat([cipher.update(bytes.subarray(28)), cipher.final()]).toString("utf8");
 }
 
+/** Decrypt only the string fields projected by a storage query. Missing/nullable fields retain their shape. */
+export function openFields<T extends object>(tenant: string, row: T, fields: readonly string[]): T {
+  const values = { ...row } as Record<string, unknown>;
+  for (const field of fields) {
+    const value = values[field];
+    if (typeof value === "string") values[field] = openValue(tenant, value);
+  }
+  return values as T;
+}
+
 const token = /^[a-zA-Z0-9_-]{1,80}$/;
 
 /** Unwrap all tenant keys before accepting traffic. A failed reload leaves the previous configuration active. */

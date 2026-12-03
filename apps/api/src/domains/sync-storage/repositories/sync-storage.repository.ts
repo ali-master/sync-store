@@ -1,3 +1,4 @@
+import { openFields, openValue, sealValue } from "../../../modules/db/value-cipher";
 import { advanceFeed, ensureFeedIndex, checkpoint, readChanges, feedReader } from "./change-feed";
 import { appendCommit, groupingCommit } from "./version-store";
 import { setting } from "../../settings/settings.store";
@@ -130,8 +131,10 @@ export class SyncStorageRepository {
       userId: item.userId,
       instanceId: item.instanceId,
       key: item.key,
-      value: JSON.parse(item.value),
-      metadata: item.metadata ? JSON.parse(item.metadata) : undefined,
+      value: JSON.parse(openValue(storageTenant(item.userId), item.value)),
+      metadata: item.metadata
+        ? JSON.parse(openValue(storageTenant(item.userId), item.metadata))
+        : undefined,
       version: item.version,
       timestamp: Number(item.timestamp),
       lastModified: item.lastModified,
@@ -186,7 +189,10 @@ export class SyncStorageRepository {
     );
     if (resolve && previous?.isDeleted === false) {
       const current = this.toEntity({ ...previous, id: previous._id });
-      data = { ...data, ...(await resolve(current, previous.value)) };
+      data = {
+        ...data,
+        ...(await resolve(current, openValue(storageTenant(data.userId), previous.value))),
+      };
     }
     if (previous) await this.snapshot(previous);
     const value = JSON.stringify(data.value);
@@ -197,8 +203,12 @@ export class SyncStorageRepository {
         {
           $set: {
             instanceId: { $literal: data.instanceId },
-            value: { $literal: value },
-            metadata: { $literal: data.metadata ? JSON.stringify(data.metadata) : null },
+            value: { $literal: sealValue(storageTenant(data.userId), value) },
+            metadata: {
+              $literal: data.metadata
+                ? sealValue(storageTenant(data.userId), JSON.stringify(data.metadata))
+                : null,
+            },
             timestamp: { $literal: BigInt(data.timestamp) },
             lastModified: "$$NOW",
             size: Buffer.byteLength(value),
@@ -374,6 +384,7 @@ export class SyncStorageRepository {
       })
       .sort({ lastModified: -1, version: -1, _id: -1 })
       .limit(50)
+      .map((row) => openFields(storageTenant(userId), row, ["value", "metadata"]))
       .toArray();
   }
 
@@ -391,13 +402,13 @@ export class SyncStorageRepository {
       { session: mutationSession.getStore(), useBigInt64: true, projection: storageProjection },
     );
     return {
-      snapshot,
+      snapshot: openFields(storageTenant(userId), snapshot, ["value", "metadata"]),
       current: current
         ? {
             id: current._id,
             version: current.version,
-            value: current.value,
-            metadata: current.metadata,
+            value: openValue(storageTenant(userId), current.value),
+            metadata: current.metadata && openValue(storageTenant(userId), current.metadata),
             isDeleted: current.isDeleted,
           }
         : null,
@@ -508,8 +519,10 @@ export class SyncStorageRepository {
       userId: item.userId,
       instanceId: item.instanceId,
       key: item.key,
-      value: JSON.parse(item.value),
-      metadata: item.metadata ? JSON.parse(item.metadata) : undefined,
+      value: JSON.parse(openValue(storageTenant(item.userId), item.value)),
+      metadata: item.metadata
+        ? JSON.parse(openValue(storageTenant(item.userId), item.metadata))
+        : undefined,
       version: item.version,
       timestamp: Number(item.timestamp),
       lastModified: item.lastModified,

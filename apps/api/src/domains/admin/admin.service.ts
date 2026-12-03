@@ -9,6 +9,7 @@ import {
 import { randomBytes, randomUUID } from "node:crypto";
 import { Database, InjectDatabase } from "../../modules/db";
 import { apiKeyData } from "../../modules/db/api-key-data";
+import { openFields } from "../../modules/db/value-cipher";
 import { SyncStorageService } from "../sync-storage/services/sync-storage.service";
 import { SyncStorageGateway } from "../sync-storage/gateways/sync-storage.gateway";
 import {
@@ -278,7 +279,10 @@ export class AdminService {
       this.db.aggregate(collection, [{ $match: filter }, { $count: "total" }]),
     ]);
     const total = count[0]?.total ?? 0;
-    return { items: publicDocument(items), total, page, pageSize: 25 };
+    const fields = resource === "conflicts" ? ["originalValue","conflictingValue","resolvedValue"]
+      : resource === "storage" || resource === "history" ? ["value","metadata"] : [];
+    const visible = fields.length ? items.map(row => openFields(storageTenant(row.userId), row, fields)) : items;
+    return { items: publicDocument(visible), total, page, pageSize: 25 };
   }
 
   /** Persist an administrative action without including keys or stored payloads. */

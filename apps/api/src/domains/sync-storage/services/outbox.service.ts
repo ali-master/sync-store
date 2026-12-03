@@ -1,3 +1,5 @@
+import { openValue } from "../../../modules/db/value-cipher";
+import { clusterPacket } from "../../../transport/cluster-packet";
 import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { createClient } from "redis";
@@ -109,8 +111,13 @@ export class OutboxService implements OnApplicationBootstrap, OnApplicationShutd
     const data = {
       ...event,
       timestamp: Number(event.timestamp),
-      value: event.type === "sync" ? JSON.parse(event.value) : undefined,
-      metadata: event.metadata ? JSON.parse(event.metadata) : undefined,
+      value:
+        event.type === "sync"
+          ? JSON.parse(openValue(storageTenant(event.userId), event.value))
+          : undefined,
+      metadata: event.metadata
+        ? JSON.parse(openValue(storageTenant(event.userId), event.metadata))
+        : undefined,
     };
     const rooms = await this.gateway.recipientRooms(event.userId, event.key);
     if (!this.redis) {
@@ -127,7 +134,11 @@ export class OutboxService implements OnApplicationBootstrap, OnApplicationShutd
         nsp: "/sync",
         type: "3",
         data: JSON.stringify({
-          packet: { type: 2, nsp: "/sync", data: [name, data] },
+          packet: {
+            type: 2,
+            nsp: "/sync",
+            data: clusterPacket(storageTenant(event.userId), name, data),
+          },
           opts: {
             rooms: rooms.length ? rooms : [`unobserved:${event.eventId}`],
             except: [],

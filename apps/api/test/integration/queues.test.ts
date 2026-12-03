@@ -13,37 +13,45 @@ test.skipIf(!process.env.TEST_DATABASE_URL)(
     const api = new QueuesService({ native } as Database);
     try {
       await api.onModuleInit();
-      const { id } = await api.send("owner", "reports", {
+      const { id } = await api.send('[null,"owner"]', "reports", {
         value: { report: "weekly" },
         delaySeconds: 30,
         maxAttempts: 2,
       });
-      expect(await api.claim("owner", "reports", {})).toBeNull();
+      expect(await api.claim('[null,"owner"]', "reports", {})).toBeNull();
       await jobs.updateOne({ _id: id }, { $set: { availableAt: new Date(0) } });
-      expect(await api.claim("other", "reports", {})).toBeNull();
+      expect(await api.claim('[null,"other"]', "reports", {})).toBeNull();
       const claims = await Promise.all(
-        Array.from({ length: 8 }, () => api.claim("owner", "reports", {})),
+        Array.from({ length: 8 }, () => api.claim('[null,"owner"]', "reports", {})),
       );
       expect(claims.filter(Boolean)).toHaveLength(1);
       const first = claims.find(Boolean)!;
-      await api.settle("owner", "reports", id, { lease: first.lease, delaySeconds: 0 }, true);
-      const last = await api.claim("owner", "reports", {});
+      await api.settle(
+        '[null,"owner"]',
+        "reports",
+        id,
+        { lease: first.lease, delaySeconds: 0 },
+        true,
+      );
+      const last = await api.claim('[null,"owner"]', "reports", {});
       expect(last?.attempt).toBe(2);
       await expect(
-        api.settle("owner", "reports", id, { lease: first.lease }, false),
+        api.settle('[null,"owner"]', "reports", id, { lease: first.lease }, false),
       ).rejects.toThrow("Lease");
-      expect(await api.failed("owner", "reports")).toEqual([]);
+      expect(await api.failed('[null,"owner"]', "reports")).toEqual([]);
       await jobs.updateOne({ _id: id }, { $set: { availableAt: new Date(0) } });
-      expect(await api.claim("owner", "reports", {})).toBeNull();
-      expect((await api.failed("owner", "reports")).map((j) => j.id)).toEqual([id]);
-      expect(await api.failed("other", "reports")).toEqual([]);
-      await api.send("owner", "reports", { value: "ok", maxAttempts: 1 });
-      const ok = await api.claim("owner", "reports", {});
-      expect(await api.settle("owner", "reports", ok!.id, { lease: ok!.lease }, false)).toEqual({
+      expect(await api.claim('[null,"owner"]', "reports", {})).toBeNull();
+      expect((await api.failed('[null,"owner"]', "reports")).map((j) => j.id)).toEqual([id]);
+      expect(await api.failed('[null,"other"]', "reports")).toEqual([]);
+      await api.send('[null,"owner"]', "reports", { value: "ok", maxAttempts: 1 });
+      const ok = await api.claim('[null,"owner"]', "reports", {});
+      expect(
+        await api.settle('[null,"owner"]', "reports", ok!.id, { lease: ok!.lease }, false),
+      ).toEqual({
         acknowledged: true,
       });
       await expect(
-        api.send("owner", "reports", { value: null, delaySeconds: -1 }),
+        api.send('[null,"owner"]', "reports", { value: null, delaySeconds: -1 }),
       ).rejects.toThrow();
     } finally {
       await native.dropDatabase();

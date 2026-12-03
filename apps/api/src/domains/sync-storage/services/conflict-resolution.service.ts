@@ -1,3 +1,5 @@
+import { openFields, openValue, sealValue } from "../../../modules/db/value-cipher";
+import { storageTenant } from "./access-policy";
 import { Injectable, Logger } from "@nestjs/common";
 import { InjectDatabase, type Database } from "@root/modules/db";
 import { StorageItem } from "../entities/storage-item.entity";
@@ -95,7 +97,12 @@ export class ConflictResolutionService {
       return { hasConflict: false };
     }
 
-    return this.compareStoredItem(currentItem, newValue, expectedVersion, instanceId);
+    return this.compareStoredItem(
+      openFields(storageTenant(userId), currentItem, ["value"]),
+      newValue,
+      expectedVersion,
+      instanceId,
+    );
   }
 
   compareStoredItem(
@@ -185,8 +192,8 @@ export class ConflictResolutionService {
       userId,
       conflictType: conflictData.type,
       resolutionStrategy,
-      originalValue: conflictData.currentValue,
-      conflictingValue: conflictData.newValue,
+      originalValue: sealValue(storageTenant(userId), conflictData.currentValue),
+      conflictingValue: sealValue(storageTenant(userId), conflictData.newValue),
       status: SyncConflictStatus.PENDING,
     };
     const session = mutationSession.getStore();
@@ -206,7 +213,11 @@ export class ConflictResolutionService {
     });
 
     this.logger.log(`Created conflict record ${conflict.id} for item ${itemId}`);
-    return conflict;
+    return openFields(storageTenant(userId), conflict, [
+      "originalValue",
+      "conflictingValue",
+      "resolvedValue",
+    ]);
   }
 
   /**
@@ -303,16 +314,20 @@ export class ConflictResolutionService {
       userId: conflict.userId,
       instanceId: conflict.item?.instanceId || "",
       key: conflict.item?.key || "",
-      value: JSON.parse(conflict.originalValue),
+      value: JSON.parse(openValue(storageTenant(userId), conflict.originalValue)),
       timestamp: conflict.item?.timestamp ? Number(conflict.item.timestamp) : Date.now(),
       version: conflict.item?.version || 1,
       lastModified: conflict.item?.lastModified || new Date(),
-      metadata: conflict.item?.metadata ? JSON.parse(conflict.item.metadata) : {},
+      metadata: conflict.item?.metadata
+        ? JSON.parse(openValue(storageTenant(userId), conflict.item.metadata))
+        : {},
       toJSON: () => ({
         id: conflict.itemId,
         key: conflict.item?.key || "",
-        value: JSON.parse(conflict.originalValue),
-        metadata: conflict.item?.metadata ? JSON.parse(conflict.item.metadata) : {},
+        value: JSON.parse(openValue(storageTenant(userId), conflict.originalValue)),
+        metadata: conflict.item?.metadata
+          ? JSON.parse(openValue(storageTenant(userId), conflict.item.metadata))
+          : {},
         version: conflict.item?.version || 1,
         timestamp: conflict.item?.timestamp ? Number(conflict.item.timestamp) : Date.now(),
         lastModified: conflict.item?.lastModified || new Date(),
@@ -320,7 +335,7 @@ export class ConflictResolutionService {
     };
 
     const updateData: UpdateData = {
-      value: JSON.parse(conflict.conflictingValue),
+      value: JSON.parse(openValue(storageTenant(userId), conflict.conflictingValue)),
       timestamp: Date.now(),
       metadata: {},
     };
@@ -332,7 +347,7 @@ export class ConflictResolutionService {
       status: result.needsManualResolution
         ? SyncConflictStatus.PENDING
         : SyncConflictStatus.RESOLVED,
-      resolvedValue: JSON.stringify(result.value),
+      resolvedValue: sealValue(storageTenant(userId), JSON.stringify(result.value)),
       resolutionReason: result.reason,
       confidence: result.confidence,
       aiModel: options.aiModel,
@@ -525,7 +540,15 @@ export class ConflictResolutionService {
   async getConflictHistory(itemId: string, userId: string): Promise<SyncConflict[]> {
     const db = this.database;
 
-    return db.orm.sync_conflicts.where({ itemId, userId }).orderBy({ createdAt: -1 }).all();
+    return (
+      await db.orm.sync_conflicts.where({ itemId, userId }).orderBy({ createdAt: -1 }).all()
+    ).map((row) =>
+      openFields(storageTenant(userId), row, [
+        "originalValue",
+        "conflictingValue",
+        "resolvedValue",
+      ]),
+    );
   }
 
   /**

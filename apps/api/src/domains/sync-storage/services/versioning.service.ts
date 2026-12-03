@@ -1,3 +1,5 @@
+import { storageTenant } from "./access-policy";
+import { openValue } from "../../../modules/db/value-cipher";
 import {
   BadRequestException,
   ConflictException,
@@ -6,7 +8,11 @@ import {
   OnModuleInit,
   NotFoundException,
 } from "@nestjs/common";
-import { MongoFieldFilter as F, MongoAndExpr, MongoOrExpr } from "@prisma/orm-mongo/query-ast/execution";
+import {
+  MongoFieldFilter as F,
+  MongoAndExpr,
+  MongoOrExpr,
+} from "@prisma/orm-mongo/query-ast/execution";
 import { Cron } from "@nestjs/schedule";
 import { Database, InjectDatabase } from "@root/modules/db";
 import { SyncStorageRepository } from "../repositories/sync-storage.repository";
@@ -214,8 +220,10 @@ export class VersioningService implements OnModuleInit {
         userId,
         key,
         instanceId: "versioning",
-        value: JSON.parse(blob.value),
-        metadata: blob.metadata ? JSON.parse(blob.metadata) : undefined,
+        value: JSON.parse(openValue(storageTenant(userId), blob.value)),
+        metadata: blob.metadata
+          ? JSON.parse(openValue(storageTenant(userId), blob.metadata))
+          : undefined,
         timestamp: Date.now(),
         version: 1,
         lastModified: new Date(),

@@ -1,3 +1,4 @@
+import { clusterParser } from "./transport/cluster-packet";
 import { IoAdapter } from "@nestjs/platform-socket.io";
 import type { Server, ServerOptions } from "socket.io";
 import { createClient } from "redis";
@@ -44,7 +45,8 @@ export class DistributedSocketAdapter extends IoAdapter {
 
   createIOServer(port: number, options?: ServerOptions) {
     if (!this.adapter) throw new Error("Connect Redis before creating the socket server");
-    const server = super.createIOServer(port, options);
+    // Socket.IO accepts partial options and supplies the defaults when it creates the server.
+    const server = super.createIOServer(port, { ...options, parser: clusterParser } as ServerOptions);
     server.adapter(this.adapter);
     this.servers.add(server);
     return server;

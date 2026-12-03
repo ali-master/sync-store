@@ -1,3 +1,4 @@
+import { openValue, sealValue, tenantOfOwner } from "../../modules/db/value-cipher";
 import {
   BadRequestException,
   ConflictException,
@@ -69,7 +70,7 @@ export class QueuesService implements OnModuleInit {
       _id: randomUUID(),
       owner,
       queue: queueName(queue),
-      json: encodeStorageJson(value, "Queue message"),
+      json: sealValue(tenantOfOwner(owner), encodeStorageJson(value, "Queue message")),
       attempt: 0,
       maxAttempts: integer(maxAttempts, 5, 1, 100),
       createdAt,
@@ -109,7 +110,7 @@ export class QueuesService implements OnModuleInit {
     return (
       job && {
         id: job._id,
-        value: JSON.parse(job.json),
+        value: JSON.parse(openValue(tenantOfOwner(owner), job.json)),
         attempt: job.attempt,
         lease,
         leaseExpiresAt: until,
