@@ -1,4 +1,5 @@
-FROM --platform=$BUILDPLATFORM oven/bun:1.4.4 AS build
+ARG BUN_VERSION=1.4.5
+FROM --platform=$BUILDPLATFORM oven/bun:${BUN_VERSION} AS build
 WORKDIR /app
 COPY . .
 RUN bun install --frozen-lockfile --ignore-scripts
@@ -6,7 +7,7 @@ RUN bun run --cwd apps/api db:generate
 RUN bun run --cwd apps/api db:check-migrations
 RUN bun run --cwd packages/utils build && bun run --cwd packages/client-sdk build && bun run --cwd apps/api build
 
-FROM --platform=$BUILDPLATFORM oven/bun:1.4.4 AS runtime-deps
+FROM --platform=$BUILDPLATFORM oven/bun:${BUN_VERSION} AS runtime-deps
 WORKDIR /app
 ARG TARGETARCH
 COPY . .
@@ -25,7 +26,7 @@ RUN rm -rf /app/venv /app/apps/docs /app/examples /app/scripts /app/docs /app/do
 # Dependency source maps are only needed for debugging third-party source.
 RUN find /app/node_modules -type f -name '*.map' -delete
 
-FROM oven/bun:1.4.4-slim
+FROM oven/bun:${BUN_VERSION}-slim
 WORKDIR /app
 COPY --from=runtime-deps --chown=bun:bun /app/ /app/
 ENV NODE_ENV=production

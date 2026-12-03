@@ -34,5 +34,5 @@
     "tsconfig.json",
     "tsconfig.lib.json"
   ],
-  "packageManager": "bun@1.4.4"
+  "packageManager": "bun@1.4.5"
 }

@@ -21,7 +21,7 @@ You do **not** need Bun, Node.js or MongoDB on your computer. Docker builds the 
 Run this once in a macOS, Linux or WSL terminal:
 
 ```sh
-test ! -e .env && docker run --rm oven/bun:1.4.4 bun -e '
+test ! -e .env && docker run --rm oven/bun:1.4.5 bun -e '
 const names = ["MONGO_ROOT_PASSWORD", "JWT_SECRET", "CSRF_SECRET"];
 for (const name of names) console.log(name + "=" + require("node:crypto").randomBytes(32).toString("hex"));
 ' > .env
