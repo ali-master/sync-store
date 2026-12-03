@@ -29,6 +29,13 @@ interface StorageData {
 }
 type Item = Omit<Models.unbound_SyncStorageItem, "conflicts" | "audits">;
 type ItemDocument = Omit<Item, "id" | "conflicts" | "audits"> & { _id: string; outbox?: unknown[] };
+type ResolveUpdate = (
+  item: StorageItem,
+  storedValue: string,
+) => Promise<Pick<StorageData, "value" | "metadata" | "timestamp">>;
+
+// The storage API needs the item itself. Queued notifications can outweigh it many times over.
+const storageProjection = { outbox: 0 } as const;
 
 /** Append an immutable event in the same atomic update as its storage mutation. */
 function appendEvent(type: "sync" | "remove") {
@@ -110,7 +117,7 @@ export class SyncStorageRepository {
     if (session) {
       const item = await this.collection.findOne(
         { userId, key, isDeleted: false },
-        { session, useBigInt64: true },
+        { session, useBigInt64: true, projection: storageProjection },
       );
       return item ? this.toEntity({ ...item, id: item._id } as Item) : null;
     }
@@ -132,15 +139,19 @@ export class SyncStorageRepository {
     );
   }
 
-  async upsert(data: StorageData): Promise<StorageItem> {
-    return inMutation(this.database, () => this.save(data));
+  async upsert(data: StorageData, resolve?: ResolveUpdate): Promise<StorageItem> {
+    return inMutation(this.database, () => this.save(data, resolve));
   }
 
-  private async save(data: StorageData): Promise<StorageItem> {
+  private async save(data: StorageData, resolve?: ResolveUpdate): Promise<StorageItem> {
     const previous = await this.collection.findOne(
       { userId: data.userId, key: data.key },
-      { session: mutationSession.getStore(), useBigInt64: true },
+      { session: mutationSession.getStore(), useBigInt64: true, projection: storageProjection },
     );
+    if (resolve && previous?.isDeleted === false) {
+      const current = this.toEntity({ ...previous, id: previous._id });
+      data = { ...data, ...(await resolve(current, previous.value)) };
+    }
     if (previous) await this.snapshot(previous);
     const value = JSON.stringify(data.value);
     if (value === undefined) throw new TypeError("Storage values must be JSON serializable");
@@ -173,6 +184,7 @@ export class SyncStorageRepository {
         upsert: true,
         returnDocument: "after",
         useBigInt64: true,
+        projection: storageProjection,
         ...this.writeOptions(),
       },
     );
@@ -187,7 +199,7 @@ export class SyncStorageRepository {
     await inMutation(this.database, async () => {
       const previous = await this.collection.findOne(
         { userId, key, isDeleted: false },
-        { session: mutationSession.getStore(), useBigInt64: true },
+        { session: mutationSession.getStore(), useBigInt64: true, projection: storageProjection },
       );
       if (previous) await this.snapshot(previous);
       const document = await this.collection.findOneAndUpdate(
@@ -197,6 +209,7 @@ export class SyncStorageRepository {
           ...this.writeOptions(),
           returnDocument: "after",
           useBigInt64: true,
+          projection: storageProjection,
         },
       );
       if (document) {
@@ -278,7 +291,7 @@ export class SyncStorageRepository {
   private async markRestored(userId: string, key: string) {
     const document = await this.collection.findOne(
       { userId, key },
-      { session: mutationSession.getStore() },
+      { session: mutationSession.getStore(), projection: { version: 1 } },
     );
     if (document)
       await this.database.native
@@ -332,7 +345,7 @@ export class SyncStorageRepository {
     if (!snapshot) throw new NotFoundException("Retained version not found");
     const current = await this.collection.findOne(
       { userId, key },
-      { session: mutationSession.getStore(), useBigInt64: true },
+      { session: mutationSession.getStore(), useBigInt64: true, projection: storageProjection },
     );
     return {
       snapshot,
