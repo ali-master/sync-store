@@ -228,7 +228,10 @@ export class SyncStore<
     this.online = this.connectivity.isOnline();
     const transportConfig = {
       ...this.config,
-      getCredential: () => this.delegatedSession?.token() ?? this.config.apiKey,
+      getCredential: () => {
+        if (this.closed) throw new Error("Client is closed");
+        return this.delegatedSession?.token() ?? this.config.apiKey;
+      },
       renewCredential: (rejected: string) => this.delegatedSession?.renew(rejected),
     };
     this.transport = createTransport({

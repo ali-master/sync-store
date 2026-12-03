@@ -79,7 +79,10 @@ export class DelegatedSession {
     if (rejected && rejected !== this.#session.token) return Promise.resolve(this.#session.token);
     const abort = (this.abort = new AbortController());
     this.renewal = Promise.resolve()
-      .then(() => this.provider(abort.signal))
+      .then(() => {
+        abort.signal.throwIfAborted();
+        return this.provider(abort.signal);
+      })
       .then((next) => {
         abort.signal.throwIfAborted();
         validateBrowserSession(next);
@@ -95,7 +98,11 @@ export class DelegatedSession {
           this.failed(error, true);
           throw error;
         }
-        if (next.token === old.token && next.expiresAt <= old.expiresAt && Date.now() >= this.refreshAt)
+        if (
+          next.token === old.token &&
+          next.expiresAt <= old.expiresAt &&
+          Date.now() >= this.refreshAt
+        )
           throw new Error("Session provider returned the expiring credential");
         this.#session = { ...next };
         this.refreshAt = this.refreshTime();
