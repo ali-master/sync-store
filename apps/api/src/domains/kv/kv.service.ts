@@ -1,3 +1,4 @@
+import { openValue, sealValue, tenantOfOwner } from "../../modules/db/value-cipher";
 import { Injectable, NotFoundException, PayloadTooLargeException } from "@nestjs/common";
 import { Database, InjectDatabase } from "../../modules/db";
 import { KV_COLLECTION } from "./kv.indexes";
@@ -43,7 +44,10 @@ export class KvService {
       { projection: { _id: 0, key: 1, json: 1, expiresAt: 1 } },
     );
     if (!entry) throw new NotFoundException("KV key not found");
-    return { ...metadata(entry), value: JSON.parse(entry.json) as unknown };
+    return {
+      ...metadata(entry),
+      value: JSON.parse(openValue(tenantOfOwner(owner), entry.json)) as unknown,
+    };
   }
 
   async getMany(owner: string, namespace: string, body: unknown) {
@@ -56,12 +60,14 @@ export class KvService {
       { projection: { _id: 0, key: 1, json: 1, expiresAt: 1 } },
     );
     const found = new Map<string, { key: string; expiresAt: string | null; value: unknown }>();
+    const tenant = tenantOfOwner(owner);
     let bytes = 0;
     for await (const entry of cursor) {
-      bytes += Buffer.byteLength(entry.json) * counts.get(entry.key)!;
+      const json = openValue(tenant, entry.json);
+      bytes += Buffer.byteLength(json) * counts.get(entry.key)!;
       if (bytes > 512 * 1024)
         throw new PayloadTooLargeException("KV batch values exceed 512 KiB; request fewer keys");
-      found.set(entry.key, { ...metadata(entry), value: JSON.parse(entry.json) });
+      found.set(entry.key, { ...metadata(entry), value: JSON.parse(json) });
     }
     return { entries: keys.map((key) => found.get(key) ?? null) };
   }
@@ -72,7 +78,10 @@ export class KvService {
     const expiry = expiresAt ?? noExpiry;
     await this.entries.updateOne(
       { _id },
-      { $set: { json, expiresAt: expiry }, $setOnInsert: { owner, namespace, key } },
+      {
+        $set: { json: sealValue(tenantOfOwner(owner), json), expiresAt: expiry },
+        $setOnInsert: { owner, namespace, key },
+      },
       { upsert: true },
     );
     return metadata({ key, expiresAt: expiry });
