@@ -51,7 +51,7 @@ interface RemoteStorageEvents {
   change: ChangeEvent;
   sync: SyncEvent;
   connect: Record<string, never>;
-  disconnect: Record<string, never>;
+  disconnect: { reason: string };
   reconnect: { attempt: number };
   online: NetworkChangeEvent;
   offline: NetworkChangeEvent;
@@ -351,6 +351,10 @@ export class SyncStore<
       if (epoch !== this.epoch || !this.online || this.closed)
         throw new Error("Connection interrupted");
     };
+    if (!this.isConnected())
+      this.connectionInfo.state = this.connectionInfo.reconnectAttempts
+        ? ConnectionState.RECONNECTING
+        : ConnectionState.CONNECTING;
     this.updateStatus({ state: "initializing", ready: false, error: null });
     this.connecting = (async () => {
       await this.transport.connect();
@@ -911,8 +915,7 @@ export class SyncStore<
     this.updateStatus({ state: "offline", ready: false });
     this.transport.disconnect();
     this.historyTransport.disconnect();
-    this.connectionInfo.state = ConnectionState.DISCONNECTED;
-    this.analytics.track("disconnected");
+    this.handleDisconnect(this.online ? "Client disconnect" : "Network offline");
   }
 
   /**
@@ -1065,6 +1068,7 @@ export class SyncStore<
   private handleConnect(): void {
     this.connectionInfo.state = ConnectionState.CONNECTED;
     this.connectionInfo.connectedAt = Date.now();
+    delete this.connectionInfo.error;
     void this.emit("connect", {});
     this.analytics.track("connected");
   }
@@ -1102,22 +1106,21 @@ export class SyncStore<
   }
 
   private handleDisconnect(reason: string): void {
-    this.initialized = false;
-    this.updateStatus({ state: "offline", ready: false });
-    this.scheduleReconnect();
-    this.logger.debug(`Socket disconnected: ${reason}`);
+    const previous = this.connectionInfo.state;
     this.connectionInfo.state = ConnectionState.DISCONNECTED;
-
-    // Only emit disconnect if we were actually connected before
-    if (this.transport) {
-      void this.emit("disconnect", {});
-      this.analytics.track("disconnected", { reason });
-    }
+    this.initialized = false;
+    this.updateStatus({ state: "offline", ready: false, error: null });
+    this.scheduleReconnect();
+    if (previous !== ConnectionState.CONNECTED) return;
+    this.logger.debug(`Transport disconnected: ${reason}`);
+    void this.emit("disconnect", { reason });
+    this.analytics.track("disconnected", { reason });
   }
 
   private handleConnectionError(error: any): void {
     if (!this.online || this.closed) return;
     this.connectionInfo.error = error.message || String(error);
+    if (!this.isConnected()) this.connectionInfo.state = ConnectionState.ERROR;
     this.updateStatus({ state: "error", error: this.connectionInfo.error });
 
     void this.emit("error", {
@@ -1276,7 +1279,9 @@ export class SyncStore<
       }
     })()
       .catch((error) => {
-        this.updateStatus({ state: "error", error: error.message });
+        if ((this.online && this.wantsConnection) || this.isConnected())
+          this.updateStatus({ state: "error", error: error.message });
+        else this.updateStatus({ state: "offline", ready: false, error: null });
         throw error;
       })
       .finally(() => {

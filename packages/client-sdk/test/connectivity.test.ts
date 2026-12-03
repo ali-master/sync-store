@@ -165,3 +165,58 @@ test.each(["websocket", "auto", "encrypted"] as const)(
     }
   },
 );
+
+test("mid-write interruption stays offline, emits one disconnect and retries the same request ID", async () => {
+  const net = reachability(true);
+  const started = Promise.withResolvers<void>();
+  const delayed = Promise.withResolvers<Response>();
+  const ids: string[] = [];
+  const server = Bun.serve({
+    port: 0,
+    fetch(req) {
+      if (req.method !== "PUT") return Response.json([]);
+      ids.push(req.headers.get("idempotency-key")!);
+      if (ids.length === 1) {
+        started.resolve();
+        return delayed.promise;
+      }
+      return Response.json({});
+    },
+  });
+  const client = new SyncStore({
+    serverUrl: server.url.href,
+    userId: "write",
+    mode: "http",
+    connectivity: net.signal,
+    autoConnect: false,
+  });
+  let disconnects = 0;
+  client.on("disconnect", ({ reason }) => {
+    expect(reason).toBeTruthy();
+    disconnects++;
+  });
+  try {
+    await client.ready();
+    const writing = client.setItem("draft", 1);
+    await started.promise;
+    net.change(false);
+    net.change(false);
+    await expect(writing).rejects.toThrow();
+    expect(disconnects).toBe(1);
+    expect(client.getStatus()).toMatchObject({
+      state: "offline",
+      ready: false,
+      error: null,
+      pendingCount: 1,
+    });
+    delayed.resolve(Response.json({}));
+    net.change(true);
+    await until(() => client.getStatus().ready);
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).toBe(ids[1]);
+  } finally {
+    delayed.resolve(Response.json({}));
+    client.destroy();
+    server.stop(true);
+  }
+});
