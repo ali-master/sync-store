@@ -25,6 +25,8 @@ const storageScopes = [
   ["kv:write", "Write KV entries"],
   ["durable-objects:read", "Read Durable Objects"],
   ["durable-objects:write", "Write Durable Objects"],
+  ["queue:send", "Send queue messages"],
+  ["queue:consume", "Consume queue messages"],
 ] as const;
 
 /** Give every policy field a value the form can show, decoding lists stored as JSON text. */
@@ -73,6 +75,7 @@ export function KeyInspector({
     ? selected.scopes
     : parseJson<string[]>(selected.scopes || "[]", []);
   const [dataScopes, setDataScopes] = useState<string[] | null>(null);
+  const [grantsEdited, setGrantsEdited] = useState(false);
   const visibleScopes =
     dataScopes ??
     storageScopes
@@ -172,24 +175,39 @@ export function KeyInspector({
             <legend className="text-sm font-medium">Server storage permissions</legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {storageScopes.map(([scope, label]) => (
-                <Checkbox
-                  key={scope}
-                  label={label}
-                  className={accessClass}
-                  checked={visibleScopes.includes(scope)}
-                  disabled={busy}
-                  onCheckedChange={(checked) =>
-                    setDataScopes(
-                      checked
-                        ? [...visibleScopes, scope]
-                        : visibleScopes.filter((value) => value !== scope),
-                    )
-                  }
-                />
+                <div key={scope} className="space-y-2">
+                  <Checkbox
+                    label={label}
+                    className={accessClass}
+                    checked={visibleScopes.includes(scope)}
+                    disabled={busy}
+                    onCheckedChange={(checked) =>
+                      setDataScopes(
+                        checked
+                          ? [...visibleScopes, scope]
+                          : visibleScopes.filter((value) => value !== scope),
+                      )
+                    }
+                  />
+                  <label className="block space-y-1">
+                    <span className={labelClass}>{label} in namespaces</span>
+                    <textarea
+                      name={"namespaces:" + scope}
+                      className={textareaClass}
+                      rows={2}
+                      placeholder="All namespaces"
+                      defaultValue={(access?.backendNamespaces?.[scope] ?? []).join("\n")}
+                      onChange={() => setGrantsEdited(true)}
+                      disabled={busy}
+                    />
+                  </label>
+                </div>
               ))}
+              {grantsEdited && <input type="hidden" name="backendNamespacesEdited" value="1" />}
             </div>
             <p className={helpClass}>
-              These scopes also require the corresponding read or write permission.
+              Enter one exact namespace per line. An empty field allows every namespace for that
+              permission. The corresponding read or write permission must also be enabled.
             </p>
           </fieldset>
         </section>

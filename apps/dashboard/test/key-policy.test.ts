@@ -53,3 +53,16 @@ test("calendar wall time round-trips through API expiry and clearing removes it"
   data.set("expiresAt", "");
   expect(readKeyPolicy(data, policy.expiresAt as string).expiresAt).toBeNull();
 });
+
+test("namespace grants are submitted only when edited, including an explicit reset", () => {
+  const data = new FormData();
+  data.set("projectId", "default");
+  data.set("namespaces:kv:read", "catalog\ncatalog\norders");
+  expect(readKeyPolicy(data).access).not.toHaveProperty("backendNamespaces");
+  data.set("backendNamespacesEdited", "1");
+  expect(readKeyPolicy(data).access).toMatchObject({
+    backendNamespaces: { "kv:read": ["catalog", "orders"] },
+  });
+  data.set("namespaces:kv:read", "");
+  expect(readKeyPolicy(data).access).toMatchObject({ backendNamespaces: {} });
+});

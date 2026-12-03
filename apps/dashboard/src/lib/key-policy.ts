@@ -30,6 +30,18 @@ export function readKeyPolicy(data: FormData, previousExpiry: string | null = nu
         .map((v) => v.trim())
         .filter(Boolean),
     };
+  if (data.has("backendNamespacesEdited") && policy.access) {
+    const grants: Record<string, string[]> = {};
+    for (const [field, value] of data) {
+      if (!field.startsWith("namespaces:")) continue;
+      const names = String(value)
+        .split(/\r?\n/)
+        .map((name) => name.trim())
+        .filter(Boolean);
+      if (names.length) grants[field.slice("namespaces:".length)] = [...new Set(names)];
+    }
+    Object.assign(policy.access, { backendNamespaces: grants });
+  }
   for (const period of quotaPeriods) {
     const field = period + "Quota";
     const raw = String(data.get(field) ?? "").trim();

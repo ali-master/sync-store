@@ -160,3 +160,9 @@ draft and explains the conflict. Copy any edits you want to keep, choose
 **Discard draft and reload**, then review the current state before saving.
 A read-only operator can inspect values. Write and delete controls follow
 the credential's method permissions. [Dashboard](/docs/guides/dashboard)
+
+## Limit a key to specific namespaces
+
+In the dashboard key editor, enable a backend permission and enter one exact namespace per line beneath it. For example, grant `kv:read` for `catalog` and `durable-objects:write` for `counters`. Names are case-sensitive. An empty field gives the enabled permission access to every namespace in the key's project. Removing the permission denies the operation in all namespaces. Existing keys keep their previous permissions.
+
+The key administration API accepts the same restrictions in `access.backendNamespaces` alongside `projectId`, `readPrefixes`, and `writePrefixes`. Send an empty object to clear all namespace restrictions. Omitting the field preserves the current restrictions. A namespace-restricted credential cannot use administrative scopes; use an administrator credential to edit its policy.
