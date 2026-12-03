@@ -37,6 +37,22 @@ bun run --cwd packages/kv build
 bun run --cwd packages/durable-objects build
 ```
 
+To use this checkout in a separate backend before a registry release, pack the three local
+workspaces. These commands create archives in a temporary directory, then install them together
+so the server clients resolve the shared SDK version from the same checkout.
+
+```sh
+archives=$(mktemp -d)
+(cd packages/client-sdk && bun pm pack --filename "$archives/sdk.tgz")
+(cd packages/kv && bun pm pack --filename "$archives/kv.tgz")
+(cd packages/durable-objects && bun pm pack --filename "$archives/durable-objects.tgz")
+cd /path/to/your/backend
+npm install "$archives/sdk.tgz" "$archives/kv.tgz" "$archives/durable-objects.tgz"
+```
+
+For reproducible installs across machines, keep the archives with the consuming project
+or publish the same versions to its package registry.
+
 The following examples read `SYNC_STORE_URL` and `SYNC_STORE_API_KEY` from your
 application's environment. Use the HTTPS origin or versioned API base path.
 HTTP on loopback is supported for local development. Both clients accept
