@@ -181,6 +181,28 @@ describe("storage synchronization", () => {
     expect(() => storage.setItem("another", "x".repeat(200))).toThrow();
     expect(storage.getItem("key")).toBe("replacement");
   });
+
+  test("quota uses exact UTF-8 bytes at the boundary, including existing non-ASCII values", () => {
+    const options = { metadata: { timestamp: 1 } };
+    const sample = new DataStorage({ namespace: crypto.randomUUID() });
+    sample.setItem("one", "界😀", options);
+    sample.setItem("two", "ص", options);
+    const exactBytes = Object.values(sample.export().data).reduce<number>(
+      (sum, item) => sum + new TextEncoder().encode(JSON.stringify(item)).byteLength,
+      0,
+    );
+    for (const maxSize of [exactBytes, exactBytes - 1]) {
+      const store = new DataStorage({ namespace: crypto.randomUUID(), maxSize });
+      store.setItem("one", "界😀", options);
+      if (maxSize === exactBytes) {
+        store.setItem("two", "ص", options);
+        expect(store.getAllKeys().sort()).toEqual(["one", "two"]);
+      } else {
+        expect(() => store.setItem("two", "ص", options)).toThrow("quota");
+        expect(store.getAllKeys()).toEqual(["one"]);
+      }
+    }
+  });
 });
 
 test("branch clients send fixed HTTP identity and partition caches without changing main", async () => {

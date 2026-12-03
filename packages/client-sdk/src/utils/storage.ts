@@ -4,6 +4,8 @@
 
 import { Logger } from "./logger";
 
+const utf8 = new TextEncoder();
+
 export interface StorageOptions {
   compress?: boolean;
   encrypt?: boolean;
@@ -107,16 +109,16 @@ export class DataStorage {
           ttl: options.ttl,
           compressed,
           encrypted,
-          size: new Blob([serialized]).size,
+          size: utf8.encode(String(serialized)).byteLength,
           version: 1,
           ...options.metadata,
         },
       };
 
       // Check storage limits
-      this.enforceStorageLimit(key, new Blob([JSON.stringify(storageItem)]).size);
-
-      this.storage.setItem(namespacedKey, JSON.stringify(storageItem));
+      const envelope = JSON.stringify(storageItem);
+      this.enforceStorageLimit(key, utf8.encode(envelope).byteLength);
+      this.storage.setItem(namespacedKey, envelope);
 
       this.logger.debug(`Item stored: ${key}`, {
         size: storageItem.metadata.size,
@@ -401,12 +403,26 @@ export class DataStorage {
 
   /** Reject quota overflow without evicting unsynchronized data or the previous outbox. */
   private enforceStorageLimit(key: string, itemSize: number): void {
-    let total = 0;
+    const remaining = this.maxSize - itemSize;
+    if (remaining < 0) throw new Error("Storage quota exceeded");
+    const values: string[] = [];
+    let codeUnits = 0;
     for (const storedKey of this.getAllKeys()) {
-      if (storedKey !== key)
-        total += new Blob([this.storage.getItem(this.getNamespacedKey(storedKey)) ?? ""]).size;
+      if (storedKey === key) continue;
+      const raw = this.storage.getItem(this.getNamespacedKey(storedKey));
+      if (raw !== null) {
+        codeUnits += raw.length;
+        if (codeUnits > remaining) throw new Error("Storage quota exceeded");
+        values.push(raw);
+      }
     }
-    if (total + itemSize > this.maxSize) throw new Error("Storage quota exceeded");
+    // UTF-8 needs at most three bytes per UTF-16 code unit. Encode only near the limit.
+    if (codeUnits * 3 <= remaining) return;
+    let bytes = 0;
+    for (const raw of values) {
+      bytes += utf8.encode(raw).byteLength;
+      if (bytes > remaining) throw new Error("Storage quota exceeded");
+    }
   }
 
   private startCleanupInterval(intervalMs: number): void {
@@ -417,16 +433,25 @@ export class DataStorage {
 
   private createMemoryStorage(): Storage {
     const storage = new Map<string, string>();
+    let keys: string[] | undefined;
 
     return {
       getItem: (key: string) => storage.get(key) || null,
-      setItem: (key: string, value: string) => storage.set(key, value),
-      removeItem: (key: string) => storage.delete(key),
-      clear: () => storage.clear(),
+      setItem: (key: string, value: string) => {
+        if (!storage.has(key)) keys = undefined;
+        storage.set(key, value);
+      },
+      removeItem: (key: string) => {
+        if (storage.delete(key)) keys = undefined;
+      },
+      clear: () => {
+        storage.clear();
+        keys = undefined;
+      },
       get length() {
         return storage.size;
       },
-      key: (index: number) => Array.from(storage.keys())[index] || null,
+      key: (index: number) => (keys ??= Array.from(storage.keys()))[index] ?? null,
     } as Storage;
   }
 
