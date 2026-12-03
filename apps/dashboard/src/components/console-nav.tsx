@@ -48,6 +48,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
     label: "Data",
     items: [
       { id: "storage", title: "Data explorer", icon: Database },
+      { id: "queues", title: "Queues", icon: Layers },
       { id: "kv", title: "Key-value storage", icon: ListTree },
       { id: "durable-objects", title: "Durable Objects", icon: Box },
       { id: "versioning", title: "Branches & commits", icon: GitBranch },

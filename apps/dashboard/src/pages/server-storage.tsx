@@ -1,15 +1,22 @@
+import { QueueFailures } from "@/components/queue-failures";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/motion/button/base";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/motion/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/motion/card";
 import { Input } from "@/components/motion/input";
 import { textareaClass } from "@/components/inspector/sheet";
 import { AdminRequestError } from "@/lib/admin-api";
 import { useConsole } from "@/lib/console-actions";
 import { useSession } from "@/lib/session";
 
-type Kind = "kv" | "durable-objects";
+type Kind = "kv" | "durable-objects" | "queues";
 type Scope = { tenantId: string; projectId: string; namespace: string };
 type Access = {
   tenantId: string | null;
@@ -31,7 +38,7 @@ const objectIdPattern = "[a-zA-Z0-9][a-zA-Z0-9._\\-]{0,127}";
 const namespacePattern = "[a-zA-Z0-9][a-zA-Z0-9_\\-]{0,63}";
 
 function apiPath(kind: Kind, scope: Scope, id?: string, params: Record<string, string> = {}) {
-  const collection = kind === "kv" ? "keys" : "objects";
+  const collection = kind === "queues" ? "failed" : kind === "kv" ? "keys" : "objects";
   const path = [kind, encodeURIComponent(scope.namespace), collection];
   if (id !== undefined) path.push(encodeURIComponent(id));
   const query = new URLSearchParams({ projectId: scope.projectId, ...params });
@@ -117,12 +124,16 @@ function NamespaceSelector({ kind, access }: { kind: Kind; access: Access }) {
           </form>
         </CardContent>
       </Card>
-      <NamespaceBrowser
-        key={JSON.stringify([kind, scope])}
-        kind={kind}
-        scope={scope}
-        access={access}
-      />
+      {kind === "queues" ? (
+        <QueueFailures path={apiPath(kind, scope)} />
+      ) : (
+        <NamespaceBrowser
+          key={JSON.stringify([kind, scope])}
+          kind={kind}
+          scope={scope}
+          access={access}
+        />
+      )}
     </div>
   );
 }

@@ -248,6 +248,18 @@
         "typescript": "^6.0.3",
       },
     },
+    "packages/queues": {
+      "name": "@usex/queues",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "^0.4.0",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "tsup": "^9.0.0",
+        "typescript": "^6.0.3",
+      },
+    },
     "packages/static-analyzer": {
       "name": "@usex/static-analyzer",
       "version": "0.0.0",
@@ -1713,6 +1725,8 @@
     "@usex/kv": ["@usex/kv@workspace:packages/kv"],
 
     "@usex/prune-mod": ["@usex/prune-mod@0.0.14", "", { "peerDependencies": { "chalk": "^5", "minimatch": "^10", "update-notifier": "^7" }, "bin": { "prune-mod": "dist/runtime.js" } }, "sha512-JS/8Ht6kS/4EPx5EXEHuv3whZbQF5GQetdb3MMyRZE6lAWiqb7XlQ8Yid2RboFPxMttXtCRnywBDXX9eWqer9A=="],
+
+    "@usex/queues": ["@usex/queues@workspace:packages/queues"],
 
     "@usex/static-analyzer": ["@usex/static-analyzer@workspace:packages/static-analyzer"],
 

@@ -72,6 +72,7 @@ export default function App({ section }: { section: string }) {
         "changes",
         "versioning",
         "kv",
+        "queues",
         "durable-objects",
         "connect",
         "settings",
@@ -177,7 +178,7 @@ export default function App({ section }: { section: string }) {
         )}
         {section === "connect" ? (
           <ConnectApp />
-        ) : section === "kv" || section === "durable-objects" ? (
+        ) : section === "queues" || section === "kv" || section === "durable-objects" ? (
           <ServerStoragePage kind={section} />
         ) : section === "versioning" ? (
           <VersioningPage dataScope={dataScope} tenantId={overview?.tenantId} />
