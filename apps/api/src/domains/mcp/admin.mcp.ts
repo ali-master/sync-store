@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { Tool, type McpContext } from "@nestjs/mcp";
 import * as z from "zod";
+import { dataScopes } from "../server-storage/namespace-grants";
 import { AdminService, resources } from "../admin/admin.service";
 import { OperationsService } from "../analytics/operations.service";
 import { VersioningService } from "../sync-storage/services/versioning.service";
@@ -45,6 +46,11 @@ const scope = {
 const quota = z.number().int().min(1).max(2147483647).nullable().optional();
 const patterns = z.array(z.string().min(1).max(250)).max(100).optional();
 const keySettings = {
+  dataScopes: z
+    .array(z.enum(dataScopes))
+    .max(dataScopes.length)
+    .optional()
+    .describe("Backend storage and queue permissions."),
   description: z.string().max(250).optional().describe("A note for other administrators."),
   canRead: z
     .boolean()
@@ -84,6 +90,10 @@ const keySettings = {
     .describe("When the key stops working, such as 2027-01-01T00:00:00Z; null for never."),
   access: z
     .object({
+      backendNamespaces: z
+        .partialRecord(z.enum(dataScopes), z.array(z.string().min(1).max(128)).min(1).max(100))
+        .optional()
+        .describe("Exact allowed namespaces by backend scope. Send {} to clear restrictions."),
       projectId: z
         .string()
         .regex(/^[a-zA-Z0-9_-]{1,80}$/)
