@@ -103,3 +103,13 @@ test("expired browser sessions cannot receive events on an existing socket", asy
     ),
   ).toBe(false);
 });
+
+test("backend endpoints require explicit data scopes, including for legacy wildcard keys", async () => {
+  const wildcard = guard({ ...active, scopes: '["*"]' });
+  await expect(wildcard.guard.authorize(request(), "kv:read")).rejects.toThrow(
+    "Required API key scope",
+  );
+  await expect(wildcard.guard.authorize(request(), "admin")).resolves.toBe(true);
+  const explicit = guard({ ...active, scopes: '["*","kv:read"]' });
+  await expect(explicit.guard.authorize(request(), "kv:read")).resolves.toBe(true);
+});

@@ -1,3 +1,4 @@
+import { assertServerStoragePolicy, isServerStorageScope } from "../../server-storage/access";
 import { admitEncryptedExchange, encryptedExchange } from "../../../transport/replay";
 import { readClientSession, verifyClientSession } from "../services/client-session";
 import {
@@ -149,7 +150,8 @@ export class ApiKeyGuard implements CanActivate {
     credential: string | undefined,
     meter: boolean,
   ): Promise<boolean> {
-    const apiKey = credential ?? this.extractApiKey(request);
+    const backend = isServerStorageScope(requiredScope);
+    const apiKey = credential ?? this.extractApiKey(request, !backend);
 
     if (!apiKey) {
       throw new UnauthorizedException("API key is required");
@@ -182,11 +184,14 @@ export class ApiKeyGuard implements CanActivate {
         .first())
     )
       throw new ForbiddenException("Tenant is inactive");
-    if (apiKeyRecord.tenantId && requiredScope && requiredScope !== "admin")
+    if (apiKeyRecord.tenantId && requiredScope && !backend && requiredScope !== "admin")
       throw new ForbiddenException("Use tenant-scoped dashboard reports");
     if (requiredScope) {
       const scopes = JSON.parse(apiKeyRecord.scopes || "[]");
-      if (!Array.isArray(scopes) || (!scopes.includes(requiredScope) && !scopes.includes("*"))) {
+      if (
+        !Array.isArray(scopes) ||
+        (!scopes.includes(requiredScope) && (backend || !scopes.includes("*")))
+      ) {
         throw new ForbiddenException("Required API key scope: " + requiredScope);
       }
     }
@@ -214,6 +219,12 @@ export class ApiKeyGuard implements CanActivate {
     // Parse restrictions
     const restrictions = this.parseRestrictions(apiKeyRecord);
     const policy = accessPolicy(apiKeyRecord);
+    if (backend)
+      assertServerStoragePolicy(
+        policy,
+        restrictions.allowedKeyPatterns,
+        restrictions.blockedKeyPatterns,
+      );
     const branch = branchName(request.headers["x-branch"] ?? "main");
     const scopedUser = projectUser(
       policy.projectId,
@@ -227,12 +238,14 @@ export class ApiKeyGuard implements CanActivate {
         throw new ForbiddenException("Branch does not exist");
     }
     if (
+      !backend &&
       request.url?.includes("/versioning") &&
       (policy.readPrefixes.length || policy.writePrefixes.length || !apiKeyRecord.canRead)
     )
       throw new ForbiddenException("Versioning requires unrestricted project read access");
     const key = request.params?.key ?? request.body?.key;
     if (
+      !backend &&
       request.url?.includes("/history/") &&
       (!apiKeyRecord.canRead || !permits(policy, key, true))
     )
@@ -271,16 +284,16 @@ export class ApiKeyGuard implements CanActivate {
       project: policy.projectId,
       apiKeyId: apiKeyRecord.id,
     };
-    if (!requiredScope) (request as any).metricsIdentity = dimensions;
+    if (!requiredScope || backend) (request as any).metricsIdentity = dimensions;
     try {
       if (meter) await this.consumeQuota(apiKeyRecord.id);
-      if (meter && !requiredScope)
+      if (meter && (!requiredScope || backend))
         void this.operations?.record(
           { admitted: 1, [reading ? "reads" : "writes"]: 1 },
           dimensions,
         );
     } catch (error) {
-      if (!requiredScope && error instanceof ForbiddenException)
+      if ((!requiredScope || backend) && error instanceof ForbiddenException)
         void this.operations?.record({ quotaRejections: 1 }, dimensions);
       throw error;
     }
@@ -313,7 +326,7 @@ export class ApiKeyGuard implements CanActivate {
     );
   }
 
-  private extractApiKey(request: Request): string | null {
+  private extractApiKey(request: Request, allowQuery = true): string | null {
     // Check Authorization header (Bearer token)
     const authHeader = request.headers.authorization;
     if (authHeader && authHeader.startsWith("Bearer ")) {
@@ -327,7 +340,7 @@ export class ApiKeyGuard implements CanActivate {
     }
 
     // Check query parameter
-    const apiKeyQuery = request.query["api_key"] as string;
+    const apiKeyQuery = allowQuery && (request.query["api_key"] as string);
     if (apiKeyQuery) {
       return apiKeyQuery;
     }
