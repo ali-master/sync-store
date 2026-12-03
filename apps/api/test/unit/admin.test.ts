@@ -86,3 +86,17 @@ describe("administrator input boundary", () => {
     ).toEqual({ name: "App", canWrite: false, minuteQuota: null, allowedMethods: '["GET"]' });
   });
 });
+
+test("editing backend grants preserves roles and cannot grant administrator access", async () => {
+  const prior = '["admin","analytics:read","kv:write"]';
+  const edit = keySettings({ dataScopes: ["kv:read", "kv:read"] }, prior);
+  expect(JSON.parse(edit.scopes)).toEqual(["admin", "analytics:read", "kv:read"]);
+  expect(JSON.parse(keySettings({ dataScopes: [] }, prior).scopes)).toEqual([
+    "admin",
+    "analytics:read",
+  ]);
+  for (const grant of ["*", "admin", "analytics:read", "kv:*"]) {
+    expect(() => keySettings({ dataScopes: [grant] }, prior)).toThrow("Invalid backend");
+  }
+  expect(keySettings({ name: "Rename" }, prior)).not.toHaveProperty("scopes");
+});
