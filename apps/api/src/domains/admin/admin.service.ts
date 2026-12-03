@@ -371,7 +371,7 @@ export class AdminService {
   }
 
   async rotateKey(id: string, actor: string, graceSeconds?: number) {
-    const result = await rotateCredential(this.db.native, id, await this.tenant(actor), graceSeconds);
+    const result = await rotateCredential(this.db, id, await this.tenant(actor), graceSeconds);
     await this.audit(actor, "admin.key.rotate", id);
     return result;
   }

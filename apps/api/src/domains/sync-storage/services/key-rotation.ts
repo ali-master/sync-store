@@ -1,4 +1,9 @@
-import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+  UnauthorizedException,
+} from "@nestjs/common";
 import { createHash, randomBytes } from "node:crypto";
 import type { Db } from "mongodb";
 import {
@@ -7,6 +12,7 @@ import {
   verifyClientSession,
   validSessionMac,
 } from "./client-session";
+import { inMutation, mutationSession } from "../repositories/mutation-context";
 import type { Database } from "../../../modules/db";
 
 interface PreviousKey {
@@ -23,18 +29,25 @@ interface NativeKey {
   key: string;
   scopes?: string;
   lastUsedAt?: Date | null;
-  keyCurrentLastUsedAt?: Date | null;
+  metadata?: string;
   updatedAt?: Date;
-  keyRotation?: { activatedAt: Date; previous?: PreviousKey };
 }
 
 export const credentialHash = (secret: string) => createHash("sha256").update(secret).digest("hex");
 const keys = (db: Db) => db.collection<NativeKey>("api_keys");
 
+interface Rotation {
+  _id: string;
+  currentHash: string;
+  activatedAt: Date;
+  currentLastUsedAt: Date | null;
+  previous?: PreviousKey;
+}
+const rotations = (db: Db) => db.collection<Rotation>("api_key_rotations");
 export function ensureRotationIndex(db: Db) {
-  return keys(db).createIndex(
-    { "keyRotation.previous.hash": 1 },
-    { unique: true, partialFilterExpression: { "keyRotation.previous.hash": { $type: "string" } } },
+  return rotations(db).createIndex(
+    { "previous.hash": 1 },
+    { unique: true, partialFilterExpression: { "previous.hash": { $type: "string" } } },
   );
 }
 
@@ -46,19 +59,22 @@ function isAdministrator(record: Pick<NativeKey, "_id" | "scopes">) {
 }
 
 async function managedKey(db: Db, id: string, tenant: string | null) {
-  const key = await keys(db).findOne({ _id: id, ...(tenant ? { tenantId: tenant } : {}) });
+  const key = await keys(db).findOne(
+    { _id: id, ...(tenant ? { tenantId: tenant } : {}) },
+    { session: mutationSession.getStore() },
+  );
   if (!key) throw new NotFoundException("Key not found");
   return key;
 }
 
 export async function rotationStatus(db: Db, id: string, tenant: string | null) {
   const key = await managedKey(db, id, tenant);
-  const state = key.keyRotation;
+  const state = await rotations(db).findOne({ _id: id, currentHash: credentialHash(key.key) });
   const previous = state?.previous;
   return {
     allowOverlap: !isAdministrator(key),
     activatedAt: state?.activatedAt ?? null,
-    currentLastUsedAt: state ? (key.keyCurrentLastUsedAt ?? null) : (key.lastUsedAt ?? null),
+    currentLastUsedAt: state ? (state.currentLastUsedAt ?? null) : (key.lastUsedAt ?? null),
     previous: previous
       ? {
           expiresAt: previous.expiresAt,
@@ -70,89 +86,93 @@ export async function rotationStatus(db: Db, id: string, tenant: string | null) 
 }
 
 export async function rotateCredential(
-  db: Db,
+  database: Database,
   id: string,
   tenant: string | null,
   seconds: unknown = 0,
 ) {
   if (typeof seconds !== "number" || !Number.isInteger(seconds) || seconds < 0 || seconds > 604800)
     throw new BadRequestException("Grace period must be an integer from 0 to 604800 seconds");
-  const old = await managedKey(db, id, tenant);
-  if (seconds && isAdministrator(old))
-    throw new BadRequestException("Administrator keys require immediate rotation");
-  const now = new Date();
-  const prior = old.keyRotation?.previous;
-  if (seconds && prior && prior.expiresAt > now)
-    throw new ConflictException("End the current overlap before starting another");
-  const key = (isAdministrator(old) ? "ss_admin_" : "ss_") + randomBytes(32).toString("hex");
-  const expiresAt = new Date(now.getTime() + seconds * 1000);
-  // One update swaps the credential and its retiring slot on all replicas. Keep usage observed up to the swap.
-  const result = await keys(db).updateOne(
-    { _id: id, key: old.key, ...(tenant ? { tenantId: tenant } : {}) },
-    [
+  const db = database.native;
+  const initial = await managedKey(db, id, tenant);
+  const key = (isAdministrator(initial) ? "ss_admin_" : "ss_") + randomBytes(32).toString("hex");
+  return inMutation(database, async () => {
+    const session = mutationSession.getStore();
+    const old = await managedKey(db, id, tenant);
+    if (old.key !== initial.key) throw new ConflictException("Key changed during rotation");
+    if (seconds && isAdministrator(old))
+      throw new BadRequestException("Administrator keys require immediate rotation");
+    const now = new Date();
+    const state = await rotations(db).findOne({ _id: id }, { session });
+    if (seconds && state?.previous && state.previous.expiresAt > now)
+      throw new ConflictException("End the current overlap before starting another");
+    const expiresAt = new Date(now.getTime() + seconds * 1000);
+    const previous = seconds
+      ? {
+          hash: credentialHash(old.key),
+          sessionKey: clientSessionSigningKey(old.key).toString("hex"),
+          legacyMac: Buffer.byteLength(old.key) > 64,
+          expiresAt,
+          lastUsedAt: state ? state.currentLastUsedAt : (old.lastUsedAt ?? null),
+        }
+      : undefined;
+    const metadata = JSON.stringify({
+      ...JSON.parse(old.metadata || "{}"),
+      tracksKeyRotation: true,
+    });
+    await keys(db).updateOne(
+      { _id: id, key: old.key },
+      { $set: { key, metadata, updatedAt: now } },
+      { session },
+    );
+    await rotations(db).replaceOne(
+      { _id: id },
       {
-        $set: {
-          key,
-          updatedAt: "$$NOW",
-          keyCurrentLastUsedAt: null,
-          keyRotation: {
-            activatedAt: "$$NOW",
-            ...(seconds
-              ? {
-                  previous: {
-                    hash: credentialHash(old.key),
-                    sessionKey: clientSessionSigningKey(old.key).toString("hex"),
-                    legacyMac: Buffer.byteLength(old.key) > 64,
-                    expiresAt,
-                    lastUsedAt: {
-                      $cond: [
-                        { $eq: [{ $type: "$keyRotation" }, "object"] },
-                        { $ifNull: ["$keyCurrentLastUsedAt", null] },
-                        { $ifNull: ["$lastUsedAt", null] },
-                      ],
-                    },
-                  },
-                }
-              : {}),
-          },
-        },
+        currentHash: credentialHash(key),
+        activatedAt: now,
+        currentLastUsedAt: null,
+        ...(previous ? { previous } : {}),
       },
-    ],
-    { writeConcern: { w: "majority" } },
-  );
-  if (result.matchedCount !== 1) throw new ConflictException("Key changed during rotation");
-  return { key, previousExpiresAt: seconds ? expiresAt : null };
+      { upsert: true, session },
+    );
+    return { key, previousExpiresAt: seconds ? expiresAt : null };
+  });
 }
 
 export async function revokePreviousCredential(db: Db, id: string, tenant: string | null) {
   const key = await managedKey(db, id, tenant);
-  const previous = key.keyRotation?.previous;
-  if (!previous) return { revoked: false };
-  const changed = await keys(db).updateOne(
-    {
-      _id: id,
-      key: key.key,
-      "keyRotation.previous.hash": previous.hash,
-      ...(tenant ? { tenantId: tenant } : {}),
-    },
-    { $unset: { "keyRotation.previous": "" } },
+  const result = await rotations(db).updateOne(
+    { _id: id, currentHash: credentialHash(key.key), "previous.hash": { $exists: true } },
+    { $unset: { previous: "" } },
     { writeConcern: { w: "majority" } },
   );
-  if (!changed.matchedCount) throw new ConflictException("Key changed before revocation");
-  return { revoked: true };
+  return { revoked: !!result.modifiedCount };
 }
 
-/** Retrieve only a currently admitted slot. Expiry is enforced inline on every lookup. */
 export async function previousCredential(db: Db, match: { id: string } | { hash: string }) {
-  const selector = "id" in match ? { _id: match.id } : { "keyRotation.previous.hash": match.hash };
-  const row = await keys(db).findOne(
-    { ...selector, "keyRotation.previous.expiresAt": { $gt: new Date() } },
-    { projection: { scopes: 1, key: 1, "keyRotation.previous": 1 } },
-  );
-  const previous = row?.keyRotation?.previous;
-  return row && previous && !isAdministrator(row)
-    ? { id: row._id, current: row.key, ...previous }
+  const selector = "id" in match ? { _id: match.id } : { "previous.hash": match.hash };
+  const slot = await rotations(db).findOne({
+    ...selector,
+    "previous.expiresAt": { $gt: new Date() },
+  });
+  if (!slot?.previous) return null;
+  const row = await keys(db).findOne({ _id: slot._id }, { projection: { key: 1, scopes: 1 } });
+  return row && !isAdministrator(row) && credentialHash(row.key) === slot.currentHash
+    ? { id: row._id, current: row.key, ...slot.previous }
     : null;
+}
+
+export async function recordSlotUsage(db: Db, id: string, current: string, previous?: string) {
+  const match = previous
+    ? { "previous.hash": previous, "previous.expiresAt": { $gt: new Date() } }
+    : {};
+  const field = previous ? "previous.lastUsedAt" : "currentLastUsedAt";
+  const updated = await rotations(db).updateOne(
+    { _id: id, currentHash: credentialHash(current), ...match },
+    { $currentDate: { [field]: true } },
+    { session: mutationSession.getStore() },
+  );
+  if (!updated.matchedCount) throw new UnauthorizedException("Credential changed during request");
 }
 
 /** Sessions and direct requests use the same parent policy, usage counters and credential slots. */

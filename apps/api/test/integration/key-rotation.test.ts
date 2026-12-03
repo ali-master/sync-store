@@ -52,14 +52,10 @@ async function exercise() {
     const original = req(raw);
     expect(await guard.authorize(original)).toBe(true);
     const delegated = issueClientSession(original.apiKey, "user", "main");
-    const replacement = await rotateCredential(database.native, app.id, tenantId, 120);
+    const replacement = await rotateCredential(database, app.id, tenantId, 120);
     expect(replacement.key).not.toBe(raw);
-    await expect(rotateCredential(database.native, app.id, tenantId, 60)).rejects.toThrow(
-      "overlap",
-    );
-    await expect(rotateCredential(database.native, admin.id, null, 60)).rejects.toThrow(
-      "Administrator",
-    );
+    await expect(rotateCredential(database, app.id, tenantId, 60)).rejects.toThrow("overlap");
+    await expect(rotateCredential(database, admin.id, null, 60)).rejects.toThrow("Administrator");
     await expect(revokePreviousCredential(database.native, app.id, "foreign")).rejects.toThrow(
       "not found",
     );
@@ -81,10 +77,10 @@ async function exercise() {
       await expect(guard.authorize(req(key))).rejects.toThrow();
     expect(await guard.canReceive(subscriber, "key")).toBe(false);
     expect(await guard.authorize(req(replacement.key))).toBe(true);
-    const next = await rotateCredential(database.native, app.id, tenantId, 1);
+    const next = await rotateCredential(database, app.id, tenantId, 1);
     await database.native
-      .collection<any>("api_keys")
-      .updateOne({ _id: app.id }, { $set: { "keyRotation.previous.expiresAt": new Date(0) } });
+      .collection<any>("api_key_rotations")
+      .updateOne({ _id: app.id }, { $set: { "previous.expiresAt": new Date(0) } });
     await expect(guard.authorize(req(replacement.key))).rejects.toThrow();
     expect(await guard.authorize(req(next.key))).toBe(true);
   } finally {

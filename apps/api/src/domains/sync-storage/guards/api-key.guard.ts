@@ -1,7 +1,13 @@
+import { inMutation, mutationSession } from "../repositories/mutation-context";
 import { assertNamespaceGrant } from "../../server-storage/namespace-grants";
 import { assertServerStoragePolicy, isServerStorageScope } from "../../server-storage/access";
 import { admitEncryptedExchange, encryptedExchange } from "../../../transport/replay";
-import { credentialHash, previousCredential, resolveCredential } from "../services/key-rotation";
+import {
+  credentialHash,
+  previousCredential,
+  recordSlotUsage,
+  resolveCredential,
+} from "../services/key-rotation";
 import {
   Injectable,
   CanActivate,
@@ -287,7 +293,20 @@ export class ApiKeyGuard implements CanActivate {
     };
     if (!requiredScope || backend) (request as any).metricsIdentity = dimensions;
     try {
-      if (meter) await this.consumeQuota(apiKeyRecord.id, apiKeyRecord.key, previous?.hash);
+      if (meter) {
+        const charge = () => this.consumeQuota(apiKeyRecord.id, apiKeyRecord.key);
+        if (previous || JSON.parse(apiKeyRecord.metadata || "{}").tracksKeyRotation) {
+          await inMutation(this.database, async () => {
+            await recordSlotUsage(
+              this.database.native,
+              apiKeyRecord.id,
+              apiKeyRecord.key,
+              previous?.hash,
+            );
+            await charge();
+          });
+        } else await charge();
+      }
       if (meter && (!requiredScope || backend))
         void this.operations?.record(
           { admitted: 1, [reading ? "reads" : "writes"]: 1 },
@@ -598,33 +617,14 @@ export class ApiKeyGuard implements CanActivate {
   }
 
   /** Checks all quotas and increments counters in one atomic document update. */
-  private async consumeQuota(
-    apiKeyId: string,
-    currentSecret: string,
-    previousHash?: string,
-  ): Promise<void> {
+  private async consumeQuota(apiKeyId: string, currentSecret: string): Promise<void> {
     const { filter, update } = quotaConsumption();
-    // Update slot telemetry within the quota write. A concurrent revocation also invalidates this admission.
-    const seen = previousHash ? "keyRotation.previous.lastUsedAt" : "keyCurrentLastUsedAt";
-    update[0].$set[seen] = "$$NOW";
     const result = await this.database.native
-      .collection<{ _id: string; [key: string]: any }>("api_keys")
-      .updateOne(
-        {
-          _id: apiKeyId,
-          key: currentSecret,
-          ...(previousHash
-            ? {
-                "keyRotation.previous.hash": previousHash,
-                "keyRotation.previous.expiresAt": { $gt: new Date() },
-              }
-            : {}),
-          isActive: true,
-          ...filter,
-        },
-        update,
-      );
+      .collection<{ _id: string; key: string; isActive: boolean }>("api_keys")
+      .updateOne({ _id: apiKeyId, key: currentSecret, isActive: true, ...filter }, update, {
+        session: mutationSession.getStore(),
+      });
     if (result.matchedCount !== 1)
-      throw new ForbiddenException("API key quota exceeded or key disabled");
+      throw new ForbiddenException("API key quota exceeded or credential changed");
   }
 }
