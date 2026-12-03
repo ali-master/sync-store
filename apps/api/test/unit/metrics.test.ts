@@ -219,7 +219,7 @@ describe("hooks", () => {
     for (const [result, record, req, scope] of cases) {
       const guard = new ApiKeyGuard({
         orm: { api_keys: { where: () => ({ first: async () => record }) } },
-        native: { collection: () => ({ updateOne: async () => ({ matchedCount: 1 }) }) },
+        native: { collection: () => ({ findOne: async () => null, updateOne: async () => ({ matchedCount: 1 }) }) },
       } as any);
       const moved = await delta("api_key_authorizations_total", { transport: "http", result }, () =>
         guard.authorize(req, scope).catch(() => undefined),

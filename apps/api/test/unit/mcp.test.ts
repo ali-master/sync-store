@@ -64,6 +64,7 @@ const database = {
   },
   native: {
     collection: () => ({
+      findOne: async () => null,
       updateOne: async () => {
         charged++;
         return { matchedCount: 1 };

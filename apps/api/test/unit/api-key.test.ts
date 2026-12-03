@@ -10,6 +10,7 @@ function guard(record: Record<string, any> | null) {
     orm: { api_keys: { where: () => ({ first: async () => record }) } },
     native: {
       collection: () => ({
+        findOne: async () => null,
         updateOne: async () => {
           updates++;
           return { matchedCount: 1 };
@@ -21,6 +22,7 @@ function guard(record: Record<string, any> | null) {
 }
 const active = {
   id: "key",
+  key: "secret",
   isActive: true,
   canRead: true,
   canWrite: true,
