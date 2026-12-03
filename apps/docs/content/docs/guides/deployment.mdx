@@ -174,6 +174,32 @@ API_TEST_KEY='disposable-write-key' API_TEST_ADMIN_KEY='test-installation-admin-
 
 This checks cross-node WebSocket and REST delivery, user isolation, session listing from both replicas, remote disconnect, reconnect reconciliation and clear propagation. Use an isolated test installation because the session-management assertions require administrator access.
 
+### Measure overwrite latency
+
+From the repository root, point the benchmark at a disposable MongoDB replica
+set. The account needs permission to create and drop a temporary database.
+
+```sh
+TEST_DATABASE_URL='mongodb://127.0.0.1:27017/?replicaSet=rs0' \
+  bun --cwd apps/api ./test/bench/storage-overwrite.ts
+```
+
+The benchmark runs the API's transactional write handler for two JSON object
+sizes. It warms each case, then reports median and p95 latency, storage reads
+per overwrite, and the number of pending outbox events transferred back to the
+API. The publisher stays idle so the outbox grows across writes. This measures
+the database path independently of TLS and client latency.
+
+On a local single-node MongoDB 9 replica set with Bun 1.4.5, the observed
+storage reads fell from three to one per overwrite. Across 30 overwrites,
+MongoDB returned zero pending outbox entries to the handler, down from 2,970.
+Each latency below is the median of three runs of that fixture.
+
+| JSON fields | p50 before → after | p95 before → after |
+| --- | --- | --- |
+| 32 | 74.06 → 5.29 ms | 85.77 → 6.77 ms |
+| 2,048 | 74.70 → 41.92 ms | 87.29 → 53.48 ms |
+
 ### Local load and fault regression
 
 `scripts/cluster-load.ts` is deliberately restricted to the disposable Docker project named `sync-store-cluster`, with two API replicas and a write-enabled key named `Cluster test key`. **Do not use that project name for production.** The script stops Redis and forcibly stops API replica 1, then restores both in its cleanup path. It creates uniquely named test users and retains their records for inspection.

@@ -220,6 +220,20 @@ Call `ready()` to reconcile with the server. A snapshot is a first-render cache,
 a backup or a guarantee of freshness. For isolated tests, pass a Web Storage-compatible
 memory implementation through `storage.adapter`; this also stores the pending queue.
 
+Run the SDK benchmark from the repository root to measure local cache performance.
+
+```sh
+bun packages/client-sdk/scripts/bench-cache.ts
+```
+
+It measures snapshot hydration and export with outstanding writes against
+an in-memory adapter. Use it to compare SDK builds under the same runtime.
+Network, browser disk I/O and TLS have separate costs.
+
+In a local Bun 1.4.5 run, hydrating 500 records fell from 125.17 to 9.31 ms.
+Exporting 500 acknowledged records 20 times with 1,000 pending writes fell
+from 42.48 to 5.10 ms. Each figure is the median of seven warm runs.
+
 ## Publish the SDK (maintainers)
 
 Run these commands from the repository root after `bun install`. No global npm
