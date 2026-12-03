@@ -1,3 +1,6 @@
+import { protectsTenant } from "../../../modules/db/value-cipher";
+import { storageTenant } from "../services/access-policy";
+import { openReceiptResult, sealReceiptResult } from "./receipt-cipher";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import { BadRequestException, ConflictException } from "@nestjs/common";
@@ -57,11 +60,12 @@ export async function receipted<T>(
   requestId: string | undefined,
   payload: unknown,
   work: () => Promise<T>,
-  retention?: { collection: string; seconds: number },
+  retention?: { collection: string; seconds: number; tenant: string },
 ): Promise<T> {
   if (requestId === undefined) return inMutation(database, work);
   if (typeof requestId !== "string" || !/^[A-Za-z0-9._:-]{1,128}$/.test(requestId))
     throw new BadRequestException("Invalid Idempotency-Key (1–128 ASCII identifier characters)");
+  const tenant = retention?.tenant ?? storageTenant(userId);
   const fingerprint = createHash("sha256")
     .update(JSON.stringify(canonical(payload)))
     .digest("hex");
@@ -70,6 +74,7 @@ export async function receipted<T>(
     fingerprint: string;
     result: T | null;
     expiresAt?: Date;
+    sealedResult?: string;
   }>(retention?.collection ?? "mutation_receipts");
   const id = JSON.stringify([userId, requestId]);
   const session = database.client.startSession();
@@ -88,7 +93,9 @@ export async function receipted<T>(
                 metrics.idempotency.inc({ result: "mismatch" });
                 throw new ConflictException("Idempotency-Key already used for another operation");
               }
-              return receipt.result;
+              return receipt.sealedResult === undefined
+                ? receipt.result
+                : (openReceiptResult(tenant, receipt.sealedResult) as T);
             }
             await receipts.insertOne(
               {
@@ -102,7 +109,11 @@ export async function receipted<T>(
             const result = await mutationSession.run(session, work);
             await receipts.updateOne(
               { _id: id },
-              { $set: { result: result ?? null } },
+              {
+                $set: protectsTenant(tenant)
+                  ? { result: null, sealedResult: sealReceiptResult(tenant, result) }
+                  : { result: result ?? null },
+              },
               { session },
             );
             return result;

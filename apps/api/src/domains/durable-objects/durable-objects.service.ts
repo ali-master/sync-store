@@ -1,3 +1,4 @@
+import { openValue, sealValue, tenantOfOwner } from "../../modules/db/value-cipher";
 import { mutationSession, receipted } from "../sync-storage/repositories/mutation-context";
 import { durableReceipts } from "./durable-objects.indexes";
 import { encodeStorageJson } from "../server-storage/json";
@@ -81,7 +82,9 @@ export class DurableObjectsService {
 
   async get(owner: string, namespace: string, id: string) {
     const key = JSON.stringify([owner, name(namespace, "namespace"), name(id, "id")]);
-    return snapshot(id, await this.objects.findOne({ _id: key }));
+    const row = await this.objects.findOne({ _id: key });
+    if (row?.value != null) row.value = openValue(tenantOfOwner(owner), row.value);
+    return snapshot(id, row);
   }
 
   put(owner: string, namespace: string, id: string, body: unknown, requestId?: string) {
@@ -140,7 +143,7 @@ export class DurableObjectsService {
         value: value === null ? null : JSON.parse(value),
       },
       async () => JSON.stringify(await write()),
-      durableReceipts,
+      { ...durableReceipts, tenant: tenantOfOwner(owner) },
     );
     // Keep application JSON opaque to the BSON driver, including keys such as _bsontype.
     return JSON.parse(result) as Awaited<ReturnType<typeof write>>;
@@ -164,7 +167,10 @@ export class DurableObjectsService {
     try {
       const result = await this.objects.updateOne(
         { _id: key, version },
-        { $set: next, $setOnInsert: { owner, namespace, id } },
+        {
+          $set: { ...next, value: value === null ? null : sealValue(tenantOfOwner(owner), value) },
+          $setOnInsert: { owner, namespace, id },
+        },
         { upsert: version === 0, ...(session ? { session } : { writeConcern: { w: "majority" } }) },
       );
       if (result.matchedCount || result.upsertedCount) return snapshot(id, next);

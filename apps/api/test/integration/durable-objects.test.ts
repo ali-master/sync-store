@@ -95,39 +95,37 @@ test.skipIf(!process.env.TEST_DATABASE_URL)(
     const client = await new MongoClient(process.env.TEST_DATABASE_URL!).connect();
     const native = client.db("receipts_" + crypto.randomUUID().replaceAll("-", ""));
     const service = new DurableObjectsService({ native, client } as Database);
+    const first = JSON.stringify(["tenant-a", "project"]);
+    const other = JSON.stringify(["tenant-b", "project"]);
     try {
       await ensureDurableObjectIndexes(native);
       const put = (owner: string, id: string, value: unknown, version: number, key?: string) =>
         service.put(owner, "objects", id, { expectedVersion: version, value }, key);
       const original = { nested: { x: 1, y: 2 }, _bsontype: "fixture" };
       const writes = await Promise.all(
-        Array.from({ length: 8 }, () => put("tenant-a", "a", original, 0, "op")),
+        Array.from({ length: 8 }, () => put(first, "a", original, 0, "op")),
       );
       expect(new Set(writes.map((r) => r.updatedAt)).size).toBe(1);
       expect(writes[0].version).toBe(1);
-      await put("tenant-a", "a", "later", 1);
+      await put(first, "a", "later", 1);
       expect(
-        await put("tenant-a", "a", { _bsontype: "fixture", nested: { y: 2, x: 1 } }, 0, "op"),
+        await put(first, "a", { _bsontype: "fixture", nested: { y: 2, x: 1 } }, 0, "op"),
       ).toEqual(writes[0]);
-      await expect(put("tenant-a", "a", true, 0, "op")).rejects.toThrow("already used");
-      await expect(service.delete("tenant-a", "objects", "a", 0, "op")).rejects.toThrow(
-        "already used",
-      );
-      const removed = await service.delete("tenant-a", "objects", "a", 2, "remove");
-      await put("tenant-a", "a", null, 3);
-      expect(await service.delete("tenant-a", "objects", "a", 2, "remove")).toEqual(removed);
-      expect((await put("tenant-b", "a", 0, 0, "op")).value).toBe(0);
-      expect((await put("tenant-a", "b", 0, 0, "op")).value).toBe(0);
-      await expect(put("tenant-a", "a", false, 0, "stale")).rejects.toThrow("version changed");
-      expect((await put("tenant-a", "a", false, 4, "stale")).version).toBe(5);
+      await expect(put(first, "a", true, 0, "op")).rejects.toThrow("already used");
+      await expect(service.delete(first, "objects", "a", 0, "op")).rejects.toThrow("already used");
+      const removed = await service.delete(first, "objects", "a", 2, "remove");
+      await put(first, "a", null, 3);
+      expect(await service.delete(first, "objects", "a", 2, "remove")).toEqual(removed);
+      expect((await put(other, "a", 0, 0, "op")).value).toBe(0);
+      expect((await put(first, "b", 0, 0, "op")).value).toBe(0);
+      await expect(put(first, "a", false, 0, "stale")).rejects.toThrow("version changed");
+      expect((await put(first, "a", false, 4, "stale")).version).toBe(5);
       expect(await native.collection("durable_object_receipts").countDocuments()).toBe(5);
       const index = (await native.collection("durable_object_receipts").indexes()).find(
         (i) => i.key.expiresAt,
       );
       expect(index?.expireAfterSeconds).toBe(0);
-      await expect(put("tenant-a", "c", 0, 0, "bad key")).rejects.toThrow(
-        "Invalid Idempotency-Key",
-      );
+      await expect(put(first, "c", 0, 0, "bad key")).rejects.toThrow("Invalid Idempotency-Key");
     } finally {
       await native.dropDatabase();
       await client.close();
