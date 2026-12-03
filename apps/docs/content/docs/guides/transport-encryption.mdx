@@ -1,0 +1,122 @@
+---
+title: Post-quantum transport encryption
+description: Protect SDK requests to the API with a pinned public key and require hybrid TLS for HTTPS and WSS.
+---
+
+Sync Store offers two protections that can be used together. Choose them according to which component should be able to read a request.
+
+| Protection | Traffic covered | Where decryption happens |
+| --- | --- | --- |
+| JavaScript SDK request encryption | SDK HTTP requests and responses, including polled updates | Sync Store API and SDK |
+| Strict hybrid TLS | All HTTPS and WSS connections to the configured endpoint, including live Socket.IO events | First TLS proxy and client runtime |
+
+## Encrypt SDK requests through the proxy
+
+Use this option when the TLS proxy should forward a sync request without reading its contents. The SDK encrypts the inner HTTP method, path, sync credential and body, then sends the envelope to `POST /api/v1/transport/exchange`. The API decrypts it, applies the usual authorization rules, and encrypts the inner response for that request. The outer connection still reveals the client's address, endpoint, message sizes and timing.
+
+The JavaScript implementation uses `@hpke/ohttp` for the request/response envelopes and `@hpke/hybridkem-x-wing` for X-Wing, which combines ML-KEM-768 and X25519. The suite uses HKDF-SHA256 and AES-256-GCM. X-Wing support in the library is experimental. [Oblivious HTTP envelopes, RFC 9458](https://www.rfc-editor.org/rfc/rfc9458) and [hpke-js](https://github.com/dajiaji/hpke-js).
+
+### Configure the API
+
+From the repository root, generate a key pair in an existing private directory outside the checkout.
+
+```sh
+bun run --cwd apps/api transport:keygen /secure/path/transport.key
+```
+
+For a Docker-only installation, build the API image from this checkout and run its key generator in a private host directory writable by the container's API user.
+
+```sh
+docker compose build api
+docker compose run --rm --no-deps -v /secure/path:/keys api bun run transport:keygen /keys/transport.key
+```
+
+Either command creates a new file containing the 32-byte binary private seed and prints the base64 public key. Package the public key in trusted application configuration. The API user (UID 1000 in the Linux container) needs read access to the seed. Restrict its file permissions with ownership or an ACL.
+
+For a source deployment, set `SYNC_TRANSPORT_KEY_FILE` to the seed path available to each API process and restart every replica. In Compose, the strict profile takes a **host path** in the root `.env` and mounts it read-only at `/run/secrets/sync_transport_key` for every API replica.
+
+```dotenv
+SYNC_TRANSPORT_KEY_FILE=/secure/path/transport.key
+```
+
+### Configure the SDK
+
+In a browser app, pass the public key to the SDK through `postQuantumPublicKey` when connecting with a short-lived session.
+
+```ts
+import { SyncStore } from "@usex/sync-store";
+
+const { storage } = await SyncStore.connect({
+  serverUrl: "https://sync.example.com",
+  postQuantumPublicKey: pinnedPublicKey, // Base64 output from transport:keygen
+  mode: "http",
+  session: async () => {
+    const response = await fetch("/my-app/sync-session", { cache: "no-store" });
+    if (!response.ok) throw new Error("Sign in to sync");
+    return response.json();
+  },
+});
+
+await storage.setItem("preferences", { theme: "dark" });
+```
+
+Use the same option with `new SyncStore(...)` in a trusted backend. Supplying the key selects HTTP when `mode` is omitted. Subscriptions poll over encrypted HTTP. Explicit `auto` and `websocket` modes are incompatible with this option. The session callback above calls your own application over HTTPS. [Browser session setup](/docs/guides/client-sdk#connect-a-browser-without-exposing-your-application-key)
+
+To check the setup, perform a read and write from your client. In the network inspector, sync traffic should use the exchange path with binary request and response bodies. Use a second client with a different public key to confirm it cannot complete an encrypted operation.
+
+The API accepts an inner request body up to 1 MiB and an outer envelope up to 1 MiB plus 16 KiB. Keep client and replica clocks synchronized. The API stores an envelope hash and expiry in MongoDB for replay detection, and the API rejects requests timestamped more than five minutes away from its clock.
+
+A copy of the server seed can decrypt previously captured envelopes. Restrict access to backups and coordinate pin changes across clients and replicas. To rotate gradually, deploy the new seed at a second endpoint, move clients with the new pin, and drain the old endpoint. Keep HTTPS enabled to authenticate the public origin. The SDK cache and MongoDB records have separate storage protection requirements.
+
+### Cost per HTTP exchange
+
+In a local Chromium 156 test, reading a 1 KiB value over HTTPS had a median
+latency of 0.8 ms. Enabling SDK encryption brought that to 3.0 ms. The
+corresponding p95 values were 1.1 ms and 3.9 ms. Each figure is the median
+of three runs with 60 warmed reads per mode, alternating modes against the
+same Fastify gateway on loopback. The fixture used in-memory storage.
+A second loopback test used the packaged Node.js SDK, strict hybrid TLS, the
+real API and a MongoDB replica set. The median for a 1 KiB read was 8.10 ms
+with TLS and 16.02 ms with the additional SDK envelope and database replay
+check. Each figure is the median of three runs of 30 alternating pairs after
+warmup. Production latency depends on network and database placement.
+
+## Require hybrid TLS for HTTPS and WSS
+
+The strict TLS proxy accepts only TLS 1.3 with the `X25519MLKEM768` group. It combines classical X25519 key agreement with ML-KEM-768 and derives keys for the TLS record layer. The certificate authenticates the hostname through the client's usual trust store. The hybrid exchange happens at connection setup. A long-lived WebSocket carries subsequent events over the same TLS connection. [NIST ML-KEM standard](https://csrc.nist.gov/pubs/fips/203/final) and [OpenSSL TLS groups](https://docs.openssl.org/3.5/man3/SSL_CTX_set1_groups_list/).
+
+The Compose profile enables both the encrypted SDK endpoint and strict TLS. Generate the seed and set its host path as described above. Configure the certificate directory and the public origin, then start the profile from the repository root. [Certificate setup](/docs/guides/deployment#tls-behind-a-reverse-proxy)
+
+```sh
+docker compose -f compose.yml -f compose.scale.yml -f compose.tls.yml -f compose.pq.yml \
+  up -d --build --scale api=2
+```
+
+This profile publishes only port 443, bound to `127.0.0.1` by default. Set `TLS_BIND_ADDRESS` to the intended interface for remote clients. Set the SDK's `serverUrl` to the HTTPS origin, for example `https://sync.example.com`. Test the browser, mobile client and server runtimes you deploy before directing traffic to the strict endpoint. Clients must offer the hybrid group even if they also use SDK request encryption.
+
+Compose places Nginx and the API replicas on a dedicated bridge and trusts
+the proxy's fixed address, `172.29.244.2`. If `172.29.244.0/24` overlaps
+another network, set `SYNC_PQ_NETWORK_PREFIX` to the first three octets of a free private /24, such as `10.73.18`. Docker assigns replica addresses from the upper half of the subnet. The profile uses the fixed proxy address
+for both the proxy and the API's trust setting.
+
+### Verify the public handshake
+
+With OpenSSL 3.5 or newer, run both checks against the hostname applications actually use. For a private CA, add `-CAfile /path/to/ca.pem` to each command.
+
+```sh
+host=sync.example.com
+
+openssl s_client -connect "$host:443" -servername "$host" -verify_hostname "$host" \
+  -verify_return_error -tls1_3 -groups X25519MLKEM768 -brief </dev/null
+
+openssl s_client -connect "$host:443" -servername "$host" -verify_hostname "$host" \
+  -verify_return_error -tls1_3 -groups X25519 -brief </dev/null
+```
+
+The first handshake should report TLS 1.3, the hybrid group and successful certificate verification. The second offers only classical X25519 and should fail the handshake. A successful second connection means the public endpoint permits a classical fallback.
+
+### Load balancers and Kubernetes
+
+The client negotiates TLS with its first TLS terminator. In Compose, Nginx forwards requests over the private Docker network to the API. If a CDN, load balancer or Kubernetes ingress terminates the public connection first, configure and verify the hybrid group there. An Ingress TLS Secret supplies the certificate and key. The controller's TLS configuration determines the supported groups.
+
+In a custom deployment, keep backend ports private and set `TRUSTED_PROXY_CIDRS` to the direct proxy's address or dedicated subnet. An API key's **Require HTTPS** restriction checks the scheme. The TLS listener enforces the negotiated group.
