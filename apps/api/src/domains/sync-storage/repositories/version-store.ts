@@ -57,7 +57,10 @@ export async function appendCommit(
   } else {
     for await (const item of db.native
       .collection("sync_storage_items")
-      .find({ userId, isDeleted: false }, { session }))
+      .find(
+        { userId, isDeleted: false },
+        { session, projection: { key: 1, value: 1, metadata: 1 } },
+      ))
       tree[item.key] = await blob(db, owner, item.value, item.metadata ?? null);
   }
   if (change) {
