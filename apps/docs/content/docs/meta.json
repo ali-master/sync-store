@@ -7,6 +7,7 @@
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",
+    "guides/value-encryption",
     "guides/dashboard",
     "guides/dashboard-sso",
     "guides/settings",

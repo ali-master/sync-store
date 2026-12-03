@@ -22,6 +22,11 @@ export function tenantOfOwner(owner: string): string {
 export function protectsTenant(tenant: string) {
   return rings.has(tenant);
 }
+export function needsValueRewrite(tenant: string, text: string) {
+  const ring = rings.get(tenant);
+  return Boolean(ring && !text.startsWith(prefix + ring.active + "."));
+}
+
 export function sealValue(tenant: string, text: string): string {
   const ring = rings.get(tenant);
   if (!ring) return text;

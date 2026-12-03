@@ -1,0 +1,48 @@
+---
+title: Tenant value encryption
+description: Protect stored customer values with independently rotated AWS KMS keys.
+---
+
+The API can encrypt selected tenants’ Sync values and metadata, retained versions, conflict values, embedded outbox data, replay results, KV values, Durable Object states and queue messages. Authorized applications and dashboard operators continue reading JSON. Collection names, tenant IDs, key names, versions, sizes and timestamps stay visible for indexed queries. Redis Streams carry encrypted Sync delivery payloads for configured tenants.
+
+## Enable a tenant
+
+Use a symmetric AWS KMS key for that tenant. Generate a wrapped 256-bit data key with the tenant identifier bound to the encryption context. Use `default` for installations without a tenant identifier.
+
+```sh
+aws kms generate-data-key-without-plaintext --key-id "$TENANT_KMS_KEY_ARN" \
+  --key-spec AES_256 --encryption-context service=sync-store,tenant=acme \
+  --query CiphertextBlob --output text
+```
+
+Mount the following JSON file on every API replica, set `SYNC_VALUE_KEYS_FILE` to its absolute path and configure the AWS region and workload role. Use the resulting base64 ciphertext for `wrapped`. The API role needs `kms:Decrypt` on the listed keys. Restrict its KMS policy by encryption context.
+
+```json
+{
+  "acme": {
+    "active": "v1",
+    "keys": {
+      "v1": {
+        "keyArn": "arn:aws:kms:us-east-1:123456789012:key/your-key-id",
+        "wrapped": "BASE64_FROM_KMS"
+      }
+    }
+  }
+}
+```
+
+Startup unwraps the configured keys through KMS. Reads and writes then use AES-256-GCM in the API process, with a fresh nonce and authenticated tenant and key version. Database registration prevents a subsequent startup with a previously registered key version missing. Restrict API process access and restart replicas to clear cached keys when revoking infrastructure access.
+
+## Existing data and rotation
+
+Roll out the encryption-capable API to all writers and readers before enabling a tenant. Coordinate initial enablement across replicas. For rotation, first deploy the new wrapped key version to every replica as an additional readable key. Then change that tenant’s `active` version and roll the replicas again. Keep previous wrapped versions available for encrypted backups and retained values.
+
+From `apps/api` with the same database and key configuration, preview legacy plaintext or older encrypted records, apply the conversion and run the preview again. The command reports counts per collection. Each update rechecks the record inside a MongoDB transaction so concurrent writes and pending events are preserved. Re-running continues from the values already converted.
+
+```sh
+bun run db:encrypt-values --tenant acme
+bun run db:encrypt-values --tenant acme --apply
+bun run db:encrypt-values --tenant acme
+```
+
+A completed backfill updates current MongoDB records. Prior snapshots, old Redis AOF segments, oplogs and external exports retain their original contents through their own retention cycle. Restoring an older plaintext archive requires repeating the backfill. Keep the KMS keys and wrapped-key configuration with the recovery procedure. See the [AWS KMS data key API](https://docs.aws.amazon.com/kms/latest/APIReference/API_GenerateDataKeyWithoutPlaintext.html).

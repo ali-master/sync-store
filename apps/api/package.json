@@ -38,6 +38,7 @@
     "test:watch": "bun test --watch test/unit",
     "test:cov": "bun test --coverage test/unit",
     "test:e2e": "bun test test/integration",
+    "db:encrypt-values": "bun prisma/encrypt-values.ts",
     "db:deploy": "bun prisma/deploy.ts",
     "db:migrate": "bun --bun prisma migration plan",
     "db:setup": "bun run db:generate && bun run db:deploy",
