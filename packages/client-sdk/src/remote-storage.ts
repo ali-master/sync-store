@@ -33,6 +33,13 @@ import { Logger } from "./utils/logger";
 import { retryConfigs } from "./utils/retry";
 import { generateInstanceId } from "./utils/base";
 
+interface QueuedOperation {
+  method: string;
+  args: any[];
+  timestamp: number;
+  requestId?: string;
+}
+
 interface RemoteStorageEvents {
   status: Readonly<SyncStatus>;
   change: ChangeEvent;
@@ -112,8 +119,9 @@ export class SyncStore<
     retry: RetryConfig;
   };
   private localStorage: DataStorage;
-  private syncQueue: Array<{ method: string; args: any[]; timestamp: number; requestId?: string }> =
-    [];
+  private syncQueue: QueuedOperation[] = [];
+  // A null key represents a pending clear, which protects every key from remote updates.
+  private readonly pendingCounts = new Map<string | null, number>();
   private readonly connectionInfo: ConnectionInfo;
   private conflictResolver: ConflictResolver;
   private networkManager: NetworkManager;
@@ -189,6 +197,7 @@ export class SyncStore<
       maxSize: 10 * 1024 * 1024,
     });
     this.syncQueue = this.outbox.getItem<typeof this.syncQueue>("pending") ?? [];
+    for (const operation of this.syncQueue) this.adjustPendingCount(operation, 1);
     this.updateStatus();
 
     // Initialize logger
@@ -1131,6 +1140,7 @@ export class SyncStore<
         const remaining = this.syncQueue.slice(1);
         this.outbox.setItem("pending", remaining);
         this.syncQueue = remaining;
+        this.adjustPendingCount(operation, -1);
         this.updateStatus({ lastAcknowledgedAt: Date.now() });
       }
     })()
@@ -1182,20 +1192,24 @@ export class SyncStore<
   /** Persist pending changes before reporting them as queued; never silently truncate writes. */
   private queueSync(method: string, args: any[]): void {
     if (this.closed) throw new Error("Client is closed");
-    const queue = [
-      ...this.syncQueue,
-      { method, args, timestamp: Date.now(), requestId: crypto.randomUUID() },
-    ];
+    const operation = { method, args, timestamp: Date.now(), requestId: crypto.randomUUID() };
+    const queue = [...this.syncQueue, operation];
     this.outbox.setItem("pending", queue);
     this.syncQueue = queue;
+    this.adjustPendingCount(operation, 1);
     this.updateStatus({ state: this.isConnected() ? "syncing" : "offline" });
+  }
+
+  private adjustPendingCount(operation: QueuedOperation, change: 1 | -1): void {
+    const key = operation.method === "clear" ? null : operation.args[0];
+    const count = (this.pendingCounts.get(key) ?? 0) + change;
+    if (count === 0) this.pendingCounts.delete(key);
+    else this.pendingCounts.set(key, count);
   }
 
   /** Protect locally pending values from older remote events. */
   private hasPendingKey(key: string): boolean {
-    return this.syncQueue.some(
-      (operation) => operation.method === "clear" || operation.args[0] === key,
-    );
+    return this.pendingCounts.has(null) || this.pendingCounts.has(key);
   }
 
   /** Surface transport failures instead of treating rejected requests as successful writes. */

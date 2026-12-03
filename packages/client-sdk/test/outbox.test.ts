@@ -1,5 +1,54 @@
 import { expect, test } from "bun:test";
 import { SyncStore } from "../src/remote-storage";
+import { DataStorage } from "../src/utils/storage";
+
+test("restored duplicate writes and clears protect keys until their final acknowledgement", async () => {
+  const userId = crypto.randomUUID();
+  const namespace = "restored";
+  const outbox = new DataStorage({ namespace: `${namespace}:outbox:${userId}` });
+  outbox.setItem("pending", [
+    { method: "clear", args: [], timestamp: 1 },
+    { method: "clear", args: [], timestamp: 2 },
+    { method: "setItem", args: ["draft", 1], timestamp: 3 },
+    { method: "removeItem", args: ["draft"], timestamp: 4 },
+  ]);
+  const client = new SyncStore({
+    namespace,
+    userId,
+    autoConnect: false,
+    storage: { adapter: (outbox as any).storage },
+  });
+  const internal = client as any;
+  internal.transport.destroy();
+  let allowed = 1;
+  const acknowledge = async () => ({ success: allowed-- > 0, error: "interrupted" });
+  internal.transport = {
+    isConnected: () => true,
+    clear: acknowledge,
+    setItem: acknowledge,
+    removeItem: acknowledge,
+    destroy() {},
+    disconnect() {},
+  };
+  async function deliver(key: string) {
+    await internal.handleRemoteUpdate({ key, value: true, timestamp: 5, source: "remote" });
+    return client.getItem(key);
+  }
+  try {
+    await expect(client.flush()).rejects.toThrow("interrupted");
+    expect(await deliver("other")).toBeNull();
+    allowed = 2;
+    await expect(client.flush()).rejects.toThrow("interrupted");
+    expect(await deliver("other")).toBe(true);
+    expect(await deliver("draft")).toBeNull();
+    allowed = 1;
+    await client.flush();
+    expect(await deliver("draft")).toBe(true);
+    expect(client.getStatus().pendingCount).toBe(0);
+  } finally {
+    client.destroy();
+  }
+});
 
 test("an unacknowledged write retains its request ID on retry", async () => {
   const client = new SyncStore({ userId: crypto.randomUUID(), autoConnect: false });
