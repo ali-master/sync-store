@@ -126,6 +126,42 @@ test.skipIf(!url || !databaseUrl)(
         403,
       );
       expect((await call(path, restricted.key)).status).toBe(403);
+      const backendNamespaces = {
+        "kv:read": [ns],
+        "kv:write": ["another"],
+        "durable-objects:write": [ns],
+        "durable-objects:read": ["another"],
+      };
+      expect(
+        (
+          await call("admin/keys/" + app._id, admin.key, "PATCH", {
+            access: { ...projectAccess, backendNamespaces },
+          })
+        ).status,
+      ).toBe(200);
+      expect(
+        (await call("admin/keys/" + app._id, admin.key, "PATCH", { access: projectAccess })).status,
+      ).toBe(200);
+      expect((await kv.get(name))?.value).toBe("dashboard edit");
+      await expect(kv.delete(name)).rejects.toMatchObject({ status: 403 });
+      await expect(objects.list()).rejects.toMatchObject({ status: 403 });
+      expect((await call(`kv/${ns.toUpperCase()}/keys`, app.key)).status).toBe(403);
+      expect((await call(`durable-objects/${ns}/objects/counter`, app.key)).status).toBe(403);
+      expect(
+        (
+          await call(`durable-objects/another/objects/missing`, app.key, "PUT", {
+            expectedVersion: 0,
+            value: true,
+          })
+        ).status,
+      ).toBe(403);
+      expect(
+        (
+          await call("admin/keys/" + app._id, admin.key, "PATCH", {
+            access: { ...projectAccess, backendNamespaces: {} },
+          })
+        ).status,
+      ).toBe(200);
       const session = issueClientSession({ id: app._id, key: app.key }, "qa", "main");
       expect((await call(path, session.token)).status).toBe(403);
       expect(
