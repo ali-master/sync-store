@@ -13,6 +13,20 @@ description: Understand local writes, acknowledgements, retries and the limits o
 
 A failed online write rejects and remains queued. A disconnected client can save locally. If browser storage is unavailable or full, writes can fail: surface the error instead of promising durability.
 
+## React to network availability
+
+Browsers that report offline pause HTTP, encrypted exchanges, subscription polling and socket attempts. Local reads and queued writes still work. An online transition starts one connection attempt. If the API is still unavailable, the SDK retries according to `retry` (five retries by default, with exponential backoff and jitter). `disconnect()` cancels automatic recovery until you call `connect()` again. Set `reconnection: false` for manual recovery.
+
+```ts
+const online = storage.getConnectionInfo().isOnline;
+const stop = storage.on("offline", ({ timestamp }) => showOfflineBadge(timestamp));
+storage.on("reconnect-attempt", ({ attempt, delay }) => showRetry(attempt, delay));
+storage.on("reconnect", () => hideOfflineBadge()); // Queue and cache are ready.
+stop(); // Unsubscribe this listener.
+```
+
+`online` reports network availability. Use `getStatus().ready` to determine whether the API has acknowledged pending work and reconciliation has finished. Native apps and tests can pass `connectivity: { isOnline, subscribe }`; the subscription receives a boolean and returns a cleanup function.
+
 ## Delivery is at least once
 
 If the server accepts a mutation but its acknowledgement is lost, a retry can repeat that mutation and increase its version again. There is no exactly-once guarantee or operation-ID deduplication.

@@ -1,0 +1,167 @@
+import { expect, test } from "bun:test";
+import { SyncStore, type ConnectivitySignal } from "../src";
+
+function reachability(initial: boolean) {
+  let online = initial;
+  const listeners = new Set<(value: boolean) => void>();
+  const signal: ConnectivitySignal = {
+    isOnline: () => online,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+  return {
+    signal,
+    listeners,
+    change(value: boolean) {
+      online = value;
+      for (const listener of listeners) listener(value);
+    },
+  };
+}
+
+async function until(predicate: () => boolean) {
+  const end = Date.now() + 2000;
+  while (!predicate() && Date.now() < end) await Bun.sleep(3);
+  expect(predicate()).toBe(true);
+}
+
+test("offline startup queues locally, one reconnect drains the queue after the API recovers", async () => {
+  const network = reachability(false);
+  let requests = 0,
+    handshakes = 0,
+    writes = 0,
+    value: any;
+  const server = Bun.serve({
+    port: 0,
+    fetch: async (req) => {
+      requests++;
+      const path = new URL(req.url).pathname;
+      if (path.endsWith("/keys")) {
+        handshakes++;
+        if (handshakes === 1) return Response.json({ message: "unavailable" }, { status: 503 });
+        return Response.json([]);
+      }
+      if (req.method === "PUT") {
+        writes++;
+        value = (await req.json()).value;
+        return Response.json({ value });
+      }
+      return Response.json([{ key: "draft", value }]);
+    },
+  });
+  const client = new SyncStore({
+    serverUrl: server.url.href,
+    userId: "u",
+    mode: "http",
+    connectivity: network.signal,
+    retry: { maxAttempts: 4, backoffStrategy: "linear", baseDelay: 3, maxDelay: 10 },
+  });
+  const attempts: number[] = [];
+  let online = 0,
+    offline = 0,
+    restored = 0;
+  const unsubscribe = client.on("online", (e) => {
+    if (e.isOnline) online++;
+  });
+  client.on("offline", (e) => {
+    if (!e.isOnline) offline++;
+  });
+  client.on("reconnect-attempt", (e) => {
+    attempts.push(e.attempt);
+  });
+  client.on("reconnect", () => {
+    restored++;
+  });
+  try {
+    await client.setItem("draft", false);
+    await expect(client.ready()).rejects.toThrow("offline");
+    expect(client.getItem("draft")).toBe(false);
+    expect(client.getConnectionInfo().isOnline).toBe(false);
+    expect(requests).toBe(0);
+    network.change(true);
+    network.change(true);
+    await until(() => client.getStatus().ready);
+    expect(attempts).toEqual([1, 2]);
+    expect(client.getStatus().pendingCount).toBe(0);
+    expect(writes).toBe(1);
+    expect(online).toBe(1);
+    unsubscribe();
+    network.change(false);
+    expect(client.getStatus().ready).toBe(false);
+    const total = requests;
+    await expect(client.getHistory("draft")).rejects.toThrow("offline");
+    await Bun.sleep(15);
+    expect(requests).toBe(total);
+    network.change(true);
+    await until(() => restored === 1);
+    expect(online).toBe(1);
+    expect(offline).toBe(1);
+    client.disconnect();
+    network.change(false);
+    network.change(true);
+    await Bun.sleep(15);
+    expect(restored).toBe(1);
+  } finally {
+    client.destroy();
+    server.stop(true);
+  }
+  expect(network.listeners.size).toBe(0);
+});
+
+test("cancelled handshakes cannot resurrect a disconnected client", async () => {
+  const network = reachability(true);
+  let hit = false;
+  const pending = Promise.withResolvers<Response>();
+  const server = Bun.serve({
+    port: 0,
+    fetch: () => {
+      hit = true;
+      return pending.promise;
+    },
+  });
+  const client = new SyncStore({
+    serverUrl: server.url.href,
+    userId: "u",
+    mode: "http",
+    autoConnect: false,
+    connectivity: network.signal,
+  });
+  try {
+    const ready = client.ready();
+    await until(() => hit);
+    network.change(false);
+    await expect(ready).rejects.toThrow();
+    pending.resolve(Response.json([]));
+    expect(client.getStatus().state).toBe("offline");
+    expect(client.isConnected()).toBe(false);
+  } finally {
+    pending.resolve(Response.json([]));
+    client.destroy();
+    server.stop(true);
+  }
+});
+
+test.each(["websocket", "auto", "encrypted"] as const)(
+  "%s never starts I/O when explicitly offline",
+  async (mode) => {
+    const network = reachability(false);
+    const client = new SyncStore({
+      serverUrl: "https://offline.invalid",
+      userId: "u",
+      connectivity: network.signal,
+      mode: mode === "encrypted" ? "http" : mode,
+      ...(mode === "encrypted" ? { postQuantumPublicKey: "invalid-if-used" } : {}),
+    });
+    try {
+      await expect(client.ready()).rejects.toThrow("Network is offline");
+      await expect(client.getHistory("k")).rejects.toThrow("Network is offline");
+      expect(client.getStatus().state).toBe("offline");
+    } finally {
+      client.destroy();
+    }
+  },
+);
