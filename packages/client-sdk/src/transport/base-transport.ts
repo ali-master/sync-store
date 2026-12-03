@@ -65,6 +65,17 @@ export abstract class BaseTransport extends EventEmitter<TransportEvents> implem
    */
   constructor(config: TransportConfig, transportName: string) {
     super();
+    if (config.postQuantumPublicKey !== undefined) {
+      if (
+        transportName !== "HTTP" ||
+        new URL(config.serverUrl).protocol !== "https:" ||
+        typeof config.postQuantumPublicKey !== "string" ||
+        !config.postQuantumPublicKey
+      )
+        throw new Error(
+          "postQuantumPublicKey requires HTTP mode, an HTTPS server URL and a pinned X-Wing key",
+        );
+    }
     this.config = config;
     this.logger = new Logger(`Transport:${transportName}`);
     this.metricsStorageKey = `sync-client:metrics:${transportName}:${config.userId}`;

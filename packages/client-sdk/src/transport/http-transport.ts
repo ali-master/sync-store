@@ -17,7 +17,11 @@ import type { StorageItem, SyncFilter, BatchOperation, BatchResult, SyncEvent } 
  */
 /** HTTP storage operations with bounded requests and per-key subscription polling. */
 export class HttpTransport extends BaseTransport {
-  private apiBaseUrl: string;
+  private readonly apiBaseUrl: string;
+  private readonly publicKey?: string;
+  private encryptedFetch?: Promise<
+    ReturnType<typeof import("./post-quantum").createEncryptedFetch>
+  >;
 
   private defaultHeaders: Record<string, string>;
 
@@ -30,6 +34,7 @@ export class HttpTransport extends BaseTransport {
 
   constructor(config: TransportConfig) {
     super(config, "HTTP");
+    this.publicKey = config.postQuantumPublicKey;
 
     // Construct API base URL
     const url = new URL(config.serverUrl);
@@ -481,7 +486,7 @@ export class HttpTransport extends BaseTransport {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.config.timeout ?? 5000);
     try {
-      const response = await fetch(this.apiBaseUrl + path, {
+      const init: RequestInit = {
         method,
         headers: {
           ...this.defaultHeaders,
@@ -490,7 +495,17 @@ export class HttpTransport extends BaseTransport {
         },
         signal: controller.signal,
         ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-      });
+      };
+      let response: Response;
+      const pin = this.publicKey;
+      if (pin !== undefined) {
+        this.encryptedFetch ??= import("./post-quantum").then(({ createEncryptedFetch }) =>
+          createEncryptedFetch(this.apiBaseUrl, pin),
+        );
+        response = await (await this.encryptedFetch)(path, init);
+      } else {
+        response = await fetch(this.apiBaseUrl + path, init);
+      }
       const text = await response.text();
       const data = text ? JSON.parse(text) : undefined;
       if (response.status === 404 && method === "GET" && path.startsWith("/item/")) {

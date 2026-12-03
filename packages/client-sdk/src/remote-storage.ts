@@ -62,6 +62,7 @@ export class SyncStore<
     serverUrl: string;
     session: () => Promise<BrowserSession>;
     mode?: SyncStoreConfig["mode"];
+    postQuantumPublicKey?: string;
   }): Promise<{ storage: SyncStore; expiresAt: number }> {
     const session = await options.session();
     if (
@@ -80,6 +81,7 @@ export class SyncStore<
       userId: session.userId,
       branch: session.branch,
       mode: options.mode,
+      postQuantumPublicKey: options.postQuantumPublicKey,
       namespace: JSON.stringify([
         endpoint.origin,
         endpoint.pathname.replace(/\/$/, ""),
@@ -188,7 +190,7 @@ export class SyncStore<
         : `${config.namespace ?? "sync"}:branch:${config.branch}`;
     this.transport = createTransport({
       ...this.config,
-      mode: (config.mode ?? TransportMode.AUTO) as TransportMode,
+      mode: (config.mode ?? (config.postQuantumPublicKey !== undefined ? TransportMode.HTTP : TransportMode.AUTO)) as TransportMode,
     });
     this.historyTransport = new HttpTransport({ ...this.config, mode: TransportMode.HTTP });
     this.outbox = new DataStorage({

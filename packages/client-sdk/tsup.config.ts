@@ -10,5 +10,7 @@ export default defineConfig({
   minify: true,
   target: "es2020",
   outDir: "dist",
+  // ohttp publishes an import-only entry. Bundle it in the optional crypto chunk for CommonJS consumers.
+  noExternal: ["@hpke/ohttp"],
   external: ["socket.io-client", "react"],
 });

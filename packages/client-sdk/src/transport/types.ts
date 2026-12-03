@@ -33,6 +33,8 @@ export interface TransportConfig {
   userId: string;
   instanceId: string;
   apiKey?: string;
+  /** Pinned base64 X-Wing public key. Enables encrypted HTTP requests and responses. */
+  postQuantumPublicKey?: string;
   /** Fixed branch for this client. Create another client to switch branches. */
   branch?: string;
   timeout?: number;
