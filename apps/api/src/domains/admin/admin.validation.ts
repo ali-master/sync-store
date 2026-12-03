@@ -1,13 +1,16 @@
+import { mergeDataScopes } from "../server-storage/access";
 import { BadRequestException } from "@nestjs/common";
 import { validateAccess } from "../sync-storage/services/access-policy";
 
-/** Accept explicit editable key settings, never credentials, scopes or usage counters. */
-export function keySettings(body: unknown): Record<string, any> {
+/** Allow editable policies and backend scopes while protecting credentials and administrative grants. */
+export function keySettings(body: unknown, existingScopes = "[]"): Record<string, any> {
   if (!body || typeof body !== "object" || Array.isArray(body))
     throw new BadRequestException("Expected settings object");
   const output: Record<string, any> = {};
   for (const [field, value] of Object.entries(body)) {
-    if (field === "access") {
+    if (field === "dataScopes") {
+      output.scopes = mergeDataScopes(value, existingScopes);
+    } else if (field === "access") {
       output.metadata = JSON.stringify({ access: validateAccess(value) });
     } else if (["name", "description"].includes(field)) {
       if (typeof value !== "string" || value.length > 250 || (field === "name" && !value.trim()))

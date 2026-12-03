@@ -334,7 +334,7 @@ export class AdminService {
       .where({ id, ...(tenant ? { tenantId: tenant } : {}) })
       .first();
     if (!previous) throw new NotFoundException("Key not found");
-    const settings = keySettings(body);
+    const settings = keySettings(body, previous.scopes ?? "[]");
     if (settings.metadata && accessPolicy(settings).projectId !== accessPolicy(previous).projectId)
       throw new BadRequestException("Project binding is immutable; create a new API key");
     await this.db.orm.api_keys.where({ id }).update({ ...settings, updatedAt: new Date() });
@@ -358,10 +358,7 @@ export class AdminService {
   }
 
   private async requireProject(id: string, tenant: AdminTenant) {
-    if (
-      id !== "default" &&
-      !(await this.db.orm.projects.where({ id, ...(tenant ? { tenantId: tenant } : {}) }).first())
-    )
+    if (id !== "default" && !(await this.db.orm.projects.where({ id, tenantId: tenant }).first()))
       throw new BadRequestException("Project does not exist");
   }
 
