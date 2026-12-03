@@ -18,6 +18,7 @@ import { System } from "./pages/system";
 import { SettingsPage } from "./pages/settings";
 import { AboutPage } from "./pages/about";
 import { VersioningPage } from "./pages/versioning";
+import { ServerStoragePage } from "./pages/server-storage";
 
 /** Manage a single installation with a memory-only administrator credential. */
 export default function App({ section }: { section: string }) {
@@ -70,6 +71,8 @@ export default function App({ section }: { section: string }) {
         "usage",
         "changes",
         "versioning",
+        "kv",
+        "durable-objects",
         "connect",
         "settings",
         "about",
@@ -174,6 +177,8 @@ export default function App({ section }: { section: string }) {
         )}
         {section === "connect" ? (
           <ConnectApp />
+        ) : section === "kv" || section === "durable-objects" ? (
+          <ServerStoragePage kind={section} />
         ) : section === "versioning" ? (
           <VersioningPage dataScope={dataScope} tenantId={overview?.tenantId} />
         ) : ["health", "usage", "changes"].includes(section) ? (

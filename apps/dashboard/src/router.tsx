@@ -58,6 +58,8 @@ const sections = [
   "changes",
   "overview",
   "storage",
+  "kv",
+  "durable-objects",
   "keys",
   "projects",
   "tenants",

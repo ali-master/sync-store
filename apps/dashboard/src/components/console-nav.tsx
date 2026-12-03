@@ -4,6 +4,8 @@ import {
   Archive,
   BarChart3,
   Database,
+  Box,
+  ListTree,
   Gauge,
   GitBranch,
   History,
@@ -46,6 +48,8 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
     label: "Data",
     items: [
       { id: "storage", title: "Data explorer", icon: Database },
+      { id: "kv", title: "Key-value storage", icon: ListTree },
+      { id: "durable-objects", title: "Durable Objects", icon: Box },
       { id: "versioning", title: "Branches & commits", icon: GitBranch },
       { id: "history", title: "Version history", icon: History },
     ],

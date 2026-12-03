@@ -7,6 +7,8 @@ export const sections = [
   ["changes", "Changes & growth", "↗"],
   ["overview", "Overview", "◈"],
   ["storage", "Data explorer", "▤"],
+  ["kv", "Key-value storage", "▤"],
+  ["durable-objects", "Durable Objects", "◫"],
   ["keys", "API keys", "⌘"],
   ["tenants", "Tenants", "◎"],
   ["versioning", "Branches & commits", "⑂"],
@@ -38,6 +40,8 @@ export const descriptions: Record<string, string> = {
     "Isolated application namespaces. Bind API keys to a project to keep its data separate.",
   overview: "Your installation, at a glance. Real data from your connected backend.",
   storage: "Inspect and edit JSON across users. Changes use the live synchronization pipeline.",
+  kv: "Browse namespaced JSON values, update keys and manage their expiry.",
+  "durable-objects": "Read object state and apply changes against its current revision.",
   keys: "Issue application credentials and control their access. Secrets are shown only on creation or rotation.",
   sessions:
     "Inspect live Socket.IO connections across replicas and disconnect sessions. Clients may reconnect.",
