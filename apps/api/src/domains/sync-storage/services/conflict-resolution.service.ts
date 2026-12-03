@@ -6,6 +6,10 @@ import type { Models } from "@root/modules/db/contract.d";
 import { mutationSession } from "../repositories/mutation-context";
 import { metrics } from "../../metrics/metrics.service";
 type SyncConflict = Omit<Models.unbound_SyncConflict, "item">;
+type ConflictItem = Pick<
+  Models.unbound_SyncStorageItem,
+  "version" | "lastModified" | "instanceId" | "value"
+>;
 
 export enum ConflictResolutionStrategy {
   LAST_WRITE_WINS = "last_write_wins",
@@ -79,13 +83,27 @@ export class ConflictResolutionService {
 
     const session = mutationSession.getStore();
     const currentItem = session
-      ? await db.native.collection("sync_storage_items").findOne({ userId, key }, { session })
+      ? await db.native
+          .collection<ConflictItem>("sync_storage_items")
+          .findOne(
+            { userId, key },
+            { session, projection: { version: 1, value: 1, lastModified: 1, instanceId: 1 } },
+          )
       : await db.orm.sync_storage_items.where({ userId, key }).first();
 
     if (!currentItem) {
       return { hasConflict: false };
     }
 
+    return this.compareStoredItem(currentItem, newValue, expectedVersion, instanceId);
+  }
+
+  compareStoredItem(
+    currentItem: ConflictItem,
+    newValue: string,
+    expectedVersion?: number,
+    instanceId?: string,
+  ): { hasConflict: boolean; conflictData?: any } {
     // Version-based conflict detection
     if (expectedVersion !== undefined && currentItem.version !== expectedVersion) {
       return {
@@ -100,13 +118,11 @@ export class ConflictResolutionService {
       };
     }
 
+    if (currentItem.value === newValue) return { hasConflict: false };
+
     // Concurrent modification detection
     const timeDiff = Date.now() - currentItem.lastModified.getTime();
-    if (
-      timeDiff < 5000 &&
-      currentItem.value !== newValue &&
-      instanceId !== currentItem.instanceId
-    ) {
+    if (timeDiff < 5000 && instanceId !== currentItem.instanceId) {
       return {
         hasConflict: true,
         conflictData: {
@@ -557,12 +573,12 @@ export class ConflictResolutionService {
 
   private hasSchemaChange(obj1: any, obj2: any): boolean {
     const keys1 = Object.keys(obj1 || {});
-    const keys2 = Object.keys(obj2 || {});
+    const keys2 = new Set(Object.keys(obj2 || {}));
 
-    if (keys1.length !== keys2.length) return true;
+    if (keys1.length !== keys2.size) return true;
 
     for (const key of keys1) {
-      if (!keys2.includes(key)) return true;
+      if (!keys2.has(key)) return true;
       if (typeof obj1[key] !== typeof obj2[key]) return true;
     }
 
@@ -571,17 +587,17 @@ export class ConflictResolutionService {
 
   private detectSchemaChanges(obj1: any, obj2: any): Record<string, any> {
     const changes: Record<string, any> = {};
-    const keys1 = Object.keys(obj1 || {});
-    const keys2 = Object.keys(obj2 || {});
+    const keys1 = new Set(Object.keys(obj1 || {}));
+    const keys2 = new Set(Object.keys(obj2 || {}));
 
-    const added = keys2.filter((key) => !keys1.includes(key));
+    const added = [...keys2].filter((key) => !keys1.has(key));
     if (added.length > 0) changes.added = added;
 
-    const removed = keys1.filter((key) => !keys2.includes(key));
+    const removed = [...keys1].filter((key) => !keys2.has(key));
     if (removed.length > 0) changes.removed = removed;
 
-    const typeChanged = keys1
-      .filter((key) => keys2.includes(key) && typeof obj1[key] !== typeof obj2[key])
+    const typeChanged = [...keys1]
+      .filter((key) => keys2.has(key) && typeof obj1[key] !== typeof obj2[key])
       .map((key) => ({
         key,
         from: typeof obj1[key],
