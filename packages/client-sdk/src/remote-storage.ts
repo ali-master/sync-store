@@ -166,6 +166,7 @@ export class SyncStore<
   private logger: ClientLogger;
   private subscriptions = new Set<string>();
   private syncFilter?: SyncFilter;
+  private writesDuringSync?: Set<string | null>;
   private syncInProgress = new Map<string, Promise<any>>();
   private remoteVersions = new Map<
     string,
@@ -310,7 +311,10 @@ export class SyncStore<
     });
 
     try {
-      if (config.initialSnapshot) this.hydrate(config.initialSnapshot);
+      if (config.initialSnapshot) {
+        this.outbox.removeItem("checkpoint");
+        this.hydrate(config.initialSnapshot);
+      }
     } catch (error) {
       this.destroy();
       throw error;
@@ -821,6 +825,7 @@ export class SyncStore<
    */
   setSyncFilter(filter: SyncFilter): void {
     this.syncFilter = filter;
+    this.outbox.removeItem("checkpoint");
     this.analytics.track("sync_filter_set", filter);
   }
 
@@ -1139,6 +1144,7 @@ export class SyncStore<
     };
 
     this.localStorage.setItem(data.key, data.value, { metadata: customMetadata });
+    this.recordEventVersion(data);
 
     void this.emit("sync", data);
     void this.emit("change", {
@@ -1157,6 +1163,8 @@ export class SyncStore<
 
     const oldValue = this.getItem(data.key);
     this.localStorage.removeItem(data.key);
+    if (!data.recordId) this.remoteVersions.delete(data.key);
+    this.recordEventVersion(data);
 
     void this.emit("sync", data);
     void this.emit("change", {
@@ -1179,12 +1187,16 @@ export class SyncStore<
         : previous.timestamp > data.timestamp)
     )
       return true;
+    return false;
+  }
+
+  private recordEventVersion(data: SyncEvent) {
+    if (!data.key || !data.recordId || data.version === undefined) return;
     this.remoteVersions.set(data.key, {
       recordId: data.recordId,
       version: data.version,
       timestamp: data.timestamp,
     });
-    return false;
   }
 
   private async handleConflict(conflictData: ConflictData): Promise<void> {
@@ -1279,26 +1291,82 @@ export class SyncStore<
 
   /** Refresh cached server data without uploading stale cache entries or resurrecting deletions. */
   private async syncLocalStorageItems(): Promise<void> {
-    const items = await this.getRemoteItems();
-    for (const item of items) {
-      await this.handleRemoteUpdate({
-        ...item,
-        recordId: item.id,
-        type: "sync",
-        source: "remote",
-        timestamp: item.timestamp ?? Date.now(),
-      });
-    }
-    const keys = new Set(items.map((item) => item.key));
-    for (const key of this.getAllKeys()) {
-      if (!keys.has(key) && !this.hasPendingKey(key) && this.shouldSyncKey(key)) {
-        await this.handleRemoteRemove({
-          key,
-          type: "remove",
+    const epoch = this.epoch;
+    const fingerprint = JSON.stringify([this.config.serverUrl, this.syncFilter ?? null]);
+    const assertActive = () => {
+      if (epoch !== this.epoch || this.closed || !this.online)
+        throw new Error("Disconnected during reconciliation");
+    };
+    const saved = this.outbox.getItem<{ cursor: string; fingerprint: string }>("checkpoint");
+    const writes = (this.writesDuringSync = new Set<string | null>());
+    const locallyChanged = (key: string) =>
+      writes.has(null) || writes.has(key) || this.hasPendingKey(key);
+    try {
+      if (saved?.fingerprint === fingerprint && this.transport.getChanges) {
+        let cursor = saved.cursor;
+        for (;;) {
+          const response = await this.transport.getChanges(cursor);
+          assertActive();
+          if (!response.success && [404, 405].includes(response.metadata?.status)) break;
+          const page = this.unwrap(response);
+          if (page?.reset) break;
+          if (
+            !page ||
+            typeof page.cursor !== "string" ||
+            !Array.isArray(page.changes) ||
+            (page.hasMore && page.cursor === cursor)
+          )
+            throw new Error("Invalid change page");
+          for (const change of page.changes) {
+            assertActive();
+            if (!change.key || locallyChanged(change.key) || !this.shouldSyncKey(change.key))
+              continue;
+            if (change.type === "remove") await this.handleRemoteRemove(change);
+            else await this.handleRemoteUpdate(change);
+          }
+          assertActive();
+          cursor = page.cursor;
+          this.outbox.setItem("checkpoint", { cursor, fingerprint });
+          if (!page.hasMore) return;
+        }
+      }
+      const versions = new Map(this.remoteVersions);
+      const response = await this.transport.getAllItems(undefined, true);
+      assertActive();
+      const items = this.unwrap(response).filter((item) => this.shouldSyncKey(item.key));
+      for (const item of items) {
+        assertActive();
+        if (locallyChanged(item.key)) continue;
+        await this.handleRemoteUpdate({
+          ...item,
+          recordId: item.id,
+          type: "sync",
           source: "remote",
-          timestamp: Date.now(),
+          timestamp: item.timestamp ?? Date.now(),
         });
       }
+      const keys = new Set(items.map((item) => item.key));
+      for (const key of this.getAllKeys()) {
+        assertActive();
+        if (
+          !keys.has(key) &&
+          !locallyChanged(key) &&
+          this.shouldSyncKey(key) &&
+          this.remoteVersions.get(key) === versions.get(key)
+        )
+          await this.handleRemoteRemove({
+            key,
+            type: "remove",
+            source: "remote",
+            timestamp: Date.now(),
+          });
+      }
+      assertActive();
+      const cursor = response.metadata?.cursor;
+      if (typeof cursor === "string") this.outbox.setItem("checkpoint", { cursor, fingerprint });
+      else this.outbox.removeItem("checkpoint");
+    } finally {
+      if (this.writesDuringSync === writes) this.writesDuringSync = undefined;
     }
   }
 
@@ -1309,6 +1377,7 @@ export class SyncStore<
     const queue = [...this.syncQueue, operation];
     this.outbox.setItem("pending", queue);
     this.syncQueue = queue;
+    this.writesDuringSync?.add(method === "clear" ? null : args[0]);
     this.adjustPendingCount(operation, 1);
     this.updateStatus({ state: this.isConnected() ? "syncing" : "offline" });
   }

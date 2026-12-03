@@ -1,3 +1,4 @@
+import type { ChangePage } from "./types";
 import { browserConnectivity } from "../core/network-manager";
 import { io, type Socket } from "socket.io-client";
 import { BaseTransport } from "./base-transport";
@@ -174,12 +175,23 @@ export class WebSocketTransport extends BaseTransport {
     return this.request("sync:remove", { key, requestId });
   }
 
-  async getAllItems(filter?: SyncFilter): Promise<TransportResponse<StorageItem[]>> {
-    const response = await this.request<{ items: StorageItem[] }>("sync:getAll");
+  async getChanges(cursor: string): Promise<TransportResponse<ChangePage>> {
+    const response = await this.request<{ page: ChangePage }>("sync:changes", { cursor });
+    return { ...response, data: response.data?.page };
+  }
+
+  async getAllItems(
+    filter?: SyncFilter,
+    withCursor = false,
+  ): Promise<TransportResponse<StorageItem[]>> {
+    const response = await this.request<{ items: StorageItem[]; cursor?: string }>("sync:getAll", {
+      withCursor,
+    });
     if (!response.success) return { success: false, error: response.error };
     const items = response.data?.items ?? [];
     return {
       success: true,
+      metadata: { cursor: response.data?.cursor },
       data: items.filter(
         (item) =>
           (!filter?.includePatterns?.length ||

@@ -1,3 +1,4 @@
+import type { ChangePage } from "./types";
 import { browserConnectivity } from "../core/network-manager";
 import { BaseTransport } from "./base-transport";
 
@@ -69,7 +70,7 @@ export class HttpTransport extends BaseTransport {
 
     try {
       // Validate connection by getting storage keys (lightweight operation)
-      const response = await this.makeRequest("GET", "/keys");
+      const response = await this.makeRequest("GET", "/keys?limit=0");
 
       if (epoch !== this.epoch) throw new Error("Connection interrupted");
       if (!response.success) {
@@ -182,11 +183,30 @@ export class HttpTransport extends BaseTransport {
     }
   }
 
-  async getAllItems(filter?: SyncFilter): Promise<TransportResponse<StorageItem[]>> {
+  getChanges(cursor: string) {
+    return this.makeRequest<ChangePage>("GET", "/changes?cursor=" + encodeURIComponent(cursor));
+  }
+
+  async getAllItems(
+    filter?: SyncFilter,
+    withCursor = false,
+  ): Promise<TransportResponse<StorageItem[]>> {
     const startTime = Date.now();
 
     try {
-      const response = await this.makeRequest<StorageItem[]>("GET", "/items");
+      const raw = await this.makeRequest<StorageItem[] | { items: StorageItem[]; cursor: string }>(
+        "GET",
+        withCursor ? "/items?withCursor=1" : "/items",
+      );
+      const envelope = raw.data;
+      const response: TransportResponse<StorageItem[]> =
+        Array.isArray(envelope) || !envelope
+          ? { ...raw, data: envelope }
+          : {
+              ...raw,
+              data: envelope.items,
+              metadata: { ...raw.metadata, cursor: envelope.cursor },
+            };
       if (response.success && filter)
         response.data = response.data?.filter(
           (item) =>

@@ -62,6 +62,9 @@ export interface TransportConfig {
  * @property {string} [error] - Error message if failed
  * @property {Record<string, any>} [metadata] - Additional metadata
  */
+export type ChangePage =
+  { reset: true } | { reset: false; cursor: string; hasMore: boolean; changes: SyncEvent[] };
+
 export interface TransportResponse<T = any> {
   success: boolean;
   data?: T;
@@ -179,7 +182,9 @@ export interface ITransport {
    * @param {SyncFilter} [filter] - Optional filter for items
    * @returns {Promise<TransportResponse<StorageItem[]>>} Array of items
    */
-  getAllItems(filter?: SyncFilter): Promise<TransportResponse<StorageItem[]>>;
+  getAllItems(filter?: SyncFilter, withCursor?: boolean): Promise<TransportResponse<StorageItem[]>>;
+  /** Older/custom transports continue to synchronize through full snapshots. */
+  getChanges?(cursor: string): Promise<TransportResponse<ChangePage>>;
 
   /**
    * Execute batch operations

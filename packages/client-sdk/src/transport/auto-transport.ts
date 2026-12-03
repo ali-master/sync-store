@@ -1,3 +1,4 @@
+import type { ChangePage } from "./types";
 import { BaseTransport } from "./base-transport";
 import { HttpTransport } from "./http-transport";
 import { WebSocketTransport } from "./websocket-transport";
@@ -439,11 +440,19 @@ export class AutoTransport extends BaseTransport {
     return this.activeTransport.removeItem(key, requestId);
   }
 
-  async getAllItems(filter?: SyncFilter): Promise<TransportResponse<StorageItem[]>> {
+  async getChanges(cursor: string): Promise<TransportResponse<ChangePage>> {
+    if (!this.activeTransport?.getChanges) return { success: false, error: "No active transport" };
+    return this.activeTransport.getChanges(cursor);
+  }
+
+  async getAllItems(
+    filter?: SyncFilter,
+    withCursor = false,
+  ): Promise<TransportResponse<StorageItem[]>> {
     if (!this.activeTransport) {
       return { success: false, error: "No active transport" };
     }
-    return this.activeTransport.getAllItems(filter);
+    return this.activeTransport.getAllItems(filter, withCursor);
   }
 
   async executeBatch(operations: BatchOperation[]): Promise<TransportResponse<BatchResult>> {
