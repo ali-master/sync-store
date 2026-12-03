@@ -1,0 +1,141 @@
+---
+title: Backend KV and Durable Objects
+description: Store expiring JSON values or coordinate concurrent writes to named objects from a Node.js or Bun service.
+---
+
+Both packages call your Sync Store API from a trusted backend. Use `@usex/kv`
+for values you can replace outright, such as a short-lived lookup result. Use
+`@usex/durable-objects` when concurrent writers need to detect a changed
+revision, such as two workers updating the same counter. Data belongs to the
+credential's tenant and project, then to a namespace. A namespace name can be
+reused independently in another project.
+
+## Set up the backend
+
+In the dashboard, open **API keys**, create an application key and select its
+project. Under **Server storage permissions**, grant the scopes the service needs.
+
+| SDK operation | Required scope | Key policy |
+| --- | --- | --- |
+| Get or list KV entries | `kv:read` | Read and `GET` |
+| Put or delete a KV entry | `kv:write` | Write and `PUT` or `DELETE` |
+| Get or list objects | `durable-objects:read` | Read and `GET` |
+| Put or delete an object | `durable-objects:write` | Write and `PUT` or `DELETE` |
+
+An object transaction reads and then writes, so it needs both scopes and
+methods. These four permissions start unchecked. A legacy wildcard key also needs explicit backend scopes to call the SDK endpoints. Use a dedicated backend key
+without sync-key prefix or pattern restrictions. Keep it in the server's
+secret store. The browser continues to use a short-lived session for ordinary
+client synchronization. [API key management](/docs/guides/api-key-management)
+
+To build the packages from this checkout, run these commands from the repository root:
+
+```sh
+bun install --frozen-lockfile
+bun run --cwd packages/client-sdk build
+bun run --cwd packages/kv build
+bun run --cwd packages/durable-objects build
+```
+
+The following examples read `SYNC_STORE_URL` and `SYNC_STORE_API_KEY` from your
+application's environment. Use the HTTPS origin or versioned API base path.
+HTTP on loopback is supported for local development. Both clients accept
+`postQuantumPublicKey` to encrypt the request and response through an HTTPS
+proxy up to the API. [Transport encryption](/docs/guides/transport-encryption)
+
+## Read, write and expire KV entries
+
+```ts
+import { createKV } from "@usex/kv";
+
+const catalog = createKV({
+  serverUrl: process.env.SYNC_STORE_URL!,
+  apiKey: process.env.SYNC_STORE_API_KEY!,
+  namespace: "catalog",
+});
+
+await catalog.put("stock/42", { units: 7 }, { ttlSeconds: 300 });
+const entry = await catalog.get<{ units: number }>("stock/42");
+if (entry) console.log(entry.value.units, entry.expiresAt);
+
+let cursor: string | undefined;
+do {
+  const page = await catalog.list({ prefix: "stock/", limit: 50, cursor });
+  for (const { key, expiresAt } of page.keys) console.log(key, expiresAt);
+  cursor = page.nextCursor ?? undefined;
+} while (cursor !== undefined);
+
+const { deleted } = await catalog.delete("stock/42");
+```
+
+A put replaces the value and expiry together. Omit `ttlSeconds` for a permanent
+value or specify 1 through 31,536,000 whole seconds. A missing or expired entry
+reads as `null`. A stored JSON null reads as a record with `value: null`.
+The delete result identifies whether a live entry was removed.
+
+The list contains key names and expiry times in binary order. Keep the same
+prefix and pass the previous page's cursor to continue. Pages reflect live
+data when read, so concurrent writes can change subsequent pages.
+
+## Coordinate writers with Durable Objects
+
+```ts
+import { DurableObjects } from "@usex/durable-objects";
+
+const objects = new DurableObjects({
+  serverUrl: process.env.SYNC_STORE_URL!,
+  apiKey: process.env.SYNC_STORE_API_KEY!,
+});
+const counters = objects.namespace<{ count: number }>("counters");
+
+const saved = await counters.transaction("page-views", current => ({
+  value: { count: (current.value?.count ?? 0) + 1 },
+}), { maxAttempts: 5 });
+
+console.log(saved.version, saved.value?.count);
+```
+
+The handler runs in your application process. The API atomically checks the
+stored revision when writing one object. If a competing writer wins, the
+operation receives HTTP 409 and the SDK can read again and rerun the handler.
+The default is five attempts, configurable from one to twenty. Perform external
+work such as sending email only after the transaction succeeds. A timeout or
+lost response leaves the outcome uncertain. Read the object before deciding
+whether to submit another change.
+
+For explicit revision checks, call `get(id)`, then pass the returned version
+to `put(id, value, expectedVersion)` or `delete(id, expectedVersion)`.
+A never-created object reads as `{ exists: false, value: null, version: 0 }`
+with its ID and a null update time. An existing object can itself hold JSON null.
+Deleting a stored object advances its version and preserves that revision as
+a tombstone. Recreate it using the revision returned by a fresh read. Deleting
+a never-created ID at version zero leaves it absent. In a transaction, return
+`{ delete: true }` to request deletion.
+
+Call `list({ limit, after })` for IDs, versions and update times of live
+objects. Set `after` to the previous page's `nextCursor`. Both packages return
+50 entries by default and accept a limit of 1 through 100.
+
+## Names and value limits
+
+| Field | Accepted values |
+| --- | --- |
+| KV namespace | 1–64 ASCII letters, digits, underscores or hyphens, beginning with a letter or digit. |
+| KV key | 1–128 UTF-8 bytes. Unicode and slashes are supported. Control characters, lone surrogates and the complete names `.` and `..` are rejected. |
+| Durable Object namespace and ID | 1–128 ASCII letters, digits, periods, underscores or hyphens, beginning with a letter or digit. |
+| JSON value in either package | Up to 256 KiB serialized as UTF-8, nested up to 64 levels. |
+
+## Manage records in the dashboard
+
+Choose **Data → Key-value storage** or **Data → Durable Objects**. Select the
+tenant and project available to your administrator, enter a namespace, and
+choose **Browse namespace**. Open an entry from the list or enter its key or
+object ID. The editor accepts JSON and shows whether the entry exists. The KV
+editor supports TTL changes. The Durable Objects editor shows the revision
+that will be used to save or delete.
+
+If another writer changes an object during an edit, the console retains your
+draft and explains the conflict. Copy any edits you want to keep, choose
+**Discard draft and reload**, then review the current state before saving.
+A read-only operator can inspect values. Write and delete controls follow
+the credential's method permissions. [Dashboard](/docs/guides/dashboard)

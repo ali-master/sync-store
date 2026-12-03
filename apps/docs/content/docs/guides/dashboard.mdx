@@ -36,7 +36,7 @@ The sidebar groups the pages:
 | Group        | Pages                                                                    |
 | ------------ | ------------------------------------------------------------------------ |
 | Start        | Connect your app, Overview                                               |
-| Data         | Data explorer, Branches & commits, Version history                       |
+| Data         | Data explorer, Key-value storage, Durable Objects, Branches & commits, Version history |
 | Access       | API keys, Projects, Tenants (platform administrator only)                |
 | Monitor      | Sync health, Usage & quotas, Changes & growth, Connections, Activity log |
 | Advanced     | Conflicts, User quotas, Analytics records, Archives                      |
@@ -98,6 +98,13 @@ The key form also sets:
 - **Restrictions.** Allowed HTTP methods, IP ranges, website origins and user agents, and whether HTTPS is required.
 
 Disabling a key blocks its next request. Rotation replaces the secret immediately: update your application's configuration, and disconnect old sessions when revoking access.
+
+## Server storage
+
+Open **Key-value storage** or **Durable Objects** under **Data** to browse
+namespaces in a permitted tenant and project. The KV editor manages JSON and
+expiry. The object editor uses the revision you opened to detect concurrent
+changes. [Backend storage guide](/docs/guides/server-storage#manage-records-in-the-dashboard)
 
 ## Reports
 

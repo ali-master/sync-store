@@ -44,6 +44,11 @@ Use TLS and an application-specific MongoDB account. Forwarded headers are not t
 
 Never put credentials in a URL, version control, a screenshot or a frontend build-time `VITE_*` variable. Avoid logging values stored by users. The demo keeps keys only in memory, but its SDK cache contains JSON data in browser storage.
 
+## Server storage permissions
+
+For Node.js or Bun services, grant the exact KV or Durable Objects permissions
+under **Server storage permissions** in the key editor. [Backend storage setup](/docs/guides/server-storage#set-up-the-backend)
+
 ## Browser credentials
 
 Use [short-lived client sessions](/docs/guides/client-sdk#connect-a-browser-without-exposing-your-application-key)

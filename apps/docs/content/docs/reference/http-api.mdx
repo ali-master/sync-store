@@ -26,8 +26,23 @@ When the API has a transport seed, SDK clients can use
 `POST /api/v1/transport/exchange` over HTTPS. The outer request carries an
 OHTTP envelope. Storage credentials, method, path and JSON travel inside it.
 The API authenticates the inner operation and encrypts its response.
-Use the SDK with the API's pinned public key for storage, history, versioning
-and conflict operations. [Transport encryption](/docs/guides/transport-encryption)
+Use the SDK with the API's pinned public key for storage, history, versioning,
+conflict, KV and Durable Object operations. [Transport encryption](/docs/guides/transport-encryption)
+
+## Backend storage routes
+
+These routes use `x-api-key`, `x-user-id` and `x-instance-id` and require
+the matching backend storage scope. The credential determines the tenant and
+project. Encode each namespace, key or object ID as one URL path component.
+
+| Method | Path under `/api/v1` | Operation |
+| --- | --- | --- |
+| GET | `/kv/:namespace/keys` | List key names and expiries with optional `prefix`, `cursor` and `limit`. |
+| GET, PUT, DELETE | `/kv/:namespace/keys/:key` | Read a live entry, replace it with `{ value, ttlSeconds? }`, or delete it. Missing entries return HTTP 404 on GET. |
+| GET | `/durable-objects/:namespace/objects` | List live IDs and revisions with optional `after` and `limit`. |
+| GET, PUT, DELETE | `/durable-objects/:namespace/objects/:id` | Read a snapshot, put `{ expectedVersion, value }` or delete with the `expectedVersion` query parameter. A stale revision returns HTTP 409. |
+
+List responses include `nextCursor`, which is null on the last page. [SDK examples and limits](/docs/guides/server-storage)
 
 ## MCP endpoint
 

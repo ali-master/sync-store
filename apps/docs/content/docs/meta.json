@@ -15,6 +15,7 @@
     "guides/api-key-management",
     "guides/mcp",
     "guides/client-sdk",
+    "guides/server-storage",
     "guides/react",
     "guides/offline-sync",
     "guides/idempotency",
