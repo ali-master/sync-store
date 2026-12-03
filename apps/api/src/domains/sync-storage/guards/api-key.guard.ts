@@ -1,3 +1,4 @@
+import { assertNamespaceGrant } from "../../server-storage/namespace-grants";
 import { assertServerStoragePolicy, isServerStorageScope } from "../../server-storage/access";
 import { admitEncryptedExchange, encryptedExchange } from "../../../transport/replay";
 import { readClientSession, verifyClientSession } from "../services/client-session";
@@ -219,6 +220,7 @@ export class ApiKeyGuard implements CanActivate {
     // Parse restrictions
     const restrictions = this.parseRestrictions(apiKeyRecord);
     const policy = accessPolicy(apiKeyRecord);
+    assertNamespaceGrant(policy.backendNamespaces, requiredScope, request.params?.namespace);
     if (backend)
       assertServerStoragePolicy(
         policy,

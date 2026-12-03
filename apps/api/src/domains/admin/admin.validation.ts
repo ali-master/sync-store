@@ -3,7 +3,11 @@ import { BadRequestException } from "@nestjs/common";
 import { validateAccess } from "../sync-storage/services/access-policy";
 
 /** Allow editable policies and backend scopes while protecting credentials and administrative grants. */
-export function keySettings(body: unknown, existingScopes = "[]"): Record<string, any> {
+export function keySettings(
+  body: unknown,
+  existingScopes = "[]",
+  previousMetadata?: string | null,
+): Record<string, any> {
   if (!body || typeof body !== "object" || Array.isArray(body))
     throw new BadRequestException("Expected settings object");
   const output: Record<string, any> = {};
@@ -11,7 +15,11 @@ export function keySettings(body: unknown, existingScopes = "[]"): Record<string
     if (field === "dataScopes") {
       output.scopes = mergeDataScopes(value, existingScopes);
     } else if (field === "access") {
-      output.metadata = JSON.stringify({ access: validateAccess(value) });
+      const metadata = JSON.parse(previousMetadata || "{}");
+      const access = validateAccess(value);
+      if (metadata.access?.backendNamespaces && access.backendNamespaces === undefined)
+        access.backendNamespaces = metadata.access.backendNamespaces;
+      output.metadata = JSON.stringify({ ...metadata, access });
     } else if (["name", "description"].includes(field)) {
       if (typeof value !== "string" || value.length > 250 || (field === "name" && !value.trim()))
         throw new BadRequestException("Invalid " + field);

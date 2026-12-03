@@ -1,6 +1,12 @@
 import { BadRequestException } from "@nestjs/common";
 
+import {
+  validateNamespaceGrants,
+  type NamespaceGrants,
+} from "../../server-storage/namespace-grants";
+
 export interface AccessPolicy {
+  backendNamespaces?: NamespaceGrants;
   projectId: string;
   readPrefixes: string[];
   writePrefixes: string[];
@@ -89,7 +95,7 @@ export function validateAccess(value: unknown): AccessPolicy {
     typeof data !== "object" ||
     Array.isArray(data) ||
     Object.keys(data).some(
-      (key) => !["projectId", "readPrefixes", "writePrefixes"].includes(key),
+      (key) => !["projectId", "readPrefixes", "writePrefixes", "backendNamespaces"].includes(key),
     ) ||
     typeof data.projectId !== "string" ||
     !/^[a-zA-Z0-9_-]{1,80}$/.test(data.projectId)
@@ -105,5 +111,7 @@ export function validateAccess(value: unknown): AccessPolicy {
       )
     )
       throw new BadRequestException("Use literal key prefixes without wildcard characters");
-  return data;
+  return Object.hasOwn(data, "backendNamespaces")
+    ? { ...data, backendNamespaces: validateNamespaceGrants(data.backendNamespaces) }
+    : data;
 }

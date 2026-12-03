@@ -334,10 +334,13 @@ export class AdminService {
       .where({ id, ...(tenant ? { tenantId: tenant } : {}) })
       .first();
     if (!previous) throw new NotFoundException("Key not found");
-    const settings = keySettings(body, previous.scopes ?? "[]");
+    const settings = keySettings(body, previous.scopes ?? "[]", previous.metadata);
     if (settings.metadata && accessPolicy(settings).projectId !== accessPolicy(previous).projectId)
       throw new BadRequestException("Project binding is immutable; create a new API key");
-    await this.db.orm.api_keys.where({ id }).update({ ...settings, updatedAt: new Date() });
+    const updated = await this.db.orm.api_keys
+      .where({ id, ...(settings.metadata ? { metadata: previous.metadata ?? null } : {}) })
+      .update({ ...settings, updatedAt: new Date() });
+    if (!updated) throw new ConflictException("API key policy changed; reload before saving");
     await this.audit(actor, "admin.key.update", id);
     return { updated: true };
   }

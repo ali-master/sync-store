@@ -1,10 +1,8 @@
 import { BadRequestException, ForbiddenException } from "@nestjs/common";
 import type { AccessPolicy } from "../sync-storage/services/access-policy";
 
-const dataScopes = ["kv:read", "kv:write", "durable-objects:read", "durable-objects:write"];
-export function isServerStorageScope(scope: unknown): scope is string {
-  return typeof scope === "string" && dataScopes.includes(scope);
-}
+import { dataScopes, isServerStorageScope } from "./namespace-grants";
+export { isServerStorageScope };
 
 export function mergeDataScopes(input: unknown, existing: string): string {
   if (
