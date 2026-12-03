@@ -12,6 +12,7 @@ import type { StorageItem, SyncFilter, BatchOperation, BatchResult } from "../ty
 
 /** Socket.IO storage transport with a deadline on every acknowledgement. */
 export class WebSocketTransport extends BaseTransport {
+  private epoch = 0;
   private socket: Socket | null = null;
   private connecting?: Promise<void>;
   private cancelConnect?: () => void;
@@ -27,6 +28,20 @@ export class WebSocketTransport extends BaseTransport {
       throw new Error("Network is offline");
     if (this.connecting) return this.connecting;
     if (this.isConnected()) return;
+    const attempt = this.handshake(true);
+    this.connecting = attempt.finally(() => {
+      this.connecting = undefined;
+    });
+    return this.connecting;
+  }
+
+  private async handshake(retryAuth: boolean): Promise<void> {
+    const epoch = this.epoch;
+    const token = this.config.getCredential
+      ? await this.config.getCredential()
+      : this.config.apiKey;
+    if (epoch !== this.epoch || !(this.config.connectivity ?? browserConnectivity).isOnline())
+      throw new Error("Connection interrupted");
     this.setState(TransportState.CONNECTING);
     this.socket?.disconnect();
     const socket = io(new URL("/sync", this.config.serverUrl).href, {
@@ -34,7 +49,7 @@ export class WebSocketTransport extends BaseTransport {
       auth: {
         userId: this.config.userId,
         instanceId: this.config.instanceId,
-        apiKey: this.config.apiKey,
+        apiKey: token,
         branch: this.config.branch ?? "main",
       },
       timeout: this.config.timeout ?? 5000,
@@ -68,7 +83,7 @@ export class WebSocketTransport extends BaseTransport {
       if (this.subscriptions.size)
         void this.subscribe([...this.subscriptions]).catch((error) => this.handleError(error));
     });
-    this.connecting = new Promise<void>((resolve, reject) => {
+    await new Promise<void>((resolve, reject) => {
       const timer = setTimeout(
         () => fail(new Error("Connection timeout")),
         this.config.timeout ?? 5000,
@@ -93,13 +108,21 @@ export class WebSocketTransport extends BaseTransport {
       socket.once("connect", ready);
       socket.once("connect_error", fail);
       socket.connect();
-    }).finally(() => {
-      this.connecting = undefined;
+    }).catch(async (error) => {
+      if (retryAuth && epoch === this.epoch && token && error.message === "Unauthorized") {
+        const renewal = this.config.renewCredential?.(token);
+        if (renewal) {
+          await renewal;
+          if (epoch !== this.epoch) throw new Error("Connection interrupted");
+          return this.handshake(false);
+        }
+      }
+      throw error;
     });
-    return this.connecting;
   }
 
   disconnect(): void {
+    this.epoch++;
     this.cancelConnect?.();
     this.socket?.disconnect();
     this.socket?.removeAllListeners();

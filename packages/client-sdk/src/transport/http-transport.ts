@@ -489,6 +489,7 @@ export class HttpTransport extends BaseTransport {
     path: string,
     body?: any,
     requestId?: string,
+    retryAuth = true,
   ): Promise<TransportResponse<T>> {
     const connectivity = this.config.connectivity ?? browserConnectivity;
     if (!connectivity.isOnline()) return { success: false, error: "Network is offline" };
@@ -496,10 +497,15 @@ export class HttpTransport extends BaseTransport {
     this.requests.add(controller);
     const timer = setTimeout(() => controller.abort(), this.config.timeout ?? 5000);
     try {
+      const token = this.config.getCredential
+        ? await this.config.getCredential()
+        : this.config.apiKey;
+      controller.signal.throwIfAborted();
       const init: RequestInit = {
         method,
         headers: {
           ...this.defaultHeaders,
+          "x-api-key": token ?? "",
           ...(body !== undefined ? { "content-type": "application/json" } : {}),
           ...(requestId ? { "idempotency-key": requestId } : {}),
         },
@@ -518,6 +524,15 @@ export class HttpTransport extends BaseTransport {
         response = await encryptedFetch(path, init);
       } else {
         response = await fetch(this.apiBaseUrl + path, init);
+      }
+      if (response.status === 401 && retryAuth && token) {
+        const renewal = this.config.renewCredential?.(token);
+        if (renewal) {
+          await response.body?.cancel();
+          await renewal;
+          controller.signal.throwIfAborted();
+          return this.makeRequest(method, path, body, requestId, false);
+        }
       }
       const text = await response.text();
       const data = text ? JSON.parse(text) : undefined;

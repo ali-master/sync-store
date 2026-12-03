@@ -28,6 +28,9 @@ export enum TransportMode {
  * @property {RetryConfig} [retry] - Retry configuration for failed requests
  */
 export interface TransportConfig {
+  /** Internal credential hooks shared by HTTP, live socket handshakes and delegated sessions. */
+  getCredential?: () => string | undefined | Promise<string | undefined>;
+  renewCredential?: (rejected: string) => Promise<string> | undefined;
   connectivity?: import("../types").ConnectivitySignal;
   serverUrl: string;
   mode: TransportMode;

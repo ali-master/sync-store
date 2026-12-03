@@ -1,3 +1,4 @@
+import { DelegatedSession, validateBrowserSession } from "./core/delegated-session";
 import { assertJson } from "./utils/json";
 import {
   createTransport,
@@ -64,24 +65,21 @@ export class SyncStore<
   /** Connect using a user-bound session obtained from your authenticated application backend. */
   static async connect(options: {
     serverUrl: string;
-    session: () => Promise<BrowserSession>;
+    session: (signal?: AbortSignal) => Promise<BrowserSession>;
+    connectivity?: ConnectivitySignal;
+    autoRenew?: boolean;
     mode?: SyncStoreConfig["mode"];
     postQuantumPublicKey?: string;
   }): Promise<{ storage: SyncStore; expiresAt: number }> {
+    if (!(options.connectivity ?? browserConnectivity).isOnline())
+      throw new Error("Network is offline");
     const session = await options.session();
-    if (
-      !session.token?.startsWith("ss_session.") ||
-      !Number.isFinite(session.expiresAt) ||
-      session.expiresAt <= Date.now() ||
-      !session.userId ||
-      !session.branch ||
-      !/^[a-f0-9]{64}$/.test(session.cacheScope)
-    )
-      throw new Error("Invalid or expired browser session");
+    validateBrowserSession(session);
     const endpoint = new URL(options.serverUrl);
     const storage = new SyncStore({
       serverUrl: options.serverUrl,
-      apiKey: session.token,
+      apiKey: options.autoRenew === false ? session.token : undefined,
+      connectivity: options.connectivity,
       userId: session.userId,
       branch: session.branch,
       mode: options.mode,
@@ -93,15 +91,42 @@ export class SyncStore<
       ]),
       autoConnect: false,
     });
+    if (options.autoRenew !== false) {
+      storage.delegatedSession = new DelegatedSession(
+        session,
+        options.session,
+        () => {
+          if (
+            storage.transport.getType() === TransportMode.WEBSOCKET &&
+            storage.transport.isConnected()
+          ) {
+            storage.transport.disconnect();
+            if (storage.connectionInfo.state !== ConnectionState.DISCONNECTED)
+              storage.handleDisconnect("Browser session renewed");
+          }
+        },
+        (error, scopeChanged) => {
+          if (scopeChanged) storage.disconnect();
+          storage.handleConnectionError(error);
+        },
+      );
+      storage.delegatedSession.start();
+    }
     try {
       await storage.ready();
     } catch (error) {
       storage.destroy();
       throw error;
     }
-    return { storage, expiresAt: session.expiresAt };
+    return {
+      storage,
+      get expiresAt() {
+        return storage.delegatedSession?.expiresAt ?? session.expiresAt;
+      },
+    };
   }
 
+  private delegatedSession?: DelegatedSession;
   private initialized = false;
   private closed = false;
   private status: Readonly<SyncStatus> = Object.freeze({
@@ -200,15 +225,20 @@ export class SyncStore<
         : `${config.namespace ?? "sync"}:branch:${config.branch}`;
     this.connectivity = config.connectivity ?? browserConnectivity;
     this.online = this.connectivity.isOnline();
-    this.transport = createTransport({
+    const transportConfig = {
       ...this.config,
+      getCredential: () => this.delegatedSession?.token() ?? this.config.apiKey,
+      renewCredential: (rejected: string) => this.delegatedSession?.renew(rejected),
+    };
+    this.transport = createTransport({
+      ...transportConfig,
       reconnection: false, // The SDK owns one retry timer across socket, HTTP and auto modes.
       mode: (config.mode ??
         (config.postQuantumPublicKey !== undefined
           ? TransportMode.HTTP
           : TransportMode.AUTO)) as TransportMode,
     });
-    this.historyTransport = new HttpTransport({ ...this.config, mode: TransportMode.HTTP });
+    this.historyTransport = new HttpTransport({ ...transportConfig, mode: TransportMode.HTTP });
     this.outbox = new DataStorage({
       namespace: `${cacheNamespace}:outbox:${config.userId}`,
       storage: config.storage?.adapter,
@@ -305,6 +335,7 @@ export class SyncStore<
     if (this.connecting) return this.connecting;
     if (this.isConnected() && this.initialized) return;
     this.cancelReconnect();
+    this.delegatedSession?.start();
     const epoch = this.epoch;
     const assertActive = () => {
       if (epoch !== this.epoch || !this.online || this.closed)
@@ -862,6 +893,7 @@ export class SyncStore<
   }
 
   private suspendConnection(): void {
+    this.delegatedSession?.stop();
     this.epoch++;
     this.cancelReconnect();
     this.initialized = false;
