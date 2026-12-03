@@ -133,6 +133,10 @@ async function bootstrap() {
     useContainer(app.select(AppModule), { fallbackOnErrors: true });
 
     const fastify = app.getHttpAdapter().getInstance();
+    if (process.env.SYNC_TRANSPORT_KEY_FILE) {
+      const { registerEncryptedTransport } = await import("./transport/gateway");
+      await registerEncryptedTransport(fastify, process.env.SYNC_TRANSPORT_KEY_FILE);
+    }
     const operations = app.get(OperationsService);
     metrics.instrument(fastify);
     fastify.addHook("onResponse", async (request: any, reply: any) => {
