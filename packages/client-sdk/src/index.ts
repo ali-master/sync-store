@@ -1,6 +1,7 @@
 export { SyncStore } from "./remote-storage";
 export type {
   SyncStoreConfig,
+  ConnectivitySignal,
   BrowserSession,
   StorageItem,
   SyncEvent,

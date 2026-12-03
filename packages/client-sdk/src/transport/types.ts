@@ -28,6 +28,7 @@ export enum TransportMode {
  * @property {RetryConfig} [retry] - Retry configuration for failed requests
  */
 export interface TransportConfig {
+  connectivity?: import("../types").ConnectivitySignal;
   serverUrl: string;
   mode: TransportMode;
   userId: string;

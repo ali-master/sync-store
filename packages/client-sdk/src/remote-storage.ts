@@ -18,6 +18,7 @@ import type {
   ConnectionInfo,
   ChangeEvent,
   NetworkChangeEvent,
+  ConnectivitySignal,
   RetryConfig,
   ClientLogger,
   SyncStatus,
@@ -26,7 +27,7 @@ import type {
 import { ConnectionState, ConflictStrategy } from "./types";
 import { EventEmitter } from "./core/event-emitter";
 import { ConflictResolver } from "./core/conflict-resolver";
-import { NetworkManager } from "./core/network-manager";
+import { browserConnectivity } from "./core/network-manager";
 import { Analytics } from "./core/analytics";
 import { DataStorage } from "./utils/storage";
 import { Logger } from "./utils/logger";
@@ -46,7 +47,10 @@ interface RemoteStorageEvents {
   sync: SyncEvent;
   connect: Record<string, never>;
   disconnect: Record<string, never>;
-  reconnect: Record<string, never>;
+  reconnect: { attempt: number };
+  online: NetworkChangeEvent;
+  offline: NetworkChangeEvent;
+  "reconnect-attempt": { attempt: number; delay: number };
   error: { type: string; message: string; error: any };
   conflict: ConflictData;
   "network-change": NetworkChangeEvent;
@@ -126,7 +130,13 @@ export class SyncStore<
   private readonly pendingCounts = new Map<string | null, number>();
   private readonly connectionInfo: ConnectionInfo;
   private conflictResolver: ConflictResolver;
-  private networkManager: NetworkManager;
+  private readonly connectivity: ConnectivitySignal;
+  private unsubscribeNetwork?: () => void;
+  private online: boolean;
+  private wantsConnection = false;
+  private connectedBefore = false;
+  private epoch = 0;
+  private reconnectTimer?: ReturnType<typeof setTimeout>;
   private analytics: Analytics;
   private logger: ClientLogger;
   private subscriptions = new Set<string>();
@@ -188,9 +198,15 @@ export class SyncStore<
       !config.branch || config.branch === "main"
         ? (config.namespace ?? "sync")
         : `${config.namespace ?? "sync"}:branch:${config.branch}`;
+    this.connectivity = config.connectivity ?? browserConnectivity;
+    this.online = this.connectivity.isOnline();
     this.transport = createTransport({
       ...this.config,
-      mode: (config.mode ?? (config.postQuantumPublicKey !== undefined ? TransportMode.HTTP : TransportMode.AUTO)) as TransportMode,
+      reconnection: false, // The SDK owns one retry timer across socket, HTTP and auto modes.
+      mode: (config.mode ??
+        (config.postQuantumPublicKey !== undefined
+          ? TransportMode.HTTP
+          : TransportMode.AUTO)) as TransportMode,
     });
     this.historyTransport = new HttpTransport({ ...this.config, mode: TransportMode.HTTP });
     this.outbox = new DataStorage({
@@ -227,7 +243,6 @@ export class SyncStore<
     this.conflictResolver = new ConflictResolver(
       this.config.conflict?.strategy ?? ConflictStrategy.LAST_WRITE_WINS,
     );
-    this.networkManager = new NetworkManager();
     this.analytics = new Analytics(
       this.config.analytics ?? {
         enabled: false,
@@ -259,6 +274,7 @@ export class SyncStore<
       void this.handlePendingUpdates(events).catch((error) => this.handleConnectionError(error));
     });
     this.transport.on("reconnect", () => {
+      if (!this.wantsConnection || !this.online) return;
       this.initialized = false;
       void this.ready().catch((error) => this.handleConnectionError(error));
     });
@@ -272,7 +288,8 @@ export class SyncStore<
 
     // Auto-connect if enabled
     if (this.config.autoConnect) {
-      void this.connect().catch((error) => this.handleConnectionError(error));
+      this.wantsConnection = true;
+      if (this.online) void this.connect().catch(() => {});
     }
 
     this.logger.info("SyncStore initialized successfully");
@@ -283,28 +300,50 @@ export class SyncStore<
    */
   async connect(): Promise<void> {
     if (this.closed) throw new Error("Client is closed");
+    this.wantsConnection = true;
+    if (!this.online) throw new Error("Network is offline");
     if (this.connecting) return this.connecting;
     if (this.isConnected() && this.initialized) return;
-    this.updateStatus({ state: "initializing", error: null });
+    this.cancelReconnect();
+    const epoch = this.epoch;
+    const assertActive = () => {
+      if (epoch !== this.epoch || !this.online || this.closed)
+        throw new Error("Connection interrupted");
+    };
+    this.updateStatus({ state: "initializing", ready: false, error: null });
     this.connecting = (async () => {
       await this.transport.connect();
+      assertActive();
       await this.processSyncQueue();
+      assertActive();
       await this.syncLocalStorageItems();
+      assertActive();
       await this.transport.subscribe([...this.subscriptions]);
-      if (!this.isConnected() || this.closed) throw new Error("Disconnected during initialization");
+      assertActive();
+      if (!this.isConnected()) throw new Error("Disconnected during initialization");
       this.initialized = true;
       this.updateStatus({
         state: this.syncQueue.length ? "syncing" : "synced",
         ready: true,
         error: null,
       });
+      if (this.connectedBefore)
+        void this.emit("reconnect", { attempt: this.connectionInfo.reconnectAttempts });
+      this.connectedBefore = true;
+      this.connectionInfo.reconnectAttempts = 0;
     })()
       .catch((error) => {
-        this.updateStatus({ state: "error", error: error.message });
+        if (epoch === this.epoch && this.online && !this.closed) {
+          this.handleConnectionError(error);
+          this.scheduleReconnect();
+        }
         throw error;
       })
       .finally(() => {
         this.connecting = undefined;
+        // An online edge can arrive while cancellation of the previous handshake is settling.
+        if (epoch !== this.epoch && this.online && this.wantsConnection && !this.closed)
+          this.scheduleReconnect(0);
       });
     return this.connecting;
   }
@@ -758,10 +797,9 @@ export class SyncStore<
    * Get connection info
    */
   getConnectionInfo(): ConnectionInfo {
-    const quality = this.networkManager.getQuality();
     return {
       ...this.connectionInfo,
-      isOnline: quality.isOnline,
+      isOnline: this.online,
     };
   }
 
@@ -776,7 +814,7 @@ export class SyncStore<
    * Check if connected
    */
   isConnected(): boolean {
-    return this.transport.isConnected();
+    return this.online && this.transport.isConnected();
   }
 
   /**
@@ -819,9 +857,17 @@ export class SyncStore<
    * Disconnect from server
    */
   disconnect(): void {
+    this.wantsConnection = false;
+    this.suspendConnection();
+  }
+
+  private suspendConnection(): void {
+    this.epoch++;
+    this.cancelReconnect();
     this.initialized = false;
     this.updateStatus({ state: "offline", ready: false });
     this.transport.disconnect();
+    this.historyTransport.disconnect();
     this.connectionInfo.state = ConnectionState.DISCONNECTED;
     this.analytics.track("disconnected");
   }
@@ -955,16 +1001,18 @@ export class SyncStore<
   // Private methods
 
   private setupEventListeners(): void {
-    this.networkManager.on("state-change", (state) => {
-      this.connectionInfo.state = state;
-      void this.emit("network-change", {
-        state,
-        isOnline: this.networkManager.isOnline(),
-        timestamp: Date.now(),
-      });
+    this.unsubscribeNetwork = this.connectivity.subscribe((online) => {
+      if (this.closed || online === this.online) return;
+      this.online = online;
+      if (!online) {
+        this.suspendConnection();
+        this.connectionInfo.reconnectAttempts = 0;
+      }
+      const event = { state: this.connectionInfo.state, isOnline: online, timestamp: Date.now() };
+      void this.emit("network-change", event);
+      void this.emit(online ? "online" : "offline", event);
+      if (online && this.wantsConnection && this.config.reconnection) this.scheduleReconnect(0);
     });
-
-    // Removed complex network quality monitoring
 
     this.analytics.on("performance-warning", (warning) => {
       void this.emit("performance-warning", warning);
@@ -974,15 +1022,46 @@ export class SyncStore<
   private handleConnect(): void {
     this.connectionInfo.state = ConnectionState.CONNECTED;
     this.connectionInfo.connectedAt = Date.now();
-    this.connectionInfo.reconnectAttempts = 0;
-
     void this.emit("connect", {});
     this.analytics.track("connected");
+  }
+
+  private cancelReconnect(): void {
+    clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = undefined;
+  }
+
+  private scheduleReconnect(immediateDelay?: number): void {
+    if (
+      !this.config.reconnection ||
+      !this.wantsConnection ||
+      !this.online ||
+      this.closed ||
+      this.reconnectTimer
+    )
+      return;
+    const { maxAttempts, baseDelay, maxDelay, backoffStrategy, jitter } = this.config.retry;
+    const attempt = this.connectionInfo.reconnectAttempts + 1;
+    if (attempt > maxAttempts) return;
+    const scale = backoffStrategy === "linear" ? attempt : 2 ** (attempt - 1);
+    const delay =
+      immediateDelay ??
+      Math.round(Math.min(maxDelay, baseDelay * scale) * (jitter ? 0.5 + Math.random() / 2 : 1));
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = undefined;
+      if (!this.online || !this.wantsConnection || this.closed) return;
+      if (this.connecting) return;
+      this.connectionInfo.reconnectAttempts = attempt;
+      void this.emit("reconnect-attempt", { attempt, delay });
+      void this.connect().catch(() => {});
+    }, delay);
+    this.reconnectTimer.unref?.();
   }
 
   private handleDisconnect(reason: string): void {
     this.initialized = false;
     this.updateStatus({ state: "offline", ready: false });
+    this.scheduleReconnect();
     this.logger.debug(`Socket disconnected: ${reason}`);
     this.connectionInfo.state = ConnectionState.DISCONNECTED;
 
@@ -994,7 +1073,7 @@ export class SyncStore<
   }
 
   private handleConnectionError(error: any): void {
-    this.connectionInfo.reconnectAttempts++;
+    if (!this.online || this.closed) return;
     this.connectionInfo.error = error.message || String(error);
     this.updateStatus({ state: "error", error: this.connectionInfo.error });
 
@@ -1300,7 +1379,7 @@ export class SyncStore<
     this.transport.destroy();
     this.historyTransport.destroy();
     this.outbox.destroy();
-    this.networkManager.destroy();
+    this.unsubscribeNetwork?.();
     this.analytics.destroy();
     this.localStorage.destroy();
     this.removeAllListeners();

@@ -40,6 +40,7 @@ export class AutoTransport extends BaseTransport {
    * @private
    */
   private activeTransport: ITransport | null = null;
+  private epoch = 0;
   private readonly subscriptions = new Set<string>();
 
   /**
@@ -144,6 +145,7 @@ export class AutoTransport extends BaseTransport {
       return;
     }
 
+    const epoch = this.epoch;
     this.setState(TransportState.CONNECTING);
 
     // Try primary transport first (WebSocket)
@@ -151,6 +153,7 @@ export class AutoTransport extends BaseTransport {
       this.autoLogger.info("Attempting primary transport (WebSocket) connection");
       await this.primaryTransport!.connect();
 
+      if (epoch !== this.epoch) throw new Error("Connection interrupted");
       this.activeTransport = this.primaryTransport;
       this.fallbackAttempts = 0;
 
@@ -162,6 +165,7 @@ export class AutoTransport extends BaseTransport {
       // Schedule periodic retry to switch back to primary if using fallback
       this.scheduleReturnToPrimary();
     } catch (primaryError) {
+      if (epoch !== this.epoch) throw primaryError;
       this.autoLogger.warn("Primary transport failed, attempting fallback", {
         error: (primaryError as Error).message,
       });
@@ -189,6 +193,7 @@ export class AutoTransport extends BaseTransport {
    * @returns {Promise<void>}
    */
   private async fallbackToHttp(): Promise<void> {
+    const epoch = this.epoch;
     this.fallbackAttempts++;
 
     if (this.fallbackAttempts > this.maxFallbackAttempts) {
@@ -199,6 +204,7 @@ export class AutoTransport extends BaseTransport {
 
     await this.fallbackTransport!.connect();
 
+    if (epoch !== this.epoch) throw new Error("Connection interrupted");
     this.activeTransport = this.fallbackTransport;
     await this.activeTransport!.subscribe([...this.subscriptions]);
     this.setState(TransportState.CONNECTED);
@@ -239,6 +245,7 @@ export class AutoTransport extends BaseTransport {
    * @private
    */
   private async attemptReturnToPrimary(): Promise<void> {
+    const epoch = this.epoch;
     if (this.activeTransport === this.primaryTransport) {
       return; // Already using primary
     }
@@ -248,6 +255,7 @@ export class AutoTransport extends BaseTransport {
     try {
       await this.primaryTransport!.connect();
 
+      if (epoch !== this.epoch) return;
       // Successfully connected to primary, switch over
       const oldTransport = this.activeTransport;
       this.activeTransport = this.primaryTransport;
@@ -287,6 +295,11 @@ export class AutoTransport extends BaseTransport {
   private handleActiveTransportStateChange(state: TransportState): void {
     // If primary transport disconnects, try fallback
     if (state === TransportState.DISCONNECTED && this.activeTransport === this.primaryTransport) {
+      if (this.config.reconnection === false) {
+        this.setState(state);
+        void this.emit("disconnect", { reason: "Socket disconnected" });
+        return;
+      }
       this.autoLogger.warn("Primary transport disconnected, switching to fallback");
       this.fallbackToHttp().catch((error) => {
         this.autoLogger.error("Failed to fallback after primary disconnect", { error });
@@ -322,6 +335,8 @@ export class AutoTransport extends BaseTransport {
    * Disconnect from server
    */
   disconnect(): void {
+    this.epoch++;
+    this.fallbackAttempts = 0;
     if (this.primaryRetryTimer) {
       clearTimeout(this.primaryRetryTimer);
       this.primaryRetryTimer = undefined;

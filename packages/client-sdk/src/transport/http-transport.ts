@@ -1,3 +1,4 @@
+import { browserConnectivity } from "../core/network-manager";
 import { BaseTransport } from "./base-transport";
 
 import type { TransportConfig, TransportResponse, StorageInfo } from "./types";
@@ -31,6 +32,8 @@ export class HttpTransport extends BaseTransport {
 
   private snapshots = new Map<string, string>();
   private polling = false;
+  private epoch = 0;
+  private readonly requests = new Set<AbortController>();
 
   constructor(config: TransportConfig) {
     super(config, "HTTP");
@@ -62,11 +65,13 @@ export class HttpTransport extends BaseTransport {
 
     this.setState(TransportState.CONNECTING);
     const startTime = Date.now();
+    const epoch = this.epoch;
 
     try {
       // Validate connection by getting storage keys (lightweight operation)
       const response = await this.makeRequest("GET", "/keys");
 
+      if (epoch !== this.epoch) throw new Error("Connection interrupted");
       if (!response.success) {
         throw new Error(response.error || "Connection validation failed");
       }
@@ -83,12 +88,14 @@ export class HttpTransport extends BaseTransport {
       }
     } catch (error) {
       this.trackRequest(startTime, false);
-      this.handleError(error as Error, "Connection failed");
+      if (epoch === this.epoch) this.handleError(error as Error, "Connection failed");
       throw error;
     }
   }
 
   disconnect(): void {
+    this.epoch++;
+    for (const request of this.requests) request.abort();
     this.stopPolling();
     this.setState(TransportState.DISCONNECTED);
     this.emit("disconnect", { reason: "Client disconnect" });
@@ -483,7 +490,10 @@ export class HttpTransport extends BaseTransport {
     body?: any,
     requestId?: string,
   ): Promise<TransportResponse<T>> {
+    const connectivity = this.config.connectivity ?? browserConnectivity;
+    if (!connectivity.isOnline()) return { success: false, error: "Network is offline" };
     const controller = new AbortController();
+    this.requests.add(controller);
     const timer = setTimeout(() => controller.abort(), this.config.timeout ?? 5000);
     try {
       const init: RequestInit = {
@@ -502,7 +512,10 @@ export class HttpTransport extends BaseTransport {
         this.encryptedFetch ??= import("./post-quantum").then(({ createEncryptedFetch }) =>
           createEncryptedFetch(this.apiBaseUrl, pin),
         );
-        response = await (await this.encryptedFetch)(path, init);
+        const encryptedFetch = await this.encryptedFetch;
+        controller.signal.throwIfAborted();
+        if (!connectivity.isOnline()) throw new Error("Network is offline");
+        response = await encryptedFetch(path, init);
       } else {
         response = await fetch(this.apiBaseUrl + path, init);
       }
@@ -528,6 +541,7 @@ export class HttpTransport extends BaseTransport {
     } catch (error) {
       return { success: false, error: error instanceof Error ? error.message : String(error) };
     } finally {
+      this.requests.delete(controller);
       clearTimeout(timer);
     }
   }

@@ -1,3 +1,4 @@
+import { browserConnectivity } from "../core/network-manager";
 import { io, type Socket } from "socket.io-client";
 import { BaseTransport } from "./base-transport";
 import {
@@ -13,6 +14,7 @@ import type { StorageItem, SyncFilter, BatchOperation, BatchResult } from "../ty
 export class WebSocketTransport extends BaseTransport {
   private socket: Socket | null = null;
   private connecting?: Promise<void>;
+  private cancelConnect?: () => void;
   private subscriptions = new Set<string>();
 
   constructor(config: TransportConfig) {
@@ -21,6 +23,8 @@ export class WebSocketTransport extends BaseTransport {
 
   /** Share one connection attempt and keep credentials out of query strings. */
   async connect(): Promise<void> {
+    if (!(this.config.connectivity ?? browserConnectivity).isOnline())
+      throw new Error("Network is offline");
     if (this.connecting) return this.connecting;
     if (this.isConnected()) return;
     this.setState(TransportState.CONNECTING);
@@ -70,6 +74,7 @@ export class WebSocketTransport extends BaseTransport {
         this.config.timeout ?? 5000,
       );
       const cleanup = () => {
+        this.cancelConnect = undefined;
         clearTimeout(timer);
         socket.off("connect", ready);
         socket.off("connect_error", fail);
@@ -84,6 +89,7 @@ export class WebSocketTransport extends BaseTransport {
         this.setState(TransportState.ERROR);
         reject(error);
       };
+      this.cancelConnect = () => fail(new Error("Connection interrupted"));
       socket.once("connect", ready);
       socket.once("connect_error", fail);
       socket.connect();
@@ -94,6 +100,7 @@ export class WebSocketTransport extends BaseTransport {
   }
 
   disconnect(): void {
+    this.cancelConnect?.();
     this.socket?.disconnect();
     this.socket?.removeAllListeners();
     this.socket = null;

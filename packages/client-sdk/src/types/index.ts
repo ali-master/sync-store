@@ -8,7 +8,14 @@ export interface BrowserSession {
 
 // Core types and interfaces for the client-sdk library
 
+/** Supply platform connectivity from a browser, a native reachability API, or a test. */
+export interface ConnectivitySignal {
+  isOnline(): boolean;
+  subscribe(listener: (online: boolean) => void): () => void;
+}
+
 export interface SyncStoreConfig {
+  connectivity?: ConnectivitySignal;
   /** Optional per-key validators; throw to reject a value. Unknown keys are rejected when provided. */
   schema?: Record<string, (value: unknown) => void>;
   initialSnapshot?: StoreSnapshot;
@@ -232,6 +239,9 @@ export type StorageEventType =
   | "error"
   | "conflict"
   | "network-change"
+  | "online"
+  | "offline"
+  | "reconnect-attempt"
   | "quota-exceeded"
   | "performance-warning";
 
