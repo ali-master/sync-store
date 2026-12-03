@@ -14,7 +14,7 @@ import {
 import { bootstrapId, parseJson, policyFields, type Row } from "@/lib/console";
 import { useConsole } from "@/lib/console-actions";
 import { readKeyPolicy } from "@/lib/key-policy";
-import { useSession } from "@/lib/session";
+import { KeyRotation } from "./key-rotation";
 import { helpClass, labelClass, textareaClass } from "./sheet";
 
 const accessClass =
@@ -66,7 +66,6 @@ export function KeyInspector({
   projects?: Row[];
   onSecret: (secret: string) => void;
 }) {
-  const { token, setToken } = useSession();
   const { request, run, busy, refresh, setConfirm, mutationDone } = useConsole();
   const [name, setName] = useState<string>(selected.name || "");
   const [canWrite, setCanWrite] = useState<boolean>(selected.canWrite ?? false);
@@ -267,24 +266,7 @@ export function KeyInspector({
       )}
       {!selected._new && (
         <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            type="button"
-            disabled={busy}
-            onClick={() =>
-              setConfirm({
-                text: "Rotate this key? All clients using its old secret will need the replacement.",
-                run: async () => {
-                  const result = await request("keys/" + selected._id + "/rotate", "POST");
-                  if (rootKey) setToken(result.key, token);
-                  onSecret(result.key);
-                  refresh();
-                },
-              })
-            }
-          >
-            Rotate secret
-          </Button>
+          <KeyRotation id={selected._id} root={rootKey} onSecret={onSecret} />
           {!rootKey && (
             <Button
               type="button"

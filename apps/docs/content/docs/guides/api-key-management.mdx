@@ -9,7 +9,13 @@ Create your administrator key through the first-time onboarding at `/dashboard/`
 
 Open `/dashboard/` on your API server and sign in with this key. In **API keys**, create a separate application credential. New application keys are read-only by default; explicitly enable writes when needed. The secret is displayed only when created or rotated. Copy it before closing the panel.
 
-Use the console to change permissions, restrictions, expiration and request quotas, disable keys or rotate secrets. Rotation immediately replaces the credential for subsequent authorization checks. Existing WebSocket connections should be disconnected from **Sessions** when revoking access.
+Use the console to change permissions, restrictions, expiration and request quotas, disable keys or rotate secrets.
+
+### Rotate an application secret
+
+In **API keys**, open the key and choose how long to keep its existing secret. **Revoke immediately** is the default. For a rolling deployment, select an overlap of up to seven days, choose **Rotate secret**, and copy the new credential into your service’s secret manager. Both versions use the same permissions and quota counters. Refresh the status to see when each version last authorized a metered request. After all clients have switched, choose **Revoke previous secret**. Expiry and revocation also stop the retiring credential’s delegated sessions and live event delivery. A disconnected backend can reconnect using the new secret.
+
+The API accepts `POST /api/v1/admin/keys/:id/rotate` with `{ "graceSeconds": 3600 }`. Inspect timestamps with `GET /api/v1/admin/keys/:id/rotation` and revoke the retiring slot early with `POST /api/v1/admin/keys/:id/rotation/revoke`. Omit the body for immediate rotation. One retiring secret can overlap at a time. Administrator keys rotate immediately. Upgrade all API replicas before using an overlap.
 
 Only administrator credentials can access `/api/v1/admin`. Application keys cannot grant themselves this scope. The installation administrator cannot be disabled or edited through the console, preventing accidental lockout; its secret can be rotated. See [dashboard and recovery](/docs/guides/dashboard).
 
