@@ -87,3 +87,20 @@ bun run --cwd apps/api lint
 
 Integration tests require explicitly configured test services. Use a disposable
 database rather than an installation containing data you need to preserve.
+
+### Test database upgrades
+
+From the repository root, point the integration suite at a disposable MongoDB
+replica set. The test account must be able to create and drop uniquely named
+test databases on that replica set.
+
+```sh
+TEST_MIGRATION_DATABASE_URL='mongodb://localhost:27017/?replicaSet=rs0' \
+  bun test apps/api/test/integration/migration-upgrade.test.ts
+```
+
+The suite installs the pinned legacy Prisma toolchain and reads its migration
+files from Git commit `cd406dfdaa1a34b05533afb9d38dd51134e444a8`. A shallow clone
+must contain that commit. For an offline run, set `LEGACY_PRISMA_API_DIR` to an
+installed `apps/api` directory from that revision. The suite checks all five
+historical signatures, data preservation, read-only previews and repeated deployments.
