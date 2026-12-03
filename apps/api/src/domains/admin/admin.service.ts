@@ -1,3 +1,4 @@
+import { rotateCredential, revokePreviousCredential, rotationStatus } from "../sync-storage/services/key-rotation";
 import {
   BadRequestException,
   ConflictException,
@@ -272,7 +273,7 @@ export class AdminService {
         },
         { $skip: (page - 1) * 25 },
         { $limit: 25 },
-        ...(resource === "keys" ? [{ $project: { key: 0 } }] : []),
+        ...(resource === "keys" ? [{ $project: { key: 0, keyRotation: 0 } }] : []),
       ]),
       this.db.aggregate(collection, [{ $match: filter }, { $count: "total" }]),
     ]);
@@ -365,17 +366,20 @@ export class AdminService {
       throw new BadRequestException("Project does not exist");
   }
 
-  /** Rotate credentials explicitly; existing clients must switch to the new secret. */
-  async rotateKey(id: string, actor: string) {
-    const tenant = await this.tenant(actor);
-    if (
-      !(await this.db.orm.api_keys.where({ id, ...(tenant ? { tenantId: tenant } : {}) }).first())
-    )
-      throw new NotFoundException("Key not found");
-    const key = (id === BOOTSTRAP_KEY_ID ? "ss_admin_" : "ss_") + randomBytes(32).toString("hex");
-    await this.db.orm.api_keys.where({ id }).update({ key, updatedAt: new Date() });
+  async rotateKey(id: string, actor: string, graceSeconds?: number) {
+    const result = await rotateCredential(this.db.native, id, await this.tenant(actor), graceSeconds);
     await this.audit(actor, "admin.key.rotate", id);
-    return { key };
+    return result;
+  }
+
+  async rotationStatus(id: string, actor: string) {
+    return rotationStatus(this.db.native, id, await this.tenant(actor));
+  }
+
+  async revokePreviousKey(id: string, actor: string) {
+    const result = await revokePreviousCredential(this.db.native, id, await this.tenant(actor));
+    if (result.revoked) await this.audit(actor, "admin.key.revoke-previous", id);
+    return result;
   }
 
   /** Use normal storage commands so dashboard mutations publish synchronization events. */

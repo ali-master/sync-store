@@ -1,7 +1,7 @@
 import { assertNamespaceGrant } from "../../server-storage/namespace-grants";
 import { assertServerStoragePolicy, isServerStorageScope } from "../../server-storage/access";
 import { admitEncryptedExchange, encryptedExchange } from "../../../transport/replay";
-import { readClientSession, verifyClientSession } from "../services/client-session";
+import { credentialHash, previousCredential, resolveCredential } from "../services/key-rotation";
 import {
   Injectable,
   CanActivate,
@@ -19,7 +19,6 @@ import { BlockList, isIP } from "node:net";
 import { InjectDatabase, type Database } from "@root/modules/db";
 import { quotaConsumption } from "../services/quota-window";
 import { socketProxyIdentity } from "@root/trusted-proxy";
-import { createHash } from "node:crypto";
 import {
   accessPolicy,
   permits,
@@ -28,7 +27,6 @@ import {
   versionScope,
 } from "../services/access-policy";
 import { isContextActive, setContext } from "@root/modules/context/context.storage";
-// import * as geoip from 'maxmind'; // TODO: Add GeoIP dependency if needed
 
 interface ApiKeyRestrictions {
   allowedKeyPatterns: string[];
@@ -119,11 +117,11 @@ export class ApiKeyGuard implements CanActivate {
     };
     client.data.branch = branchName((request.headers as any)["x-branch"]);
     client.data.apiKeyId = record.id;
-    client.data.credentialHash = createHash("sha256")
-      .update(record.key ?? apiKey)
-      .digest("hex");
+    client.data.credentialHash = (request as any).credentialHash;
     client.data.sessionExpiresAt = (request as any).clientSession?.expiresAt;
     client.data.access = accessPolicy(record);
+    client.data.allowedKeyPatterns = record.allowedKeyPatterns;
+    client.data.blockedKeyPatterns = record.blockedKeyPatterns;
     return true;
   }
 
@@ -159,16 +157,16 @@ export class ApiKeyGuard implements CanActivate {
     }
 
     // Validate API key exists and is active
-    const session = apiKey.startsWith("ss_session.") ? readClientSession(apiKey) : null;
-    const apiKeyRecord = await this.database.orm.api_keys
-      .where(session ? { id: session.keyId } : { key: apiKey })
-      .first();
+    const {
+      record: apiKeyRecord,
+      session,
+      previous,
+    } = await resolveCredential(this.database, apiKey);
 
     if (!apiKeyRecord || !apiKeyRecord.isActive) {
       throw new UnauthorizedException("Invalid or inactive API key");
     }
     if (session) {
-      verifyClientSession(apiKey, apiKeyRecord.key);
       if (requiredScope || request.url?.includes("/client-sessions"))
         throw new ForbiddenException("Client sessions cannot administer or delegate credentials");
       if (
@@ -203,6 +201,7 @@ export class ApiKeyGuard implements CanActivate {
       throw new UnauthorizedException("User and instance identifiers are required");
     }
     const reading =
+      requiredScope === "kv:read" ||
       request.method === "GET" ||
       request.method === "HEAD" ||
       (request.method === "POST" && request.url?.endsWith("/client-sessions"));
@@ -288,7 +287,7 @@ export class ApiKeyGuard implements CanActivate {
     };
     if (!requiredScope || backend) (request as any).metricsIdentity = dimensions;
     try {
-      if (meter) await this.consumeQuota(apiKeyRecord.id);
+      if (meter) await this.consumeQuota(apiKeyRecord.id, apiKeyRecord.key, previous?.hash);
       if (meter && (!requiredScope || backend))
         void this.operations?.record(
           { admitted: 1, [reading ? "reads" : "writes"]: 1 },
@@ -303,7 +302,17 @@ export class ApiKeyGuard implements CanActivate {
     // Update usage statistics
 
     // Store API key info in request context
-    (request as any).apiKey = apiKeyRecord;
+    (request as any).credentialHash = previous?.hash ?? credentialHash(apiKeyRecord.key);
+    (request as any).apiKey =
+      previous && !session
+        ? {
+            ...apiKeyRecord,
+            key: apiKey,
+            expiresAt: new Date(
+              Math.min(previous.expiresAt.getTime(), apiKeyRecord.expiresAt?.getTime() ?? Infinity),
+            ),
+          }
+        : apiKeyRecord;
     (request as any).access = policy;
     (request as any).storageUserId = scopedUser;
     if (isContextActive()) setContext("userId", scopedUser);
@@ -323,7 +332,9 @@ export class ApiKeyGuard implements CanActivate {
       record.isActive &&
       record.canRead &&
       (!record.expiresAt || record.expiresAt > new Date()) &&
-      createHash("sha256").update(record.key).digest("hex") === data.credentialHash &&
+      (credentialHash(record.key) === data.credentialHash ||
+        (await previousCredential(this.database.native, { hash: data.credentialHash }))?.id ===
+          record.id) &&
       permits(accessPolicy(record), key, true),
     );
   }
@@ -587,16 +598,32 @@ export class ApiKeyGuard implements CanActivate {
   }
 
   /** Checks all quotas and increments counters in one atomic document update. */
-  private async consumeQuota(apiKeyId: string): Promise<void> {
+  private async consumeQuota(
+    apiKeyId: string,
+    currentSecret: string,
+    previousHash?: string,
+  ): Promise<void> {
     const { filter, update } = quotaConsumption();
-    const result = await this.database.native.collection<{ _id: string }>("api_keys").updateOne(
-      {
-        _id: apiKeyId,
-        isActive: true,
-        ...filter,
-      },
-      update,
-    );
+    // Update slot telemetry within the quota write. A concurrent revocation also invalidates this admission.
+    const seen = previousHash ? "keyRotation.previous.lastUsedAt" : "keyCurrentLastUsedAt";
+    update[0].$set[seen] = "$$NOW";
+    const result = await this.database.native
+      .collection<{ _id: string; [key: string]: any }>("api_keys")
+      .updateOne(
+        {
+          _id: apiKeyId,
+          key: currentSecret,
+          ...(previousHash
+            ? {
+                "keyRotation.previous.hash": previousHash,
+                "keyRotation.previous.expiresAt": { $gt: new Date() },
+              }
+            : {}),
+          isActive: true,
+          ...filter,
+        },
+        update,
+      );
     if (result.matchedCount !== 1)
       throw new ForbiddenException("API key quota exceeded or key disabled");
   }

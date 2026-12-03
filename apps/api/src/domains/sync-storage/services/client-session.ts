@@ -22,7 +22,10 @@ export function issueClientSession(
     "base64url",
   );
   metrics.clientSessions.inc();
-  return { token: `ss_session.${body}.${signature(body, key.key)}`, expiresAt };
+  return {
+    token: `ss_session.${body}.${signature(body, Buffer.byteLength(key.key) > 64 ? key.key : clientSessionSigningKey(key.key))}`,
+    expiresAt,
+  };
 }
 
 /** Decode only to locate the parent record. Authorization must verify the signature afterward. */
@@ -52,20 +55,27 @@ export function readClientSession(token: string): ClientSession {
 /** Recheck expiry and the current parent secret so rotation immediately revokes delegated sessions. */
 export function verifyClientSession(token: string, key: string, now = Date.now()): ClientSession {
   const data = readClientSession(token);
-  const [, body, mac] = token.split(".");
-  const expected = Buffer.from(signature(body, key));
-  const received = Buffer.from(mac);
   if (
-    expected.length !== received.length ||
-    !timingSafeEqual(expected, received) ||
-    data.expiresAt <= now
+    data.expiresAt <= now ||
+    ![clientSessionSigningKey(key), key].some((material) => validSessionMac(token, material))
   )
     throw new UnauthorizedException("Invalid or expired client session");
   return data;
 }
 
-/** Bind the complete encoded claim set to the server-held API credential. */
-function signature(body: string, key: string): string {
+/** A retiring slot can validate short-lived sessions without retaining its old API secret. */
+export function clientSessionSigningKey(secret: string) {
+  return createHmac("sha256", secret).update("sync-store-client-session-signing-key-v2").digest();
+}
+
+export function validSessionMac(token: string, material: string | Buffer) {
+  const [, body, mac] = token.split(".");
+  const expected = Buffer.from(signature(body, material));
+  const supplied = Buffer.from(mac);
+  return expected.length === supplied.length && timingSafeEqual(expected, supplied);
+}
+
+function signature(body: string, key: string | Buffer): string {
   return createHmac("sha256", key)
     .update("sync-store-client-session:" + body)
     .digest("base64url");

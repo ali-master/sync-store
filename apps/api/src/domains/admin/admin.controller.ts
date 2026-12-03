@@ -155,10 +155,22 @@ export class AdminController {
   @Post("keys/:id/rotate")
   @Header("Cache-Control", "no-store")
   @ApiOperation({
-    summary: "Replace a key secret; existing credentials immediately stop authorizing new requests",
+    summary: "Rotate a key immediately or grant a limited overlap to an application key",
   })
-  rotate(@Param("id") id: string, @Req() req: any) {
-    return this.admin.rotateKey(id, req.apiKey.id);
+  rotate(@Param("id") id: string, @Req() req: any, @Body() body?: { graceSeconds?: number }) {
+    return this.admin.rotateKey(id, req.apiKey.id, body?.graceSeconds);
+  }
+
+  @Get("keys/:id/rotation")
+  @Header("Cache-Control", "private, no-store")
+  rotation(@Param("id") id: string, @Req() req: any) {
+    return this.admin.rotationStatus(id, req.apiKey.id);
+  }
+
+  @Post("keys/:id/rotation/revoke")
+  @Header("Cache-Control", "private, no-store")
+  revokePrevious(@Param("id") id: string, @Req() req: any) {
+    return this.admin.revokePreviousKey(id, req.apiKey.id);
   }
 
   @Post("storage")
