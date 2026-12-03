@@ -63,6 +63,18 @@ export class KV {
     }
   }
 
+  async getMany<T = unknown>(keys: readonly string[]): Promise<Array<KvEntry<T> | null>> {
+    if (!Array.isArray(keys) || !keys.length || keys.length > 32)
+      throw new RangeError("A KV batch must contain 1 to 32 keys");
+    for (const key of keys) keyPath(key);
+    const { entries } = await this.client.request<{ entries: Array<KvEntry<T> | null> }>(
+      "POST",
+      this.path,
+      { keys },
+    );
+    return entries;
+  }
+
   put(key: string, value: unknown, options: { ttlSeconds?: number } = {}): Promise<KvKey> {
     const body =
       options.ttlSeconds === undefined ? { value } : { value, ttlSeconds: options.ttlSeconds };

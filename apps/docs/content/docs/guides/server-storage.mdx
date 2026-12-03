@@ -178,3 +178,7 @@ const saved = await counters.put("page-views", { count: 12 }, 4, {
 ```
 
 `delete(id, expectedVersion, { idempotencyKey })` supports the same recovery. A changed method, version, or value with an existing ID returns HTTP 409. The HTTP header is `Idempotency-Key`.
+
+## Read several KV values in one request
+
+Use `const [product, stock] = await kv.getMany(["product/42", "stock/42"])` for values in the same namespace. The returned array follows the requested order, preserves duplicates and returns `null` for missing or expired keys. Each request accepts 1–32 keys and up to 512 KiB of combined JSON values. A key restricted to specific HTTP methods needs `POST` in addition to the `kv:read` permission.

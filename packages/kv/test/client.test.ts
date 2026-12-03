@@ -20,13 +20,16 @@ test("KV sends encoded keys, TTL and cursors to the scoped HTTP endpoint", async
         return Response.json({ message: "denied" }, { status: 403 });
       const key = "a/😀";
       const meta = { key, expiresAt: null };
-      const payload = pathname.endsWith("/keys")
-        ? { keys: [meta], nextCursor: null }
-        : request.method === "DELETE"
-          ? { deleted: true }
-          : request.method === "PUT"
-            ? meta
-            : { ...meta, value: null };
+      const payload =
+        request.method === "POST"
+          ? { entries: [{ ...meta, value: null }, null] }
+          : pathname.endsWith("/keys")
+            ? { keys: [meta], nextCursor: null }
+            : request.method === "DELETE"
+              ? { deleted: true }
+              : request.method === "PUT"
+                ? meta
+                : { ...meta, value: null };
       return Response.json({ payload });
     },
   });
@@ -48,7 +51,18 @@ test("KV sends encoded keys, TTL and cursors to the scoped HTTP endpoint", async
     expect(calls[3].path).toBe("/api/v1/kv/catalog/keys?prefix=a%2F&cursor=a%2F1&limit=3");
     await expect(kv.get("..")).rejects.toThrow("Invalid KV key");
     await expect(kv.put("invalid", NaN)).rejects.toThrow();
-    expect(calls).toHaveLength(6);
+    expect(await kv.getMany(["a/😀", "missing"])).toEqual([
+      { key: "a/😀", expiresAt: null, value: null },
+      null,
+    ]);
+    expect(calls[6]).toEqual({
+      method: "POST",
+      path: "/api/v1/kv/catalog/keys",
+      body: { keys: ["a/😀", "missing"] },
+    });
+    await expect(kv.getMany([])).rejects.toThrow("1 to 32");
+    await expect(kv.getMany(["bad\u0000"])).rejects.toThrow("Invalid KV key");
+    expect(calls).toHaveLength(7);
   } finally {
     server.stop(true);
   }
