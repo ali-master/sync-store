@@ -157,10 +157,10 @@ event delivery, including across replicas.
 ```ts
 import { SyncStore } from "@usex/sync-store";
 
-const { storage, expiresAt } = await SyncStore.connect({
+const connection = await SyncStore.connect({
   serverUrl: "https://sync.example.com",
-  session: async () => {
-    const response = await fetch("/my-app/sync-session", { cache: "no-store" });
+  session: async (signal) => {
+    const response = await fetch("/my-app/sync-session", { cache: "no-store", signal });
     if (!response.ok) throw new Error("Sign in to connect");
     return response.json();
   },
@@ -174,9 +174,9 @@ renewing a session or rotating the same parent key retains that scope. A differe
 user, branch, key or access policy uses another scope. On logout, close the old
 client before connecting as another user.
 
-Session renewal is explicit: before `expiresAt`, close the old client and call
-`SyncStore.connect()` again. Persisted queued work is recovered with the same scope.
-No automatic renewal or cross-scope transfer of queued writes is performed.
+The SDK calls the session provider again shortly before expiry. All HTTP transports share one in-flight renewal, including encrypted exchanges and history requests. An HTTP 401 or an unauthorized socket handshake can trigger one renewal and retry. A mutation keeps its original idempotency key. A live socket reconnects with the replacement token and the same cache and outbox.
+
+Read `connection.expiresAt` for the latest expiry. Closing the client or going offline cancels the renewal timer. A different user, branch or cache scope stops delivery and leaves the original queue intact. After an account switch, create a new client for that identity. Set `autoRenew: false` to manage renewal yourself.
 
 ## Typed keys and runtime validation
 
