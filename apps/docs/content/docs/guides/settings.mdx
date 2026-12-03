@@ -69,7 +69,7 @@ The single sign-on client secret and the metrics token are write-only. After you
 
 Settings the API needs before it can read the database cannot be stored there. Set these in the environment and restart to change them:
 
-`DATABASE_URL`, `REDIS_URL`, `SOCKET_IO_PREFIX`, `JWT_SECRET`, `CSRF_SECRET`, `PORT`, `TRUSTED_PROXY_CIDRS`, and the TLS overlay settings `TLS_CERT_DIR` and `TLS_BIND_ADDRESS`.
+`DATABASE_URL`, `REDIS_URL`, `SOCKET_IO_PREFIX`, `JWT_SECRET`, `CSRF_SECRET`, `PORT`, `TRUSTED_PROXY_CIDRS`, `SYNC_TRANSPORT_KEY_FILE`, and the TLS overlay settings `TLS_CERT_DIR` and `TLS_BIND_ADDRESS`.
 
 The API also validates the environment when it starts. A half-configured single sign-on provider in the environment stops the API from starting, with a message that names the missing setting.
 

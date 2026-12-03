@@ -7,7 +7,7 @@ description: Routes, credential headers, response envelopes and transport semant
 
 `/api/v1`
 
-Every request requires `x-api-key`, `x-user-id` and `x-instance-id`. A write-capable key is required for PUT and DELETE.
+The storage requests below require `x-api-key`, `x-user-id` and `x-instance-id`. A write-capable key is required for PUT and DELETE.
 
 | Method | Path                | Result                                                         |
 | ------ | ------------------- | -------------------------------------------------------------- |
@@ -19,6 +19,15 @@ Every request requires `x-api-key`, `x-user-id` and `x-instance-id`. A write-cap
 | DELETE | `/clear`            | Delete all items belonging to the supplied user; 204 response. |
 
 URL-encode keys when placing them in paths. Clear affects the user's server-side store, not just one client's local namespace.
+
+## Encrypted SDK exchange
+
+When the API has a transport seed, SDK clients can use
+`POST /api/v1/transport/exchange` over HTTPS. The outer request carries an
+OHTTP envelope. Storage credentials, method, path and JSON travel inside it.
+The API authenticates the inner operation and encrypts its response.
+Use the SDK with the API's pinned public key for storage, history, versioning
+and conflict operations. [Transport encryption](/docs/guides/transport-encryption)
 
 ## MCP endpoint
 
