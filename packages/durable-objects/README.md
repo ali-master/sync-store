@@ -16,6 +16,8 @@ const result = await counters.transaction("page-views", (current) => ({
 console.log(result.value?.count);
 ```
 
+Reads, including listings, use majority-committed data on the MongoDB primary. Writes wait for majority acknowledgement. Each page is a separate read and can reflect writes committed between pages.
+
 The handler runs in your process and may execute again if another writer wins. Keep it free of external side effects. The default limit is five attempts. Pass `{ maxAttempts: 1 }` as the third argument to try once, or choose any limit up to 20. A handler exception, timeout, or network failure is returned to the caller. After a lost response, read the object to inspect its latest state before deciding whether to retry.
 
 Use `get(id)`, `put(id, value, expectedVersion)`, and `delete(id, expectedVersion)` for explicit compare-and-swap. A new ID starts at version zero. A delete at version zero on a never-created ID returns the same empty state. Every stored write or deletion increments the version. A deletion keeps the revision as a tombstone, so recreating a deleted object requires its latest revision. JSON `null` is an existing value when `exists` is true. To delete in a transaction, return `{ delete: true }`.
