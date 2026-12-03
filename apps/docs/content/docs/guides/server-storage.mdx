@@ -37,21 +37,20 @@ bun run --cwd packages/kv build
 bun run --cwd packages/durable-objects build
 ```
 
-To use this checkout in a separate backend before a registry release, pack the three local
-workspaces. These commands create archives in a temporary directory, then install them together
-so the server clients resolve the shared SDK version from the same checkout.
+To use this checkout in a separate backend before a registry release, set `backend` to that project's
+absolute path. Pack all three workspaces so both clients use the shared SDK version from this checkout.
+Keep the archives with the consuming project for reproducible installs.
 
 ```sh
-archives=$(mktemp -d)
+backend=/absolute/path/to/your/backend
+archives="$backend/vendor/sync-store"
+mkdir -p "$archives"
 (cd packages/client-sdk && bun pm pack --filename "$archives/sdk.tgz")
 (cd packages/kv && bun pm pack --filename "$archives/kv.tgz")
 (cd packages/durable-objects && bun pm pack --filename "$archives/durable-objects.tgz")
-cd /path/to/your/backend
-npm install "$archives/sdk.tgz" "$archives/kv.tgz" "$archives/durable-objects.tgz"
+cd "$backend"
+npm install ./vendor/sync-store/sdk.tgz ./vendor/sync-store/kv.tgz ./vendor/sync-store/durable-objects.tgz
 ```
-
-For reproducible installs across machines, keep the archives with the consuming project
-or publish the same versions to its package registry.
 
 The following examples read `SYNC_STORE_URL` and `SYNC_STORE_API_KEY` from your
 application's environment. Use the HTTPS origin or versioned API base path.
@@ -131,6 +130,12 @@ a never-created ID at version zero leaves it absent. In a transaction, return
 Call `list({ limit, after })` for IDs, versions and update times of live
 objects. Set `after` to the previous page's `nextCursor`. Both packages return
 50 entries by default and accept a limit of 1 through 100.
+
+Both listing endpoints read metadata from compound MongoDB indexes. In a MongoDB 9
+fixture with more than 50 matching entries, the first and next 50-entry pages
+each examined 51 index entries and fetched zero stored documents. The extra entry
+determines whether another page exists. Fetch an individual key or object when
+its JSON value is needed.
 
 ## Names and value limits
 
