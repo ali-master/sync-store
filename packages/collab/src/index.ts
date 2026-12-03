@@ -28,17 +28,23 @@ export class CollaborativeDocument<T extends Record<string, unknown>> {
   ) {
     if (!/^[a-zA-Z0-9_-]{1,64}$/.test(id)) throw new TypeError("Invalid document id");
     this.prefix = "collab/" + id + "/";
-    this.unsubscribe.push(store.on("change", ({ key, newValue }) => {
-      if (key && newValue != null) this.receive(key, newValue);
-    }));
+    this.unsubscribe.push(
+      store.on("change", ({ key, newValue }) => {
+        if (key && newValue != null) this.receive(key, newValue);
+      }),
+    );
     // A snapshot refresh may replace many keys without emitting an individual event per edit.
-    this.unsubscribe.push(store.on("status", ({ ready, state }) => {
-      if (ready && state === "synced") this.refresh();
-    }));
+    this.unsubscribe.push(
+      store.on("status", ({ ready, state }) => {
+        if (ready && state === "synced") this.refresh();
+      }),
+    );
     this.refresh();
   }
 
-  get value(): A.Doc<T> { return this.doc; }
+  get value(): A.Doc<T> {
+    return this.doc;
+  }
 
   subscribe(listener: (doc: A.Doc<T>) => void): () => void {
     this.listeners.add(listener);
@@ -57,7 +63,7 @@ export class CollaborativeDocument<T extends Record<string, unknown>> {
     try {
       if (typeof value !== "string" || value.length > Math.ceil(maxBytes / 3) * 4)
         throw new Error("Invalid collaborative change size");
-      const bytes = Uint8Array.from(atob(value), char => char.charCodeAt(0));
+      const bytes = Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
       if (bytes.length > maxBytes || this.prefix + A.decodeChange(bytes).hash !== key)
         throw new Error("Collaborative change hash mismatch");
       [this.doc] = A.applyChanges(this.doc, [bytes]);

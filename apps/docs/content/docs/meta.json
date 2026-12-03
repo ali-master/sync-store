@@ -18,6 +18,7 @@
     "guides/server-storage",
     "guides/react",
     "guides/offline-sync",
+    "guides/collab",
     "guides/idempotency",
     "guides/multi-tenancy",
     "guides/branches-and-commits",
