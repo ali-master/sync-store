@@ -61,6 +61,7 @@ const sections = [
   "kv",
   "queues",
   "durable-objects",
+  "project-backups",
   "keys",
   "projects",
   "tenants",

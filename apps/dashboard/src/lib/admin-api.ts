@@ -6,6 +6,7 @@ export type AdminRequest = (
   body?: unknown,
   key?: string,
   signal?: AbortSignal,
+  timeoutMs?: number,
 ) => Promise<any>;
 
 export class AdminRequestError extends Error {
@@ -22,12 +23,19 @@ export function useAdminRequest(token: string): AdminRequest {
   const instance = useRef(crypto.randomUUID());
 
   /** Call only this dashboard's API origin; never persist credentials in web storage. */
-  return async function request(path, method = "GET", body, key = token, signal) {
+  return async function request(
+    path,
+    method = "GET",
+    body,
+    key = token,
+    signal,
+    timeoutMs = 15000,
+  ) {
     const response = await fetch("/api/v1/admin/" + path, {
       method,
       signal: signal
-        ? AbortSignal.any([signal, AbortSignal.timeout(15000)])
-        : AbortSignal.timeout(15000),
+        ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)])
+        : AbortSignal.timeout(timeoutMs),
       cache: "no-store",
       headers: {
         Authorization: "Bearer " + key,

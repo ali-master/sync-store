@@ -9,6 +9,7 @@ export const sections = [
   ["storage", "Data explorer", "▤"],
   ["queues", "Queues", "≡"],
   ["kv", "Key-value storage", "▤"],
+  ["project-backups", "Project backups", "↥"],
   ["durable-objects", "Durable Objects", "◫"],
   ["keys", "API keys", "⌘"],
   ["tenants", "Tenants", "◎"],
@@ -43,6 +44,8 @@ export const descriptions: Record<string, string> = {
   storage: "Inspect and edit JSON across users. Changes use the live synchronization pipeline.",
   queues: "Inspect jobs that exhausted their delivery attempts.",
   kv: "Browse namespaced JSON values, update keys and manage their expiry.",
+  "project-backups":
+    "Export a project snapshot or preview an archive before restoring it into a new project.",
   "durable-objects": "Read object state and apply changes against its current revision.",
   keys: "Issue application credentials and control their access. Secrets are shown only on creation or rotation.",
   sessions:
