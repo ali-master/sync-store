@@ -483,7 +483,7 @@ export class HttpTransport extends BaseTransport {
   async subscribe(keys: string[]): Promise<void> {
     keys.forEach((key) => this.subscribedKeys.add(key));
 
-    if (this.isConnected() && !this.pollingInterval) {
+    if (this.isConnected() && this.subscribedKeys.size && !this.pollingInterval) {
       this.startPolling();
     }
 

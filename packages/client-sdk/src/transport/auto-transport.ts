@@ -528,10 +528,10 @@ export class AutoTransport extends BaseTransport {
 
   async unsubscribe(keys: string[]): Promise<void> {
     keys.forEach((key) => this.subscriptions.delete(key));
-    if (!this.activeTransport) {
-      throw new Error("No active transport");
-    }
-    return this.activeTransport.unsubscribe(keys);
+    await Promise.all([
+      this.primaryTransport?.unsubscribe(keys),
+      this.fallbackTransport?.unsubscribe(keys),
+    ]);
   }
 
   /**

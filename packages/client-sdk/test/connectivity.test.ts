@@ -220,3 +220,27 @@ test("mid-write interruption stays offline, emits one disconnect and retries the
     server.stop(true);
   }
 });
+
+test("document subscription releases preserve other observers and explicit application subscriptions", async () => {
+  const client = new SyncStore({ userId: "leases", mode: "http", autoConnect: false });
+  const transport = (client as any).transport;
+  const keys = transport.subscribedKeys as Set<string>;
+  const release = client.retainSubscription("*", () => {});
+  const releaseOther = client.retainSubscription("*", () => {});
+  try {
+    await client.subscribe(["*"]);
+    await transport.subscribe(["*"]);
+    await client.unsubscribe(["*"]);
+    expect(keys.has("*")).toBe(true);
+    release();
+    release();
+    expect(keys.has("*")).toBe(true);
+    await client.subscribe(["*"]);
+    releaseOther();
+    expect(keys.has("*")).toBe(true);
+    await client.unsubscribe(["*"]);
+    expect(keys.size).toBe(0);
+  } finally {
+    client.destroy();
+  }
+});

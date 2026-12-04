@@ -168,6 +168,7 @@ export class SyncStore<
   private analytics: Analytics;
   private logger: ClientLogger;
   private subscriptions = new Set<string>();
+  private readonly subscriptionUsers = new Map<string, number>();
   private syncFilter?: SyncFilter;
   private writesDuringSync?: Set<string | null>;
   private syncInProgress = new Map<string, Promise<any>>();
@@ -363,7 +364,9 @@ export class SyncStore<
       assertActive();
       await this.syncLocalStorageItems();
       assertActive();
-      await this.transport.subscribe([...this.subscriptions]);
+      await this.transport.subscribe([
+        ...new Set([...this.subscriptions, ...this.subscriptionUsers.keys()]),
+      ]);
       assertActive();
       if (!this.isConnected()) throw new Error("Disconnected during initialization");
       this.initialized = true;
@@ -824,10 +827,30 @@ export class SyncStore<
    */
   async unsubscribe(keys: string[]): Promise<void> {
     keys.forEach((key) => this.subscriptions.delete(key));
-
-    if (this.isConnected()) await this.transport.unsubscribe(keys);
+    await this.transport.unsubscribe(keys.filter((key) => !this.subscriptionUsers.has(key)));
 
     this.analytics.track("unsubscribed", { keysCount: keys.length });
+  }
+
+  /** Acquire an independent subscription for a component or document. Release it once on teardown. */
+  retainSubscription(key: string, onError: (error: Error) => void): () => void {
+    if (this.closed) throw new Error("Client is closed");
+    const count = this.subscriptionUsers.get(key) ?? 0;
+    this.subscriptionUsers.set(key, count + 1);
+    if (!count && !this.subscriptions.has(key) && this.isConnected())
+      void this.transport.subscribe([key]).catch(onError);
+    let active = true;
+    return () => {
+      if (!active) return;
+      active = false;
+      const remaining = this.subscriptionUsers.get(key)! - 1;
+      if (remaining) this.subscriptionUsers.set(key, remaining);
+      else {
+        this.subscriptionUsers.delete(key);
+        if (!this.closed && !this.subscriptions.has(key))
+          void this.transport.unsubscribe([key]).catch(onError);
+      }
+    };
   }
 
   /**
