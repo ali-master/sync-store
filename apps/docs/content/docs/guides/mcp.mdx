@@ -165,7 +165,7 @@ These need an administrator key and are recorded in the audit log like the same 
 | `admin-report`             | The health, usage and changes [reports](/docs/guides/operational-reports).                   |
 | `admin-create-key`         | Create an API key. Returns its secret once.                                                  |
 | `admin-update-key`         | Change a key's permissions, quotas or restrictions.                                          |
-| `admin-rotate-key`         | Replace a key's secret. The old secret stops working at once.                                |
+| `admin-rotate-key` | Replace a secret immediately, or pass `graceSeconds` for an application-key overlap of up to seven days. |
 | `admin-create-project`     | Create a project.                                                                            |
 | `admin-create-tenant`      | Create a tenant and its administrator key. Platform administrator only.                      |
 | `admin-update-tenant`      | Suspend or resume a tenant. Platform administrator only.                                     |
