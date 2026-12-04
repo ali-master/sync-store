@@ -24,22 +24,24 @@ export class ApiKeyQuotaService {
     ]);
   }
 
-  @Cron(CronExpression.EVERY_MINUTE, { timeZone: "UTC" })
+  // The scheduler uses the API host clock; MongoDB chooses the window with $$NOW.
+  // Run idle-key maintenance just after rollover so small clock differences do not skip a window.
+  @Cron("2 * * * * *", { timeZone: "UTC" })
   async resetMinuteQuotas() {
     await this.reset("currentMinuteUsage");
   }
 
-  @Cron(CronExpression.EVERY_HOUR, { timeZone: "UTC" })
+  @Cron("2 0 * * * *", { timeZone: "UTC" })
   async resetHourQuotas() {
     await this.reset("currentHourUsage");
   }
 
-  @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT, { timeZone: "UTC" })
+  @Cron("2 0 0 * * *", { timeZone: "UTC" })
   async resetDailyQuotas() {
     await this.reset("currentDailyUsage");
   }
 
-  @Cron("0 0 1 * *", { timeZone: "UTC" })
+  @Cron("2 0 0 1 * *", { timeZone: "UTC" })
   async resetMonthlyQuotas() {
     await this.reset("currentMonthlyUsage");
   }
