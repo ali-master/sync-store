@@ -267,3 +267,17 @@ Assistants, command-line tools and hosted connectors are not browsers and need n
 | `Branch does not exist`                                          | Create the branch with `create-branch`, or use `main`.                             |
 | `Required API key scope: admin`                                  | An `admin-…` tool was called with an application key.                              |
 | `API key quota exceeded or key disabled`                         | The key reached a quota. Raise it under **API keys**, or wait for the next window. |
+
+## Backend operations and incremental sync
+
+Use `kv-get`, `kv-get-many`, `kv-list`, `kv-put` and `kv-delete` with a backend namespace. Durable object reads and writes use `object-get`, `object-list`, `object-put` and `object-delete`. Supply the expected version and request ID on a durable mutation. Queue workers use `queue-send`, `queue-claim`, `queue-ack` and `queue-retry`. Use `queue-failed` to inspect exhausted jobs. Each uses the corresponding backend scope and namespace grant.
+
+Use `sync-snapshot` for the first checkpoint and `sync-changes` to continue with its cursor. Trusted integrations can use `issue-client-session` to obtain a short-lived credential scoped to one user and branch. Offline detection and reconnect events run inside each client SDK instance. Transport encryption and encryption at rest apply at their respective boundaries.
+
+Administrators can inspect key rotation with `admin-key-rotation-status` and end the overlap with `admin-key-revoke-previous`. For project archives, use `admin-backup-export` to export, or `admin-backup-begin`, `admin-backup-upload`, `admin-backup-preview`, `admin-backup-inspect` and `admin-backup-restore` to stage and restore.
+
+## Activity and permissions
+
+Open **MCP activity** in the dashboard with a tenant-wide administrator credential. Select a tool, resource or prompt to disable it or limit execution to specific API key IDs. An empty list permits keys that already satisfy the operation’s access policy.
+
+The hourly chart summarizes the past 24 hours. Execution history pages backward through recorded events. A start and its outcome share an invocation ID. The MongoDB time-series collection `mcp_events` stores timestamps, tenant, project, key ID, operation, status and elapsed time. Tool arguments, results and credentials are excluded.
