@@ -5,6 +5,7 @@ function replica() {
   const values = new Map<string, string>();
   const listeners = new Map<string, Set<(event: any) => void>>();
   const store = {
+    retainSubscription: () => () => {},
     getAllKeys: () => [...values.keys()],
     getItem: (key: string) => values.get(key),
     async setItem(key: string, value: string) {
@@ -84,4 +85,33 @@ test("changes from one handle serialize, rejected writes leave it editable", asy
       d.title = "x";
     }),
   ).rejects.toThrow("closed");
+});
+
+test("an uncertain write and its successor can arrive in either order without reusing an actor sequence", async () => {
+  const local = replica(),
+    remote = replica(),
+    localDoc = local.open(),
+    remoteDoc = remote.open();
+  const save = local.store.setItem;
+  const uncertain = new Map<string, string>();
+  local.store.setItem = async (key, value) => {
+    uncertain.set(key, value);
+    throw new Error("local cache quota after outbox persistence");
+  };
+  await expect(
+    localDoc.change((d) => {
+      d.title = "queued";
+    }),
+  ).rejects.toThrow("quota");
+  local.store.setItem = save;
+  await localDoc.change((d) => {
+    d.notes = "next";
+  });
+  for (const [key, value] of [...local.values, ...uncertain])
+    await remote.store.setItem(key, value);
+  for (const [key, value] of uncertain) await local.store.setItem(key, value);
+  expect(remoteDoc.value).toEqual({ title: "queued", notes: "next" });
+  expect(localDoc.value).toEqual(remoteDoc.value);
+  localDoc.close();
+  remoteDoc.close();
 });

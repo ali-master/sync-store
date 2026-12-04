@@ -1,7 +1,7 @@
 import * as A from "@automerge/automerge";
 import type { SyncStore } from "@usex/sync-store";
 
-type Storage = Pick<SyncStore, "setItem" | "getItem" | "getAllKeys" | "on">;
+type Storage = Pick<SyncStore, "setItem" | "getItem" | "getAllKeys" | "on" | "retainSubscription">;
 const maxBytes = 64 * 1024;
 
 function encode(bytes: Uint8Array) {
@@ -13,7 +13,7 @@ function encode(bytes: Uint8Array) {
 /** One immutable storage key per edit allows disconnected replicas to publish independent changes. */
 export class CollaborativeDocument<T extends Record<string, unknown>> {
   private doc = A.init<T>();
-  private readonly actor = A.getActorId(this.doc);
+  private actor = A.getActorId(this.doc);
   private readonly prefix: string;
   private readonly seen = new Set<string>();
   private readonly listeners = new Set<(doc: A.Doc<T>) => void>();
@@ -28,15 +28,19 @@ export class CollaborativeDocument<T extends Record<string, unknown>> {
   ) {
     if (!/^[a-zA-Z0-9_-]{1,64}$/.test(id)) throw new TypeError("Invalid document id");
     this.prefix = "collab/" + id + "/";
+    // Edit hashes are unknown before delivery. HTTP polling needs to observe newly created keys.
+    this.unsubscribe.push(store.retainSubscription("*", onError));
     this.unsubscribe.push(
       store.on("change", ({ key, newValue }) => {
         if (key && newValue != null) this.receive(key, newValue);
       }),
     );
     // A snapshot refresh may replace many keys without emitting an individual event per edit.
+    let readyBefore = false;
     this.unsubscribe.push(
-      store.on("status", ({ ready, state }) => {
-        if (ready && state === "synced") this.refresh();
+      store.on("status", ({ ready }) => {
+        if (ready && !readyBefore) this.refresh();
+        readyBefore = ready;
       }),
     );
     this.refresh();
@@ -88,7 +92,14 @@ export class CollaborativeDocument<T extends Record<string, unknown>> {
       if (bytes.length > maxBytes) throw new RangeError("Collaborative change exceeds 64 KiB");
       const key = this.prefix + A.decodeChange(bytes).hash;
       const value = encode(bytes);
-      await this.store.setItem(key, value);
+      try {
+        await this.store.setItem(key, value);
+      } catch (error) {
+        // The outbox can survive a failed local cache write. Never issue another change with
+        // the same actor sequence while this change's eventual delivery is uncertain.
+        if (!this.seen.has(key)) this.actor = A.getActorId(A.init<T>());
+        throw error;
+      }
       this.receive(key, value);
     });
     this.pending = run.catch(() => {});
