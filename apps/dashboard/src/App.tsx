@@ -19,6 +19,7 @@ import { SettingsPage } from "./pages/settings";
 import { AboutPage } from "./pages/about";
 import { VersioningPage } from "./pages/versioning";
 import { ProjectBackupsPage } from "./pages/project-backups";
+import { McpPage } from "./pages/mcp";
 import { ServerStoragePage } from "./pages/server-storage";
 
 /** Manage a single installation with a memory-only administrator credential. */
@@ -72,6 +73,7 @@ export default function App({ section }: { section: string }) {
         "usage",
         "changes",
         "versioning",
+        "mcp",
         "kv",
         "queues",
         "durable-objects",
@@ -180,6 +182,8 @@ export default function App({ section }: { section: string }) {
         )}
         {section === "connect" ? (
           <ConnectApp />
+        ) : section === "mcp" ? (
+          <McpPage />
         ) : section === "queues" || section === "kv" || section === "durable-objects" ? (
           <ServerStoragePage kind={section} />
         ) : section === "project-backups" ? (
