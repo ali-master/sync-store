@@ -2,6 +2,8 @@ import { QueuesModule } from "../queues/queues.module";
 import { KvModule } from "../kv/kv.module";
 import { DurableObjectsModule } from "../durable-objects/durable-objects.module";
 import { ServerStorageAdminController } from "./server-storage.controller";
+import { ProjectBackupsController } from "../project-backups/project-backups.controller";
+import { ProjectBackupsService } from "../project-backups/project-backups.service";
 import { Module } from "@nestjs/common";
 import { SyncStorageModule } from "../sync-storage/sync-storage.module";
 import { AdminController } from "./admin.controller";
@@ -17,12 +19,13 @@ import { SsoService } from "./sso.service";
   imports: [SyncStorageModule, KvModule, DurableObjectsModule, QueuesModule],
   controllers: [
     AdminController,
+    ProjectBackupsController,
     ServerStorageAdminController,
     SetupController,
     SsoController,
     SettingsController,
   ],
-  providers: [AdminService, AdminGuard, SetupService, SsoService],
+  providers: [ProjectBackupsService, AdminService, AdminGuard, SetupService, SsoService],
   exports: [AdminService],
 })
 export class AdminModule {}

@@ -11,6 +11,7 @@ x-environment: &environment
   API_URL: ${API_URL:-http://localhost:3000}
   JWT_SECRET: ${JWT_SECRET:?Generate the root .env first}
   CSRF_SECRET: ${CSRF_SECRET:?Generate the root .env first}
+  PROJECT_BACKUP_SECRET: ${PROJECT_BACKUP_SECRET:-}
   NODE_ENV: production
   PORT: "3000"
   REDIS_URL: redis://redis:6379
