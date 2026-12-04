@@ -21,11 +21,11 @@ Browsers that report offline pause HTTP, encrypted exchanges, subscription polli
 const online = storage.getConnectionInfo().isOnline;
 const stop = storage.on("offline", ({ timestamp }) => showOfflineBadge(timestamp));
 storage.on("reconnect-attempt", ({ attempt, delay }) => showRetry(attempt, delay));
-storage.on("reconnect", () => hideOfflineBadge()); // Queue and cache are ready.
+storage.on("reconnect", () => hideOfflineBadge()); // The connection and cache are ready.
 stop(); // Unsubscribe this listener.
 ```
 
-`online` reports network availability. Use `getStatus().ready` to determine whether the API has acknowledged pending work and reconciliation has finished. Native apps and tests can pass `connectivity: { isOnline, subscribe }`; the subscription receives a boolean and returns a cleanup function.
+`online` reports network availability. `getStatus().ready` reports that connection initialization and cache reconciliation have finished. To show “all changes saved”, observe `status` and check `ready && pendingCount === 0`. Writes queued during reconnection can still be pending when `reconnect` fires. Native apps and tests can pass `connectivity: { isOnline, subscribe }`. The subscription receives a boolean and returns a cleanup function.
 
 ## Delivery is at least once
 
