@@ -290,6 +290,7 @@ export class SyncStore<
       },
       this.config.userId,
       this.config.instanceId,
+      this.connectivity,
     );
 
     // Set up event listeners

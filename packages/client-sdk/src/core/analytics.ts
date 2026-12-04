@@ -1,4 +1,10 @@
-import type { AnalyticsConfig, AnalyticsEvent, PerformanceMetrics } from "../types";
+import { browserConnectivity } from "./network-manager";
+import type {
+  AnalyticsConfig,
+  AnalyticsEvent,
+  PerformanceMetrics,
+  ConnectivitySignal,
+} from "../types";
 import { EventEmitter } from "./event-emitter";
 import { Logger } from "../utils/logger";
 
@@ -17,11 +23,14 @@ export class Analytics extends EventEmitter<{
   private sessionStart: number;
   private flushInterval?: NodeJS.Timeout;
   private performanceMonitorInterval?: NodeJS.Timeout;
+  private stopNetwork?: () => void;
+  private networkAbort = new AbortController();
 
   constructor(
     private config: AnalyticsConfig,
     private userId: string,
     private instanceId: string,
+    private connectivity: ConnectivitySignal = browserConnectivity,
   ) {
     super();
 
@@ -32,7 +41,7 @@ export class Analytics extends EventEmitter<{
       syncLatency: [],
       memoryUsage: 0,
       operationTimes: {},
-      isOnline: true,
+      isOnline: connectivity.isOnline(),
       errorCount: {
         network: 0,
         server: 0,
@@ -45,6 +54,15 @@ export class Analytics extends EventEmitter<{
       cacheHitRate: 0,
     };
 
+    if (config.enabled && config.endpoint)
+      this.stopNetwork = connectivity.subscribe((online) => {
+        this.performanceMetrics.isOnline = online;
+        if (!online) this.networkAbort.abort();
+        else {
+          this.networkAbort = new AbortController();
+          void this.flush();
+        }
+      });
     if (config.enabled) {
       this.startFlushInterval();
       if (config.trackPerformance) {
@@ -68,6 +86,8 @@ export class Analytics extends EventEmitter<{
       sessionId: this.sessionId,
     };
 
+    if (this.config.endpoint && !this.connectivity.isOnline() && this.eventQueue.length >= 200)
+      return;
     this.eventQueue.push(event);
     this.emit("event-tracked", event);
 
@@ -248,7 +268,12 @@ export class Analytics extends EventEmitter<{
    * Flush events to analytics endpoint
    */
   async flush(): Promise<void> {
-    if (!this.config.enabled || this.eventQueue.length === 0) return;
+    if (
+      !this.config.enabled ||
+      this.eventQueue.length === 0 ||
+      (this.config.endpoint && !this.connectivity.isOnline())
+    )
+      return;
 
     const events = [...this.eventQueue];
     this.eventQueue = [];
@@ -281,6 +306,7 @@ export class Analytics extends EventEmitter<{
     if (!this.config.endpoint) return;
 
     const response = await fetch(this.config.endpoint, {
+      signal: this.networkAbort.signal,
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -478,6 +504,7 @@ export class Analytics extends EventEmitter<{
    * Clean up resources
    */
   destroy(): void {
+    this.stopNetwork?.();
     if (this.flushInterval) {
       clearInterval(this.flushInterval);
       this.flushInterval = undefined;

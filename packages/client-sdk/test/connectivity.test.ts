@@ -244,3 +244,41 @@ test("document subscription releases preserve other observers and explicit appli
     client.destroy();
   }
 });
+
+test("configured telemetry defers uploads while explicitly offline", async () => {
+  const net = reachability(false);
+  let uploads = 0;
+  const server = Bun.serve({
+    port: 0,
+    fetch(req) {
+      if (req.method === "POST") uploads++;
+      return Response.json([]);
+    },
+  });
+  const client = new SyncStore({
+    serverUrl: server.url.href,
+    userId: "analytics-test",
+    autoConnect: false,
+    connectivity: net.signal,
+    analytics: {
+      enabled: true,
+      endpoint: server.url.href,
+      trackPerformance: false,
+      trackUsage: true,
+      trackErrors: true,
+      batchSize: 1,
+      flushInterval: 5,
+    },
+  });
+  try {
+    await client.setItem("queued", 1);
+    client.getItem("queued");
+    await Bun.sleep(16);
+    expect(uploads).toBe(0);
+    net.change(true);
+    await until(() => uploads > 0);
+  } finally {
+    client.destroy();
+    server.stop(true);
+  }
+});
