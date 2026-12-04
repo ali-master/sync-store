@@ -232,12 +232,13 @@ export class AdminService {
     if (!Number.isInteger(page) || page < 1 || page > 10000)
       throw new BadRequestException("Invalid page");
     if (resource === "sessions") {
+      const selectedUser = scopedUser || (query.userId ? this.adminUser(query.userId, tenant) : null);
       const q = query.q ? identifier(query.q, "search").toLowerCase() : "";
       const rows = (await this.gateway.getSessions())
         .filter(
           (session) =>
             (!tenant || storageTenant(session.userId) === tenant) &&
-            (!(scopedUser || query.userId) || session.userId === (scopedUser || query.userId)) &&
+            (!selectedUser || session.userId === selectedUser) &&
             [session.userId, session.instanceId, session.socketId].some((value) =>
               value.toLowerCase().includes(q),
             ),
