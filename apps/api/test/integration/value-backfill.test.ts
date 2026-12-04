@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { MongoClient } from "mongodb";
+import { BSON, Long, MongoClient } from "mongodb";
 import { randomBytes } from "node:crypto";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -40,6 +40,14 @@ test.skipIf(!process.env.TEST_DATABASE_URL)(
         { _id: "a", owner: '["private","p"]', json: '"secret"' },
         { _id: "b", owner: '[null,"p"]', json: '"public"' },
       ]);
+      const objectOwner = JSON.stringify([JSON.stringify(["private", "p"]), "jobs", "one"]);
+      const receiptId = JSON.stringify([objectOwner, "op"]);
+      const receipts = db
+        .db()
+        .collection<{ _id: string; result: unknown; sealedResult?: string }>(
+          "durable_object_receipts",
+        );
+      await receipts.insertOne({ _id: receiptId, result: { count: Long.fromNumber(7) } });
       const env = {
         ...process.env,
         DATABASE_URL: url.href,
@@ -69,7 +77,7 @@ test.skipIf(!process.env.TEST_DATABASE_URL)(
       expect((await run(false)).rows.kv_entries).toBe(1);
       expect((await kv.findOne({ _id: "a" }))?.json).toBe('"secret"');
       expect(await db.db().collection("tenant_value_key_versions").countDocuments()).toBe(0);
-      expect((await run(true)).rows.kv_entries).toBe(1);
+      expect((await run(true)).rows).toMatchObject({ kv_entries: 1, durable_object_receipts: 1 });
       expect(contexts).toEqual([
         { service: "sync-store", tenant: "private" },
         { service: "sync-store", tenant: "private" },
@@ -77,7 +85,18 @@ test.skipIf(!process.env.TEST_DATABASE_URL)(
       returnedKey = randomBytes(32);
       await expect(run(true)).rejects.toThrow("different material");
       await installValueKeys(config, async () => Buffer.from(key));
-      expect((await encryptExisting(db, "private", true)).kv_entries).toBe(0);
+      expect(await encryptExisting(db, "private", true)).toMatchObject({
+        kv_entries: 0,
+        durable_object_receipts: 0,
+      });
+      const receipt = await receipts.findOne({ _id: receiptId });
+      expect(receipt?.result).toBeNull();
+      const saved = BSON.deserialize(
+        Buffer.from(openValue("private", receipt!.sealedResult!), "base64"),
+        { promoteValues: false },
+      );
+      expect(Long.isLong(saved.result.count)).toBe(true);
+      expect(saved.result.count.toNumber()).toBe(7);
       expect(openValue("private", (await kv.findOne({ _id: "a" }))!.json)).toBe('"secret"');
       expect((await kv.findOne({ _id: "b" }))?.json).toBe('"public"');
       await kv.updateOne({ _id: "a" }, { $set: { json: "ssenc1.one.broken" } });

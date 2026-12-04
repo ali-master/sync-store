@@ -34,8 +34,10 @@ function owner(collection: string, row: Document) {
 }
 // A receipt embeds its scope as the first JSON array element. Escape each nesting level exactly as the writer does.
 const arrayStringPrefix = (text: string) => "[" + JSON.stringify(text).slice(0, -1);
-const anchored = (prefix: string) => new RegExp("^" + RegExp.escape(prefix));
-function candidates(collection: string, tenant: string): Filter<Document> {
+const anchored = (prefix: string) =>
+  new RegExp("^" + prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+type StoredRow = Document & { _id: string };
+function candidates(collection: string, tenant: string): Filter<StoredRow> {
   const backend = "[" + JSON.stringify(tenant === "default" ? null : tenant) + ",";
   if (["kv_entries", "durable_objects", "queue_jobs"].includes(collection))
     return { owner: anchored(backend) };
@@ -61,7 +63,7 @@ export async function encryptExisting(client: MongoClient, tenant: string, apply
   const totals: Record<string, number> = {};
   const db = client.db();
   for (const [name, names] of Object.entries(fields)) {
-    const rows = db.collection<Document>(name);
+    const rows = db.collection<StoredRow>(name);
     totals[name] = 0;
     for await (const { _id } of rows
       .find(candidates(name, tenant), { projection: { _id: 1 } })
