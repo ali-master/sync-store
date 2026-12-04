@@ -269,7 +269,7 @@ const parsed = (body: string) => {
 
 test("every tool is described for the model and says whether it changes anything", async () => {
   const registry = moduleRef.get(McpRegistry);
-  expect(registry.tools).toHaveLength(39);
+  expect(registry.tools).toHaveLength(44);
   for (const tool of registry.tools) {
     expect(tool.options.description!.length, tool.name).toBeGreaterThan(60);
     expect(tool.options.title, tool.name).toBeTruthy();

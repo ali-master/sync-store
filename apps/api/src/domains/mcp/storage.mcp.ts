@@ -1,3 +1,5 @@
+import { delegatedSession } from "../sync-storage/services/client-session";
+import { feedReader } from "../sync-storage/repositories/change-feed";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { CommandBus, QueryBus } from "@nestjs/cqrs";
 import { Resource, ResourceTemplate, Tool, type McpContext } from "@nestjs/mcp";
@@ -99,6 +101,58 @@ export class StorageMcp {
     private readonly queries: QueryBus,
     private readonly repository: SyncStorageRepository,
   ) {}
+
+  @Tool({
+    name: "issue-client-session",
+    title: "Delegate a client session",
+    description:
+      "Issue a short-lived credential bound to the named user and branch. Treat the returned token as a secret.",
+    annotations: { readOnlyHint: false },
+    inputSchema: z.object({
+      userId: z.string().min(1).max(128),
+      branch: z.string().min(1).default("main"),
+    }),
+  })
+  async delegate(input: { userId: string; branch: string }, ctx: McpContext) {
+    const actor = await this.access.authorize(
+      ctx,
+      { method: "POST", path: "client-sessions" },
+      input,
+    );
+    return delegatedSession(actor.apiKey, input.userId, input.branch, actor.access, actor.userId);
+  }
+  @Tool({
+    name: "sync-snapshot",
+    title: "Read sync snapshot",
+    description:
+      "Read the authorized values together with a checkpoint to continue incremental synchronization.",
+    annotations: { readOnlyHint: true },
+    inputSchema: z.object({ ...who, prefix: z.string().optional() }),
+  })
+  async snapshot(input: { userId?: string; branch?: string; prefix?: string }, ctx: McpContext) {
+    const actor = await this.access.authorize(ctx, { method: "GET", path: "items" }, input);
+    return this.repository.snapshotWithCursor(
+      actor.userId,
+      feedReader(actor.userId, actor.access, actor.apiKey),
+      input.prefix,
+    );
+  }
+  @Tool({
+    name: "sync-changes",
+    title: "Read incremental changes",
+    description:
+      "Read authorized changes since a snapshot or continuation cursor for the same user and branch.",
+    annotations: { readOnlyHint: true },
+    inputSchema: z.object({ ...who, cursor: z.string().min(1) }),
+  })
+  async changes(input: { userId?: string; branch?: string; cursor: string }, ctx: McpContext) {
+    const actor = await this.access.authorize(ctx, { method: "GET", path: "changes" }, input);
+    return this.repository.changes(
+      actor.userId,
+      feedReader(actor.userId, actor.access, actor.apiKey),
+      input.cursor,
+    );
+  }
 
   @Tool({
     name: "describe-access",

@@ -20,7 +20,7 @@ test("the application wires the MCP server to the services REST uses", async () 
   const registry = moduleRef.get(McpRegistry, { strict: false });
   // Scanning fails on duplicate names, invalid schemas and request-scoped providers.
   registry.scan();
-  expect(registry.tools).toHaveLength(39);
+  expect(registry.tools).toHaveLength(64);
   expect(registry.resources).toHaveLength(1);
   expect(registry.resourceTemplates).toHaveLength(3);
   expect(registry.prompts).toHaveLength(4);

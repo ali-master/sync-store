@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { UnauthorizedException } from "@nestjs/common";
 import { metrics } from "../../metrics/metrics.service";
 
@@ -79,4 +79,27 @@ function signature(body: string, key: string | Buffer): string {
   return createHmac("sha256", key)
     .update("sync-store-client-session:" + body)
     .digest("base64url");
+}
+
+export function delegatedSession(
+  key: Parameters<typeof issueClientSession>[0] & {
+    tenantId?: string | null;
+    canRead: boolean;
+    canWrite: boolean;
+  },
+  userId: string,
+  branch: string,
+  access: import("./access-policy").AccessPolicy,
+  storageUserId: string,
+) {
+  return {
+    ...issueClientSession(key, userId, branch),
+    userId,
+    branch,
+    cacheScope: createHash("sha256")
+      .update(
+        JSON.stringify([key.id, key.tenantId, access, key.canRead, key.canWrite, storageUserId]),
+      )
+      .digest("hex"),
+  };
 }

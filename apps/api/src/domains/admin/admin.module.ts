@@ -26,6 +26,6 @@ import { SsoService } from "./sso.service";
     SettingsController,
   ],
   providers: [ProjectBackupsService, AdminService, AdminGuard, SetupService, SsoService],
-  exports: [AdminService],
+  exports: [AdminService, AdminGuard, SsoService, ProjectBackupsService],
 })
 export class AdminModule {}

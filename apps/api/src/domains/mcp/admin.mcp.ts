@@ -128,6 +128,34 @@ export class AdminMcp {
     private readonly versions: VersioningService,
   ) {}
 
+  @Tool({
+    name: "admin-key-rotation-status",
+    title: "Key rotation status",
+    description:
+      "Inspect a key rotation window. Requires an administrator key with access to this operation.",
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    inputSchema: z.object({ id: z.string().min(1) }),
+  })
+  async rotationStatus(input: { id: string }, ctx: McpContext) {
+    return this.admin.rotationStatus(
+      input.id,
+      await this.actor(ctx, "GET", "keys/" + input.id + "/rotation"),
+    );
+  }
+  @Tool({
+    name: "admin-key-revoke-previous",
+    title: "Key revoke previous",
+    description:
+      "Immediately revoke the previous credential. Requires an administrator key with access to this operation.",
+    annotations: destroy,
+    inputSchema: z.object({ id: z.string().min(1) }),
+  })
+  async revokePrevious(input: { id: string }, ctx: McpContext) {
+    return this.admin.revokePreviousKey(
+      input.id,
+      await this.actor(ctx, "POST", "keys/" + input.id + "/rotation/revoke"),
+    );
+  }
   /** Returns the administrator key's ID, the actor of every audit entry. */
   private async actor(ctx: McpContext, method: "GET" | "POST" | "PATCH", path: string) {
     const identity = await this.access.authorize(ctx, {

@@ -1,5 +1,5 @@
-import { issueClientSession } from "../services/client-session";
-import { createHash } from "node:crypto";
+import { delegatedSession } from "../services/client-session";
+
 import {
   Controller,
   Get,
@@ -67,26 +67,13 @@ export class SyncStorageController {
       "Short-lived token, expiry and stable cache scope. Never call with an administrator key in browser code.",
   })
   clientSession(@Req() request: any) {
-    const key = request.apiKey;
-    const userId = request.headers["x-user-id"];
-    const branch = request.headers["x-branch"] ?? "main";
-    return {
-      ...issueClientSession(key, userId, branch),
-      userId,
-      branch,
-      cacheScope: createHash("sha256")
-        .update(
-          JSON.stringify([
-            key.id,
-            key.tenantId,
-            request.access,
-            key.canRead,
-            key.canWrite,
-            request.storageUserId,
-          ]),
-        )
-        .digest("hex"),
-    };
+    return delegatedSession(
+      request.apiKey,
+      request.headers["x-user-id"],
+      request.headers["x-branch"] ?? "main",
+      request.access,
+      request.storageUserId,
+    );
   }
 
   @Get("history/:key")

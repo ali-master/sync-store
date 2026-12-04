@@ -1,3 +1,8 @@
+import { ProjectBackupsController } from "../project-backups/project-backups.controller";
+import { McpControl, McpAudit, McpConsole, primitives } from "./control";
+import { KvModule } from "../kv/kv.module";
+import { QueuesModule } from "../queues/queues.module";
+import { DurableObjectsModule } from "../durable-objects/durable-objects.module";
 import { type DynamicModule, Module, type Type, UseGuards, VERSION_NEUTRAL } from "@nestjs/common";
 import { APP_INTERCEPTOR } from "@nestjs/core";
 import { CqrsModule } from "@nestjs/cqrs";
@@ -5,18 +10,28 @@ import { McpModule } from "@nestjs/mcp";
 import { ApiExcludeController } from "@nestjs/swagger";
 import { AdminModule } from "../admin/admin.module";
 import { SyncStorageModule } from "../sync-storage/sync-storage.module";
-import { AdminMcp } from "./admin.mcp";
-import { ConflictsMcp } from "./conflicts.mcp";
-import { McpAccess, McpKeyGuard } from "./mcp-access";
-import { PromptsMcp } from "./prompts.mcp";
-import { StorageMcp } from "./storage.mcp";
+import { MCP_RECEIPTS, McpAccess, McpKeyGuard } from "./mcp-access";
 import { ToonInterceptor } from "./toon.interceptor";
-import { VersioningMcp } from "./versioning.mcp";
 
 /** The tools, resources and prompts of the MCP server, and the API-key access they share. */
 @Module({
-  imports: [CqrsModule, SyncStorageModule, AdminModule],
-  providers: [McpAccess, StorageMcp, VersioningMcp, ConflictsMcp, AdminMcp, PromptsMcp],
+  imports: [
+    CqrsModule,
+    SyncStorageModule,
+    AdminModule,
+    KvModule,
+    QueuesModule,
+    DurableObjectsModule,
+  ],
+  controllers: [McpConsole],
+  providers: [
+    McpAccess,
+    ...primitives,
+    ProjectBackupsController,
+    McpControl,
+    { provide: MCP_RECEIPTS, useExisting: McpControl },
+    { provide: APP_INTERCEPTOR, useClass: McpAudit },
+  ],
   exports: [McpAccess],
 })
 export class SyncStoreMcpModule {}

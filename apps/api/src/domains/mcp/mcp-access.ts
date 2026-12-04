@@ -1,9 +1,12 @@
+import type { StoragePrincipal } from "../server-storage/access";
 import {
   BadRequestException,
   ForbiddenException,
   type CanActivate,
   type ExecutionContext,
   Injectable,
+  Inject,
+  Optional,
   UnauthorizedException,
 } from "@nestjs/common";
 import type { McpContext } from "@nestjs/mcp";
@@ -13,6 +16,11 @@ import { publicDocument } from "../admin/admin.service";
 import { ApiKeyGuard } from "../sync-storage/guards/api-key.guard";
 import type { AccessPolicy } from "../sync-storage/services/access-policy";
 
+export const MCP_RECEIPTS = Symbol("MCP_RECEIPTS");
+export interface McpReceiptSink {
+  receipt(request: any, status: "received" | "rejected"): Promise<void>;
+}
+
 /** The REST request a call is equivalent to; authorization applies the rules of that request. */
 export interface McpOperation {
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -21,7 +29,8 @@ export interface McpOperation {
   /** The storage key the call touches, checked against the API key's prefixes and patterns. */
   key?: string;
   /** `admin` for calls only an administrator key may make. */
-  scope?: "admin";
+  scope?: string;
+  namespace?: string;
   /** The call is about the key itself, not a user's data: no user needs to be named. */
   anonymous?: true;
 }
@@ -30,7 +39,7 @@ export interface McpIdentity {
   /** The server-side storage identity: tenant, project and branch are already applied. */
   userId: string;
   instanceId: string;
-  apiKey: { id: string; tenantId?: string | null };
+  apiKey: StoragePrincipal["apiKey"] & { key: string; expiresAt?: Date | null };
   access: AccessPolicy;
 }
 
@@ -127,7 +136,13 @@ function credential(http: any): string {
  */
 @Injectable()
 export class McpAccess {
-  constructor(private readonly keys: ApiKeyGuard) {}
+  constructor(
+    private readonly keys: ApiKeyGuard,
+    @Optional() @Inject(MCP_RECEIPTS) private receipts?: McpReceiptSink,
+  ) {}
+  async receipt(request: any, status: "received" | "rejected") {
+    await this.receipts?.receipt(request, status);
+  }
 
   private request(http: any, operation: McpOperation, userId: string, branch: string) {
     return {
@@ -140,7 +155,7 @@ export class McpAccess {
       method: operation.method,
       url: "/api/v1/" + operation.path,
       body: { key: operation.key },
-      params: { key: operation.key },
+      params: { key: operation.key, namespace: operation.namespace },
       query: {},
       protocol: http.protocol,
       ip: http.ip,
@@ -158,6 +173,12 @@ export class McpAccess {
       "main",
     );
     await this.keys.authorize(request, undefined, credential(http), false);
+    http.mcpPrincipal = {
+      tenant: request.apiKey.tenantId ?? null,
+      keyId: request.apiKey.id,
+      project: request.access.projectId,
+    };
+    if (http.raw) http.raw.mcpPrincipal = http.mcpPrincipal;
   }
 
   /** Authorize one call, charge it to the key's quota and resolve whose data it uses. */
@@ -204,9 +225,16 @@ export class McpKeyGuard implements CanActivate {
     // A page on another site, in a user's browser, must not reach the server; clients outside a
     // browser send no Origin and pass.
     const origin = http.getRequest().headers?.origin;
-    if (!originAllowed(typeof origin === "string" ? origin : undefined))
-      throw new ForbiddenException("This origin is not allowed to call the MCP endpoint");
-    await this.access.authenticate(http.getRequest());
+    const request = http.getRequest();
+    try {
+      if (!originAllowed(typeof origin === "string" ? origin : undefined))
+        throw new ForbiddenException("This origin is not allowed to call the MCP endpoint");
+      await this.access.authenticate(request);
+    } catch (error) {
+      await this.access.receipt(request, "rejected");
+      throw error;
+    }
+    await this.access.receipt(request, "received");
     // The MCP module writes straight to the socket, which drops headers set on the Fastify reply:
     // carry the CORS headers over so browser-based clients can read the response.
     const reply = http.getResponse();
