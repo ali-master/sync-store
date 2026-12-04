@@ -179,3 +179,63 @@ test("going offline aborts initial session acquisition even if the provider late
   expect(notify).toBeUndefined();
   expect(attempts).toBe(1);
 });
+
+test("offline aborts an uncooperative renewal and the next connection can acquire a fresh token", async () => {
+  let online = true,
+    issued = 0;
+  let signal: AbortSignal | undefined;
+  const listeners = new Set<(online: boolean) => void>();
+  const network = (value: boolean) => {
+    online = value;
+    for (const listener of listeners) listener(value);
+  };
+  const started = Promise.withResolvers<void>(),
+    late = Promise.withResolvers<BrowserSession>();
+  const server = Bun.serve({
+    port: 0,
+    fetch(req) {
+      return req.url.includes("/history/") && req.headers.get("x-api-key") === "ss_session.1"
+        ? Response.json({ message: "expired" }, { status: 401 })
+        : Response.json([]);
+    },
+  });
+  const conn = await SyncStore.connect({
+    serverUrl: server.url.href,
+    mode: "http",
+    connectivity: {
+      isOnline: () => online,
+      subscribe: (fn) => {
+        listeners.add(fn);
+        return () => {
+          listeners.delete(fn);
+        };
+      },
+    },
+    session: async (abort) => {
+      if (++issued === 2) {
+        signal = abort;
+        started.resolve();
+        return late.promise;
+      }
+      return session(String(issued));
+    },
+  });
+  try {
+    const history = conn.storage.getHistory("draft");
+    await started.promise;
+    network(false);
+    expect(signal?.aborted).toBe(true);
+    await expect(history).rejects.toThrow("interrupted");
+    network(true);
+    await conn.storage.ready();
+    expect(await conn.storage.getHistory("draft")).toEqual([]);
+    expect(issued).toBe(3);
+    late.resolve({ ...session("late"), userId: "different" });
+    await Bun.sleep(0);
+    expect(conn.storage.isConnected()).toBe(true);
+  } finally {
+    conn.storage.destroy();
+    late.resolve(session("late"));
+    server.stop(true);
+  }
+});

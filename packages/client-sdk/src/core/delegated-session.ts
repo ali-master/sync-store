@@ -1,30 +1,41 @@
 import type { BrowserSession, ConnectivitySignal } from "../types";
 
-/** Stop waiting immediately when offline, even if an application provider ignores its signal. */
-export function acquireBrowserSession(
-  provider: (signal?: AbortSignal) => Promise<BrowserSession>,
+type SessionProvider = (signal?: AbortSignal) => Promise<BrowserSession>;
+
+/** A provider may ignore cancellation. Stop waiting without installing its late credential. */
+function requestSession(provider: SessionProvider, signal: AbortSignal) {
+  let cancel: (() => void) | undefined;
+  return new Promise<BrowserSession>((resolve, reject) => {
+    cancel = () => reject(signal.reason);
+    if (signal.aborted) {
+      cancel();
+      return;
+    }
+    signal.addEventListener("abort", cancel, { once: true });
+    provider(signal).then(resolve, reject);
+  }).finally(() => {
+    if (cancel) signal.removeEventListener("abort", cancel);
+  });
+}
+
+export async function acquireBrowserSession(
+  provider: SessionProvider,
   connectivity: ConnectivitySignal,
 ) {
   const abort = new AbortController();
-  let stop: (() => void) | undefined;
-  return new Promise<BrowserSession>((resolve, reject) => {
-    const offline = () => {
-      const error = new Error("Network is offline");
-      abort.abort(error);
-      reject(error);
-    };
-    stop = connectivity.subscribe((online) => {
-      if (!online) offline();
-    });
-    if (!connectivity.isOnline() || abort.signal.aborted) {
-      offline();
-      return;
-    }
-    provider(abort.signal).then((session) => {
-      if (!connectivity.isOnline()) offline();
-      else resolve(session);
-    }, reject);
-  }).finally(() => stop?.());
+  const offline = () => abort.abort(new Error("Network is offline"));
+  const stop = connectivity.subscribe((online) => {
+    if (!online) offline();
+  });
+  try {
+    if (!connectivity.isOnline()) offline();
+    const session = await requestSession(provider, abort.signal);
+    if (!connectivity.isOnline()) offline();
+    abort.signal.throwIfAborted();
+    return session;
+  } finally {
+    stop();
+  }
 }
 
 export function validateBrowserSession(session: BrowserSession) {
@@ -76,7 +87,9 @@ export class DelegatedSession {
   stop() {
     this.active = false;
     clearTimeout(this.timer);
-    this.abort?.abort();
+    this.abort?.abort(new Error("Session acquisition interrupted"));
+    this.abort = undefined;
+    this.renewal = undefined;
   }
 
   private schedule(delay: number) {
@@ -106,10 +119,7 @@ export class DelegatedSession {
     if (rejected && rejected !== this.#session.token) return Promise.resolve(this.#session.token);
     const abort = (this.abort = new AbortController());
     this.renewal = Promise.resolve()
-      .then(() => {
-        abort.signal.throwIfAborted();
-        return this.provider(abort.signal);
-      })
+      .then(() => requestSession(this.provider, abort.signal))
       .then((next) => {
         abort.signal.throwIfAborted();
         validateBrowserSession(next);
@@ -138,7 +148,10 @@ export class DelegatedSession {
         return next.token;
       })
       .finally(() => {
-        this.renewal = undefined;
+        if (this.abort === abort) {
+          this.renewal = undefined;
+          this.abort = undefined;
+        }
       });
     return this.renewal;
   }
