@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { MongoClient, type Document } from "mongodb";
+import { MongoClient, type Document, type Filter } from "mongodb";
 import {
   configureValueEncryption,
   needsValueRewrite,
@@ -32,6 +32,21 @@ function owner(collection: string, row: Document) {
     return tenantOfOwner(row.owner);
   return storageTenant(collection === "version_blobs" ? row.owner : row.userId);
 }
+// A receipt embeds its scope as the first JSON array element. Escape each nesting level exactly as the writer does.
+const arrayStringPrefix = (text: string) => "[" + JSON.stringify(text).slice(0, -1);
+const anchored = (prefix: string) => new RegExp("^" + RegExp.escape(prefix));
+function candidates(collection: string, tenant: string): Filter<Document> {
+  const backend = "[" + JSON.stringify(tenant === "default" ? null : tenant) + ",";
+  if (["kv_entries", "durable_objects", "queue_jobs"].includes(collection))
+    return { owner: anchored(backend) };
+  if (collection === "durable_object_receipts")
+    return { _id: { $regex: anchored(arrayStringPrefix(arrayStringPrefix(backend))) } };
+  const receipt = collection === "mutation_receipts";
+  const prefix = "tenant:" + (tenant === "default" ? "" : tenant + ":");
+  const pattern = anchored(receipt ? arrayStringPrefix(prefix) : prefix);
+  const field = receipt ? "_id" : collection === "version_blobs" ? "owner" : "userId";
+  return { [field]: tenant === "default" ? { $not: pattern } : pattern };
+}
 function changes(tenant: string, row: Document, names: string[]) {
   const set: Document = {};
   for (const name of names)
@@ -48,11 +63,13 @@ export async function encryptExisting(client: MongoClient, tenant: string, apply
   for (const [name, names] of Object.entries(fields)) {
     const rows = db.collection<Document>(name);
     totals[name] = 0;
-    for await (const { _id } of rows.find({}, { projection: { _id: 1 } }).batchSize(250)) {
+    for await (const { _id } of rows
+      .find(candidates(name, tenant), { projection: { _id: 1 } })
+      .batchSize(250)) {
       const updated = await client.withSession((session) =>
         session.withTransaction(
           async () => {
-            const row = await rows.findOne({ _id }, { session });
+            const row = await rows.findOne({ _id }, { session, promoteValues: false });
             if (!row || owner(name, row) !== tenant) return false;
             const set = changes(tenant, row, names);
             if (name === "sync_storage_items" && Array.isArray(row.outbox)) {
@@ -92,7 +109,9 @@ if (import.meta.main) {
     throw new Error("Set DATABASE_URL and SYNC_VALUE_KEYS_FILE and pass --tenant <id>");
   const client = new MongoClient(process.env.DATABASE_URL);
   try {
-    await configureValueEncryption(client.db());
+    await configureValueEncryption(client.db(), process.env.SYNC_VALUE_KEYS_FILE, {
+      register: Boolean(values.apply),
+    });
     console.log(
       JSON.stringify({
         applied: values.apply,

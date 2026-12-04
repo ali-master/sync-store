@@ -35,7 +35,7 @@ Startup unwraps the configured keys through KMS. Reads and writes then use AES-2
 
 ## Existing data and rotation
 
-Roll out the encryption-capable API to all writers and readers before enabling a tenant. Coordinate initial enablement across replicas. For rotation, first deploy the new wrapped key version to every replica as an additional readable key. Then change that tenant’s `active` version and roll the replicas again. Keep previous wrapped versions available for encrypted backups and retained values.
+Roll out the encryption-capable API to all writers and readers before enabling a tenant. Pause writes for the tenant while enabling encryption for the first time. Resume once every API replica has loaded the keys. A process started with the old configuration can still write plaintext until restarted. For rotation, first deploy the new wrapped key version to every replica as an additional readable key. Then change that tenant’s `active` version and roll the replicas again. Keep previous wrapped versions available for encrypted backups and retained values.
 
 From `apps/api` with the same database and key configuration, preview legacy plaintext or older encrypted records, apply the conversion and run the preview again. The command reports counts per collection. Each update rechecks the record inside a MongoDB transaction so concurrent writes and pending events are preserved. Re-running continues from the values already converted.
 

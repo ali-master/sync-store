@@ -1,23 +1,32 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { ConflictException, BadRequestException } from "@nestjs/common";
 import type { Database } from "@root/modules/db";
 import { mutationSession } from "./mutation-context";
-import { versionScope } from "../services/access-policy";
+import { openValue, protectedCopy, valueDigest } from "../../../modules/db/value-cipher";
+import { storageTenant, versionScope } from "../services/access-policy";
 
 export const groupingCommit = new AsyncLocalStorage<boolean>();
 type Tree = Record<string, string>;
 
 /** Share the mutation's native session: this Prisma release cannot bind its ORM to ClientSession. */
 async function blob(db: Database, owner: string, value: string, metadata: string | null) {
-  const id = createHash("sha256")
-    .update(JSON.stringify([owner, value, metadata]))
-    .digest("hex");
+  const tenant = storageTenant(owner);
+  const id = valueDigest(
+    tenant,
+    JSON.stringify([owner, openValue(tenant, value), metadata && openValue(tenant, metadata)]),
+  );
   await db.native
     .collection<{ _id: string; [key: string]: any }>("version_blobs")
     .updateOne(
       { _id: id },
-      { $setOnInsert: { owner, value, metadata } },
+      {
+        $setOnInsert: {
+          owner,
+          value: protectedCopy(tenant, value),
+          metadata: metadata && protectedCopy(tenant, metadata),
+        },
+      },
       { upsert: true, session: mutationSession.getStore() },
     );
   return id;

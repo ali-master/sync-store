@@ -16,6 +16,7 @@ test.skipIf(!process.env.TEST_DATABASE_URL)(
     const dir = await mkdtemp(join(tmpdir(), "sync-kms-"));
     const file = join(dir, "keys.json");
     const key = randomBytes(32);
+    let returnedKey = key;
     const arn = "arn:aws:kms:us-east-1:123456789012:key/00000000-0000-0000-0000-000000000001";
     const config = {
       private: { active: "one", keys: { one: { keyArn: arn, wrapped: "dGVzdA==" } } },
@@ -29,7 +30,7 @@ test.skipIf(!process.env.TEST_DATABASE_URL)(
         contexts.push(body.EncryptionContext);
         if (body.KeyId !== arn || req.headers.get("x-amz-target") !== "TrentService.Decrypt")
           return new Response(null, { status: 400 });
-        return Response.json({ Plaintext: key.toString("base64"), KeyId: arn });
+        return Response.json({ Plaintext: returnedKey.toString("base64"), KeyId: arn });
       },
     });
     try {
@@ -67,15 +68,20 @@ test.skipIf(!process.env.TEST_DATABASE_URL)(
       };
       expect((await run(false)).rows.kv_entries).toBe(1);
       expect((await kv.findOne({ _id: "a" }))?.json).toBe('"secret"');
+      expect(await db.db().collection("tenant_value_key_versions").countDocuments()).toBe(0);
       expect((await run(true)).rows.kv_entries).toBe(1);
       expect(contexts).toEqual([
         { service: "sync-store", tenant: "private" },
         { service: "sync-store", tenant: "private" },
       ]);
+      returnedKey = randomBytes(32);
+      await expect(run(true)).rejects.toThrow("different material");
       await installValueKeys(config, async () => Buffer.from(key));
       expect((await encryptExisting(db, "private", true)).kv_entries).toBe(0);
       expect(openValue("private", (await kv.findOne({ _id: "a" }))!.json)).toBe('"secret"');
       expect((await kv.findOne({ _id: "b" }))?.json).toBe('"public"');
+      await kv.updateOne({ _id: "a" }, { $set: { json: "ssenc1.one.broken" } });
+      await expect(encryptExisting(db, "private", false)).rejects.toThrow();
     } finally {
       await installValueKeys({}, async () => key);
       kms.stop(true);

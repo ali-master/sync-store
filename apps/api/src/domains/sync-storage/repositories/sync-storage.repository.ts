@@ -1,4 +1,4 @@
-import { openFields, openValue, sealValue } from "../../../modules/db/value-cipher";
+import { openFields, openValue, protectedCopy, sealValue } from "../../../modules/db/value-cipher";
 import { advanceFeed, ensureFeedIndex, checkpoint, readChanges, feedReader } from "./change-feed";
 import { appendCommit, groupingCommit } from "./version-store";
 import { setting } from "../../settings/settings.store";
@@ -247,10 +247,11 @@ export class SyncStorageRepository {
         { userId, key, isDeleted: false },
         { session: mutationSession.getStore(), useBigInt64: true, projection: storageProjection },
       );
-      if (previous) await this.snapshot(previous);
+      if (!previous) return;
+      await this.snapshot(previous);
       const document = await this.collection.findOneAndUpdate(
         { userId, key, isDeleted: false },
-        this.deletion(instanceId),
+        this.deletion(instanceId, previous),
         {
           ...this.writeOptions(),
           returnDocument: "after",
@@ -287,8 +288,8 @@ export class SyncStorageRepository {
       recordId: _id,
       userId,
       key,
-      value,
-      metadata,
+      value: protectedCopy(storageTenant(userId), value),
+      metadata: metadata && protectedCopy(storageTenant(userId), metadata),
       version,
       isDeleted,
       lastModified,
@@ -459,10 +460,15 @@ export class SyncStorageRepository {
   }
 
   /** Clear is atomic per item; every deleted item retains its own durable remove event. */
-  private deletion(instanceId: string) {
+  private deletion(instanceId: string, previous: ItemDocument) {
     return [
       {
         $set: {
+          value: { $literal: protectedCopy(storageTenant(previous.userId), previous.value) },
+          metadata: {
+            $literal:
+              previous.metadata && protectedCopy(storageTenant(previous.userId), previous.metadata),
+          },
           isDeleted: true,
           lastModified: "$$NOW",
           instanceId: { $literal: instanceId },

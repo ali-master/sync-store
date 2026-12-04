@@ -61,6 +61,24 @@ test.skipIf(!process.env.TEST_DATABASE_URL)(
         expect(row).toBeTruthy();
         expect(JSON.stringify(row)).not.toContain(secret);
       }
+      await repo.upsert({ ...item, timestamp: Date.now(), lastModified: new Date() });
+      expect(await native.collection("version_blobs").countDocuments()).toBe(1);
+      const items = native.collection("sync_storage_items");
+      const legacy = '"legacy-private-record"';
+      await items.updateOne(
+        { userId, key: "k" },
+        { $set: { value: legacy, metadata: null, outbox: [] } },
+      );
+      await native.collection("storage_history").deleteMany({});
+      await repo.delete(userId, "k");
+      const deleted = await items.findOne({ userId, key: "k" });
+      expect(deleted?.isDeleted).toBe(true);
+      expect(JSON.stringify(deleted)).not.toContain("legacy-private-record");
+      expect(
+        (await native.collection("storage_history").find({}).toArray()).every((row) =>
+          row.value.startsWith("ssenc1."),
+        ),
+      ).toBe(true);
       const data = { value: secret };
       const packet = clusterPacket(tenant, "sync:update", data);
       expect(JSON.stringify(packet)).not.toContain(secret);
