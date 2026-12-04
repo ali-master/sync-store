@@ -17,6 +17,7 @@
     "guides/mcp",
     "guides/client-sdk",
     "guides/server-storage",
+    "guides/project-backups",
     "guides/react",
     "guides/offline-sync",
     "guides/collab",

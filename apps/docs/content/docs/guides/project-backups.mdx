@@ -1,0 +1,46 @@
+---
+title: Project backups
+description: Export a consistent Sync, KV and Durable Objects snapshot, inspect it privately and restore it into a new project.
+---
+
+## Export a project
+
+Open **Data → Project backups**, enter the source project ID and choose **Download archive**. Use `default` for the default project. A platform administrator can also choose a tenant ID. A tenant administrator works within their own workspace.
+
+The API reads all three stores and the branch list in one MongoDB snapshot transaction. The encrypted `.ssbackup` file contains the following data at that point in time.
+
+| Store | Data preserved |
+| --- | --- |
+| Sync | Every user's records on every branch, including values, metadata, versions and deletion markers. Empty branches are included. |
+| KV | Namespaces, keys, values and absolute expiration timestamps for entries still live at capture. |
+| Durable Objects | Namespaces, object IDs, JSON state, revisions and deletion markers. |
+
+Each archive supports up to 4,096 total records, including branch records, and 8 MiB of serialized BSON. The API rejects an oversized snapshot as a whole. MongoDB transaction time and deployment resource limits can also stop a restore before it commits. Use a full MongoDB backup for larger projects or recovery of the original commit history, credentials, settings, job queues and operational records. [Database backups and upgrades](/docs/guides/database-upgrades)
+
+## Preview and restore
+
+1. Choose the `.ssbackup` file and select **Preview archive** in the same tenant that created it. The API authenticates the complete file before creating a private preview.
+2. Check the source project, capture time, counts and deletion markers. Use **Browse preview** to inspect record identifiers by store or branch. Only the administrator credential that staged the preview can access it. It expires after one hour.
+3. Enter a name and confirm **Restore as new project**. The API creates a fresh project ID, writes its data and creates a baseline commit for each restored branch in a single transaction. Retrying the same preview with the same name before it expires returns the same result.
+4. Save the new project ID. Create a project-bound application credential and verify the recovered data through the SDK. Existing clients continue using their original project until you change their credentials.
+
+KV entries whose original deadline has already passed are skipped. Sync branches begin their new history at the restored baseline. Durable Object clients can continue compare-and-swap writes from the recovered revision. A project restore starts with fresh sessions and an empty delivery queue.
+
+## Keys and portability
+
+Set `PROJECT_BACKUP_SECRET` to a high-entropy secret of at least 32 bytes and supply the same value to every API replica. If it is unset, the API derives the archive key from `JWT_SECRET`, which must then be at least 32 bytes. Keep a recoverable copy of the exact secret separately from downloaded archives. Changing it changes which archives the installation can open.
+
+Archives use AES-256-GCM and preserve the source tenant identity inside the authenticated contents. Another installation needs the same backup secret and matching tenant ID. If the source used tenant value encryption, the destination also needs access to the matching tenant data-key versions. A protected destination encrypts restored plaintext with its active key. [Tenant encryption and configuration](/docs/reference/configuration)
+
+## HTTP API
+
+An administrator with full read access can export their bound project. Staging and restoring require an administrator who can read, write and create projects in the selected tenant. The activity log records exports and successful restore requests. Select a tenant with the optional `tenantId` query parameter on each request. Bodies are JSON and list responses contain a `payload` field.
+
+| Method and route under `/api/v1/admin/project-backups` | Operation |
+| --- | --- |
+| `GET /export?projectId=default` | Returns `{archive, summary}`. Save the base64url archive string as a file. |
+| `POST /uploads` | Send `{length}` with the archive character count. Returns an upload ID and the part size. |
+| `POST /uploads/:id/parts/:index` | Send `{data}` with the corresponding slice of the archive string. Indexes start at zero. Retrying the same part with the same contents is safe. |
+| `POST /uploads/:id/preview` | Validates all parts, the archive authentication tag and tenant ownership. Returns the preview ID and counts. |
+| `GET /previews/:id/:kind?offset=0` | Browse up to 50 metadata rows for `sync`, `branches`, `kv` or `objects`. Use `nextOffset` for subsequent pages. |
+| `POST /previews/:id/restore` | Send `{name}`. Returns the new `projectId` after the transaction commits. |

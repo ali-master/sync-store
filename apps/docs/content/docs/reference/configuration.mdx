@@ -38,6 +38,7 @@ Everything the API needs before it can read the database stays environment-only:
 | `SYNC_TRANSPORT_KEY_FILE` | Path to the private seed in the API process for encrypted SDK requests. Configure the same key on every replica. |
 | `NODE_ENV`               | `development`, `test` or `production`; the runtime is still Bun.                                                       |
 | `JWT_SECRET`             | Required application secret. This does not add JWT authentication to the sync routes.                                  |
+| `PROJECT_BACKUP_SECRET` | Shared secret of at least 32 bytes for encrypted project archives. Defaults to `JWT_SECRET`. Keep this secret with your recovery materials. |
 | `CSRF_SECRET`            | Required application secret, at least 32 characters.                                                                   |
 
 The Nest application reads its environment files, including `apps/api/.env.local`. Explicit shell variables are useful for Prisma and database setup commands. Keep deployment secrets outside images and source control.
