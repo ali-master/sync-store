@@ -3,6 +3,8 @@ import { Check, CheckCheck, Code2, Copy, KeyRound, Radio, ArrowUpRight } from "l
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { SyncStore } from "@usex/sync-store";
+import { name as clientPackage } from "../../../../packages/client-sdk/package.json";
+import { BackendConnect } from "./backend-connect";
 import { CodeBlock } from "./agents/code-block";
 import { useConsole } from "@/lib/console-actions";
 import { useSession } from "@/lib/session";
@@ -58,7 +60,7 @@ export function ConnectApp() {
   const serverUrl = about.data?.publicUrl ?? location.origin;
   const code =
     framework === "React"
-      ? `import { SyncProvider, useSyncClient, useSyncValue, useSyncStatus } from "@usex/sync-store/react";
+      ? `import { SyncProvider, useSyncClient, useSyncValue, useSyncStatus } from "${clientPackage}/react";
 
 function Preferences() {
   const store = useSyncClient();
@@ -71,7 +73,7 @@ function Preferences() {
 
 // Connect once using the JavaScript example, then share storage.
 <SyncProvider client={storage}><Preferences /></SyncProvider>`
-      : `import { SyncStore } from "@usex/sync-store";
+      : `import { SyncStore } from "${clientPackage}";
 
 const { storage, expiresAt } = await SyncStore.connect({
   serverUrl: ${JSON.stringify(serverUrl)},
@@ -254,6 +256,7 @@ console.log(storage.getStatus());
             </TabsContent>
           </Tabs>
         </Card>
+        <BackendConnect serverUrl={serverUrl} />
         <Card>
           <CardHeader>
             <p className="text-xs font-medium text-primary">02 · VERIFY</p>
