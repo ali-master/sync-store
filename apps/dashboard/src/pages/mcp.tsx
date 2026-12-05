@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import {
   KeyRound,
@@ -38,8 +38,11 @@ type Report = {
 
 function PolicyEditor({ policy, refresh }: { policy: Policy; refresh: () => Promise<unknown> }) {
   const { request } = useConsole();
-  const [keys, setKeys] = useState(policy.keys.join(", "));
+  const savedKeys = policy.keys.join(", ");
+  const [keys, setKeys] = useState(savedKeys);
   const [enabled, setEnabled] = useState(policy.enabled);
+  useEffect(() => setKeys(savedKeys), [savedKeys]);
+  useEffect(() => setEnabled(policy.enabled), [policy.enabled]);
   const save = useMutation({
     mutationFn: () =>
       request("mcp-control/" + encodeURIComponent(policy.name), "PUT", {
@@ -144,7 +147,7 @@ export function McpPage() {
             </div>
           </div>
           {active ? (
-            <PolicyEditor key={JSON.stringify(active)} policy={active} refresh={query.refetch} />
+            <PolicyEditor key={active.name} policy={active} refresh={query.refetch} />
           ) : (
             <p>No matching tools.</p>
           )}
