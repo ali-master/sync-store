@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { SyncStore } from "@usex/sync-store";
 import { name as clientPackage } from "../../../../packages/client-sdk/package.json";
+import { SessionHandoff, sessionCallback } from "./session-handoff";
 import { BackendConnect } from "./backend-connect";
 import { CodeBlock } from "./agents/code-block";
 import { useConsole } from "@/lib/console-actions";
@@ -75,20 +76,15 @@ function Preferences() {
 <SyncProvider client={storage}><Preferences /></SyncProvider>`
       : `import { SyncStore } from "${clientPackage}";
 
-const { storage, expiresAt } = await SyncStore.connect({
+const { storage } = await SyncStore.connect({
   serverUrl: ${JSON.stringify(serverUrl)},
-  session: async () => {
-    // Your application's authenticated server endpoint.
-    const response = await fetch("/my-app/sync-session", { cache: "no-store" });
-    if (!response.ok) throw new Error("Sign in to connect");
-    return response.json();
-  },
+  ${sessionCallback},
 });
 
 await storage.setItem("theme", "dark");
 await storage.flush(); // Server acknowledged the writes.
 console.log(storage.getStatus());
-// Renew explicitly before expiresAt; close on logout.
+// The SDK renews via session(); close on logout.
 // await storage.close({ flush: true });`;
 
   async function test(event: React.FormEvent<HTMLFormElement>) {
@@ -194,7 +190,7 @@ console.log(storage.getStatus());
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <div className="grid min-w-0 content-start gap-4">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4">
         <Card className="overflow-hidden pb-0">
           <CardHeader>
             <p className="text-xs font-medium text-primary">01 · CONNECT</p>
@@ -256,6 +252,7 @@ console.log(storage.getStatus());
             </TabsContent>
           </Tabs>
         </Card>
+        <SessionHandoff key={serverUrl} serverUrl={serverUrl} />
         <BackendConnect serverUrl={serverUrl} />
         <Card>
           <CardHeader>
