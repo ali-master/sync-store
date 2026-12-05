@@ -1,0 +1,218 @@
+.mcp-page {
+  --mcp-ink: #562442;
+  --mcp-paper: #f8eedf;
+  --mcp-alert: #ab401d;
+}
+.mcp-page .mcp-activity {
+  display: grid;
+  grid-template-columns: minmax(210px, 0.72fr) minmax(0, 1.9fr);
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #56244238;
+  background: var(--mcp-paper);
+  color: var(--mcp-ink);
+  border-radius: 20px;
+}
+.mcp-summary {
+  padding: clamp(20px, 3vw, 36px);
+  background: var(--mcp-ink);
+  color: #ffefdb;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.mcp-kicker,
+.mcp-axis,
+.mcp-plot-head time {
+  font:
+    600 10px/1.5 ui-monospace,
+    monospace;
+  letter-spacing: 0.1em;
+}
+.mcp-kicker,
+.mcp-plot-head,
+.mcp-section-title,
+.mcp-readout span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mcp-summary h2 {
+  font-size: clamp(22px, 2.4vw, 36px);
+  line-height: 1.04;
+  letter-spacing: -0.05em;
+  margin: 16px 0 10px;
+  font-weight: 550;
+}
+.mcp-total {
+  font:
+    normal clamp(48px, 5vw, 78px)/1 Georgia,
+    serif;
+  letter-spacing: -0.055em;
+  overflow-wrap: anywhere;
+}
+.mcp-summary > span,
+.mcp-summary dt {
+  font-size: 12px;
+  color: #e3c9d6;
+}
+.mcp-summary dl {
+  display: flex;
+  gap: 20px;
+  border-top: 1px solid #ffffff36;
+  width: 100%;
+  margin-top: 20px;
+  padding-top: 12px;
+}
+.mcp-summary dd {
+  font:
+    600 16px/1.5 ui-monospace,
+    monospace;
+}
+.mcp-plot {
+  padding: clamp(18px, 3vw, 38px);
+  align-self: center;
+  min-width: 0;
+}
+.mcp-plot-head {
+  justify-content: space-between;
+}
+.mcp-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 9px 0 14px;
+  font-size: 13px;
+}
+.mcp-readout b {
+  font:
+    normal 32px Georgia,
+    serif;
+}
+.mcp-readout span {
+  margin-left: auto;
+  color: var(--mcp-alert);
+  font-size: 12px;
+}
+.mcp-sheet {
+  position: relative;
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(4.3478% - 1px),
+    #5624420c calc(4.3478% - 1px) 4.3478%
+  );
+}
+.mcp-sheet svg {
+  width: 100%;
+  height: 145px;
+  display: block;
+}
+.mcp-sheet input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: crosshair;
+}
+.mcp-sheet:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.mcp-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  letter-spacing: 0;
+}
+.mcp-section-title {
+  gap: 12px;
+}
+.mcp-section-title > svg {
+  width: 34px;
+  height: 34px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--mcp-paper);
+  color: var(--mcp-ink);
+}
+.mcp-section-title > span {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.mcp-page .mcp-editor {
+  background: var(--muted);
+  gap: 10px;
+  align-self: start;
+  border-radius: 15px;
+}
+.mcp-editor .mcp-kicker {
+  color: var(--muted-foreground);
+  margin-bottom: 8px;
+}
+.mcp-editor small {
+  color: var(--muted-foreground);
+}
+.mcp-page .mcp-tool-row {
+  font-family: ui-monospace, monospace;
+  justify-content: start;
+}
+.mcp-tool-row svg {
+  width: 14px;
+}
+.mcp-tool-row svg:last-child {
+  margin-left: auto;
+  opacity: 0.5;
+}
+.mcp-filters button {
+  font-size: 12px;
+}
+.mcp-outcome {
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 2px 6px;
+  font:
+    11px ui-monospace,
+    monospace;
+}
+.mcp-outcome:is([data-status="failed"], [data-status="denied"], [data-status="rejected"]) {
+  background: #ffe5d9;
+  color: #883511;
+}
+.dark .mcp-page {
+  --mcp-ink: #efd4e3;
+  --mcp-paper: #30242e;
+  --mcp-alert: #ffb890;
+}
+.dark .mcp-summary {
+  background: #452d40;
+}
+@media (max-width: 780px) {
+  .mcp-page .mcp-activity {
+    grid-template-columns: 1fr;
+  }
+  .mcp-summary {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 12px;
+  }
+  .mcp-summary h2,
+  .mcp-summary .mcp-kicker {
+    grid-column: 1;
+  }
+  .mcp-total {
+    grid-column: 2;
+    grid-row: 1/3;
+    align-self: center;
+  }
+  .mcp-summary dl {
+    grid-column: 1/-1;
+    margin-top: 12px;
+    justify-content: space-between;
+  }
+  .mcp-sheet svg {
+    height: 115px;
+  }
+}

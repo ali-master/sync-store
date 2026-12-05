@@ -1,6 +1,15 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { motion, useReducedMotion } from "motion/react";
+import {
+  KeyRound,
+  SlidersHorizontal,
+  History,
+  ChevronRight,
+  CircleCheck,
+  CircleSlash,
+} from "lucide-react";
+import { McpActivity } from "./mcp-activity";
+import "./mcp.css";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/motion/card";
 import { Button } from "@/components/motion/button/base";
 import { Input } from "@/components/motion/input";
@@ -43,9 +52,12 @@ function PolicyEditor({ policy, refresh }: { policy: Policy; refresh: () => Prom
     onSuccess: refresh,
   });
   return (
-    <Card size="compact">
+    <Card size="compact" className="mcp-editor">
       <CardHeader>
-        <CardTitle>{policy.name}</CardTitle>
+        <div className="mcp-kicker">
+          <KeyRound size={14} /> ACCESS POLICY · {policy.kind}
+        </div>
+        <CardTitle className="break-all font-mono">{policy.name}</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-3">
         <Switch checked={enabled} onCheckedChange={setEnabled} label="Enabled" />
@@ -57,7 +69,7 @@ function PolicyEditor({ policy, refresh }: { policy: Policy; refresh: () => Prom
         <Button disabled={save.isPending} onClick={() => save.mutate()}>
           Save permissions
         </Button>
-        <span role="status">
+        <span role="status" className="text-sm">
           {save.error?.message || (save.isSuccess ? "Permissions saved" : "")}
         </span>
       </CardContent>
@@ -66,8 +78,7 @@ function PolicyEditor({ policy, refresh }: { policy: Policy; refresh: () => Prom
 }
 export function McpPage() {
   const { request } = useConsole(),
-    { sessionId } = useSession(),
-    reduce = useReducedMotion();
+    { sessionId } = useSession();
   const [search, setSearch] = useState(""),
     [selected, select] = useState(""),
     [cursor, page] = useState(""),
@@ -83,62 +94,28 @@ export function McpPage() {
       request("mcp-control?" + params.toString(), "GET", undefined, undefined, signal),
     refetchInterval: cursor ? false : 30000,
   });
+  const overview = useQuery<Report>({
+    queryKey: ["mcp-control", sessionId, "", "", ""],
+    queryFn: ({ signal }) => request("mcp-control", "GET", undefined, undefined, signal),
+    refetchInterval: 30000,
+  });
   const data = query.data;
   if (query.error) return <p role="alert">{query.error.message}</p>;
   if (!data) return <p role="status">Loading MCP activity…</p>;
   const tools = data.tools.filter((t) => t.name.includes(search.toLowerCase())),
     active = tools.find((t) => t.name === selected) ?? tools[0];
-  const hour = 3600000,
-    end = Math.floor(Date.now() / hour) * hour;
-  const buckets = Array.from({ length: 24 }, (_, i) => {
-    const at = end - (23 - i) * hour;
-    return {
-      at,
-      count:
-        data.series.find((s) => Date.parse(s._id.hour) === at && s._id.status === "started")
-          ?.count ?? 0,
-    };
-  });
-  const peak = Math.max(1, ...buckets.map((b) => b.count));
   return (
-    <div className="grid gap-5">
-      <Card className="overflow-hidden border-teal-700/40 bg-gradient-to-br from-slate-950 via-slate-900 to-teal-950 text-white">
-        <CardHeader>
-          <CardTitle>Invocation activity</CardTitle>
-          <span className="text-sm text-teal-200">Hourly volume · last 24 hours</span>
-        </CardHeader>
-        <CardContent>
-          <div className="flex h-24 items-end gap-1">
-            {buckets.map((b) => (
-              <motion.div
-                key={b.at}
-                className="flex-1 rounded-t bg-gradient-to-t from-teal-600 to-teal-200"
-                title={new Date(b.at).toLocaleTimeString() + " · " + b.count + " calls"}
-                initial={reduce ? false : { height: 0 }}
-                animate={{ height: Math.max(3, (96 * b.count) / peak) }}
-                transition={{ duration: reduce ? 0 : 0.35 }}
-              />
-            ))}
-          </div>
-          <div className="mt-4 flex flex-wrap gap-6">
-            {["started", "success", "failed", "denied"].map((status) => (
-              <div key={status}>
-                <strong className="block text-2xl tabular-nums">
-                  {data.series
-                    .filter((s) => s._id.status === status)
-                    .reduce((sum, s) => sum + s.count, 0)}
-                </strong>
-                <small className="capitalize text-teal-200">{status}</small>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+    <div className="mcp-page grid min-w-0 gap-5">
+      <McpActivity series={overview.data?.series ?? data.series} />
       <Card>
         <CardHeader>
-          <CardTitle>Tool permissions</CardTitle>
+          <div className="mcp-section-title">
+            <SlidersHorizontal />
+            <CardTitle>Tool permissions</CardTitle>
+            <span>{data.tools.length} entries</span>
+          </div>
         </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2">
+        <CardContent className="grid gap-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
           <div>
             <Input
               aria-label="Find a tool"
@@ -151,11 +128,17 @@ export function McpPage() {
                 <Button
                   key={t.name}
                   variant={t.name === active?.name ? "secondary" : "ghost"}
-                  className="justify-start"
+                  className="mcp-tool-row justify-start"
                   aria-pressed={t.name === active?.name}
                   onClick={() => select(t.name)}
                 >
-                  {t.name} · {t.enabled ? "Enabled" : "Disabled"}
+                  {t.enabled ? (
+                    <CircleCheck aria-label="Enabled" />
+                  ) : (
+                    <CircleSlash aria-label="Disabled" />
+                  )}
+                  <span>{t.name}</span>
+                  <ChevronRight aria-hidden="true" />
                 </Button>
               ))}
             </div>
@@ -169,10 +152,13 @@ export function McpPage() {
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>Execution history</CardTitle>
+          <div className="mcp-section-title">
+            <History />
+            <CardTitle>Execution history</CardTitle>
+          </div>
         </CardHeader>
-        <CardContent className="grid gap-3">
-          <div className="flex flex-wrap gap-2">
+        <CardContent className="grid min-w-0 gap-3">
+          <div className="mcp-filters flex flex-wrap gap-1">
             <Button
               variant={name ? "secondary" : "outline"}
               disabled={!active && !name}
@@ -183,21 +169,28 @@ export function McpPage() {
             >
               {name ? "Clear tool filter · " + name : "Filter by selected tool"}
             </Button>
-            {["", "success", "failed", "denied", "received", "rejected", "policy-updated"].map(
-              (value) => (
-                <Button
-                  key={value}
-                  variant={value === status ? "secondary" : "ghost"}
-                  aria-pressed={value === status}
-                  onClick={() => {
-                    page("");
-                    filterStatus(value);
-                  }}
-                >
-                  {value || "All events"}
-                </Button>
-              ),
-            )}
+            {[
+              "",
+              "started",
+              "success",
+              "failed",
+              "denied",
+              "received",
+              "rejected",
+              "policy-updated",
+            ].map((value) => (
+              <Button
+                key={value}
+                variant={value === status ? "secondary" : "ghost"}
+                aria-pressed={value === status}
+                onClick={() => {
+                  page("");
+                  filterStatus(value);
+                }}
+              >
+                {value || "All events"}
+              </Button>
+            ))}
           </div>
           <Table
             data={data.events}
@@ -205,7 +198,15 @@ export function McpPage() {
             columns={[
               { key: "at", header: "Time", cell: (e) => new Date(e.at).toLocaleString() },
               { key: "name", header: "Tool", cell: (e) => e.meta.name },
-              { key: "status", header: "Outcome" },
+              {
+                key: "status",
+                header: "Outcome",
+                cell: (e) => (
+                  <span className="mcp-outcome" data-status={e.status}>
+                    {e.status}
+                  </span>
+                ),
+              },
               { key: "durationMs", header: "Elapsed (ms)" },
               { key: "project", header: "Project" },
               { key: "keyId", header: "Key ID" },
