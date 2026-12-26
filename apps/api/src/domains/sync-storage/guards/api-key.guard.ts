@@ -207,7 +207,7 @@ export class ApiKeyGuard implements CanActivate {
       throw new UnauthorizedException("User and instance identifiers are required");
     }
     const reading =
-      requiredScope === "kv:read" ||
+      (backend && requiredScope?.endsWith(":read")) ||
       request.method === "GET" ||
       request.method === "HEAD" ||
       (request.method === "POST" && request.url?.endsWith("/client-sessions"));

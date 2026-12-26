@@ -1,3 +1,4 @@
+import { ServicesMcp } from "../services/services";
 import { ObjectId } from "mongodb";
 import { BackupMcp } from "./backup.mcp";
 import {
@@ -36,6 +37,7 @@ export const primitives = [
   PromptsMcp,
   BackendMcp,
   BackupMcp,
+  ServicesMcp,
 ];
 const catalog = primitives.flatMap((cls) =>
   Object.getOwnPropertyNames(cls.prototype).flatMap((method) => {

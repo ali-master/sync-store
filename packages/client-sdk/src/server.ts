@@ -65,7 +65,7 @@ export class ServerStorageClient {
   ): Promise<T> {
     const url = new URL(this.base + path);
     if (
-      !/^\/(?:kv|queues|durable-objects)\//.test(path) ||
+      !/^\/(?:services|kv|queues|durable-objects)\//.test(path) ||
       url.href !== this.base + path ||
       url.hash
     )

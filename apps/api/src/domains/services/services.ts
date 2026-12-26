@@ -1,0 +1,163 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  Injectable,
+  Param,
+  Post,
+  Req,
+  ForbiddenException,
+  NotFoundException,
+  UseGuards,
+} from "@nestjs/common";
+import { Tool, type McpContext } from "@nestjs/mcp";
+import { Database, InjectDatabase } from "../../modules/db";
+import { AdminGuard } from "../admin/admin.guard";
+import {
+  serverStorageOwner,
+  assertServerStoragePolicy,
+  type StoragePrincipal,
+} from "../server-storage/access";
+import { ApiKeyGuard } from "../sync-storage/guards/api-key.guard";
+import { QueuesService } from "../queues/queues.service";
+import { McpAccess } from "../mcp/mcp-access";
+import { services } from "./catalog";
+import { identifier, type Operation } from "./operation";
+
+function lookup(service: string, action: string) {
+  const group = Object.hasOwn(services, service) && services[service];
+  if (!group || !Object.hasOwn(group, action))
+    throw new NotFoundException("Unknown service operation");
+  return group[action];
+}
+function unrestricted(req: StoragePrincipal) {
+  assertServerStoragePolicy(
+    req.access,
+    JSON.parse(req.apiKey.allowedKeyPatterns || "[]"),
+    JSON.parse(req.apiKey.blockedKeyPatterns || "[]"),
+  );
+  if (Object.keys(req.access.backendNamespaces ?? {}).length) throw new ForbiddenException();
+}
+
+@Injectable()
+export class ServiceOperations {
+  constructor(
+    @InjectDatabase() private database: Database,
+    private queues: QueuesService,
+  ) {}
+  async onModuleInit() {
+    const cache = this.database.native.collection("service_cache");
+    await cache.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+    await cache.createIndex({ owner: 1, namespace: 1, expiresAt: 1 });
+  }
+  async execute(req: StoragePrincipal, namespace: string, op: Operation, body: unknown) {
+    if (!identifier.safeParse(namespace).success) throw new NotFoundException("Invalid namespace");
+    if (op.read ? !req.apiKey.canRead : !req.apiKey.canWrite) throw new ForbiddenException();
+    if (op.scope.startsWith("admin:")) unrestricted(req);
+    return op.run(
+      {
+        database: this.database,
+        queues: this.queues,
+        owner: serverStorageOwner(req),
+        namespace,
+        actor: req.apiKey.id,
+        project: req.access.projectId,
+        tenant: req.apiKey.tenantId ?? null,
+      },
+      body,
+    );
+  }
+}
+@Controller("services")
+export class ServicesController {
+  constructor(
+    private ops: ServiceOperations,
+    private keys: ApiKeyGuard,
+  ) {}
+  @Post(":namespace/:service/:action")
+  @Header("Cache-Control", "private, no-store")
+  async dispatch(
+    @Req() req: any,
+    @Param("namespace") namespace: string,
+    @Param("service") service: string,
+    @Param("action") action: string,
+    @Body() body: unknown,
+  ) {
+    const op = lookup(service, action);
+    if (op.scope.startsWith("admin:")) throw new ForbiddenException();
+    await this.keys.authorize(req, op.scope);
+    return this.ops.execute(req, namespace, op, body);
+  }
+}
+@Controller("admin/services")
+@UseGuards(AdminGuard)
+export class ServiceConsole {
+  constructor(private ops: ServiceOperations) {}
+  @Get()
+  @Header("Cache-Control", "private, no-store")
+  catalog(@Req() req: StoragePrincipal) {
+    unrestricted(req);
+    return Object.entries(services).map(([name, group]) => ({
+      name,
+      actions: Object.entries(group).map(([action, { description, sample, scope, read }]) => ({
+        action,
+        description,
+        sample,
+        scope,
+        read,
+      })),
+    }));
+  }
+  @Post(":namespace/:service/:action")
+  @Header("Cache-Control", "private, no-store")
+  run(
+    @Req() req: StoragePrincipal,
+    @Param("namespace") namespace: string,
+    @Param("service") service: string,
+    @Param("action") action: string,
+    @Body() body: unknown,
+  ) {
+    unrestricted(req);
+    return this.ops.execute(req, namespace, lookup(service, action), body);
+  }
+}
+
+@Injectable()
+export class ServicesMcp {
+  constructor(
+    readonly access: McpAccess,
+    readonly ops: ServiceOperations,
+  ) {}
+}
+// Each registered operation gets its own discoverable tool and independent MCP policy.
+for (const [service, group] of Object.entries(services)) {
+  for (const [action, op] of Object.entries(group)) {
+    const name = service + "-" + action;
+    const admin = op.scope.startsWith("admin:");
+    const method = async function (
+      this: ServicesMcp,
+      input: { namespace: string },
+      ctx: McpContext,
+    ) {
+      const { namespace, ...body } = input;
+      const req = await this.access.authorize(ctx, {
+        scope: admin ? "admin" : op.scope,
+        method: "POST",
+        namespace,
+        path: "services/" + namespace + "/" + service + "/" + action,
+      });
+      return this.ops.execute(req, namespace, op, body);
+    };
+    Object.defineProperty(ServicesMcp.prototype, name, { value: method, configurable: true });
+    Tool({
+      name,
+      title: name,
+      description:
+        op.description +
+        (admin ? " Requires an administrator key." : " Required scope: " + op.scope),
+      inputSchema: op.schema.extend({ namespace: identifier }),
+      annotations: { readOnlyHint: op.read },
+    })(ServicesMcp.prototype, name, Object.getOwnPropertyDescriptor(ServicesMcp.prototype, name)!);
+  }
+}

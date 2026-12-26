@@ -1,3 +1,4 @@
+import { ServicesController, ServiceConsole, ServiceOperations } from "../services/services";
 import { ProjectBackupsController } from "../project-backups/project-backups.controller";
 import { McpControl, McpAudit, McpConsole, primitives } from "./control";
 import { KvModule } from "../kv/kv.module";
@@ -23,9 +24,10 @@ import { ToonInterceptor } from "./toon.interceptor";
     QueuesModule,
     DurableObjectsModule,
   ],
-  controllers: [McpConsole],
+  controllers: [McpConsole, ServicesController, ServiceConsole],
   providers: [
     McpAccess,
+    ServiceOperations,
     ...primitives,
     ProjectBackupsController,
     McpControl,

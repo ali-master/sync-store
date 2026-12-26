@@ -7,6 +7,8 @@ export const dataScopes = [
   "durable-objects:write",
   "queue:send",
   "queue:consume",
+  "cache:write",
+  "cache:read",
 ] as const;
 export type DataScope = (typeof dataScopes)[number];
 export type NamespaceGrants = Partial<Record<DataScope, string[]>>;

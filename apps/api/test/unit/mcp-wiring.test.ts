@@ -10,6 +10,7 @@ Object.assign(process.env, {
 });
 const { Test } = await import("@nestjs/testing");
 const { McpRegistry } = await import("@nestjs/mcp");
+const { services } = await import("../../src/domains/services/catalog");
 const { AppModule } = await import("../../src/app.module");
 const { StorageMcp } = await import("../../src/domains/mcp/storage.mcp");
 const { SyncStorageController } =
@@ -20,7 +21,9 @@ test("the application wires the MCP server to the services REST uses", async () 
   const registry = moduleRef.get(McpRegistry, { strict: false });
   // Scanning fails on duplicate names, invalid schemas and request-scoped providers.
   registry.scan();
-  expect(registry.tools).toHaveLength(64);
+  expect(registry.tools).toHaveLength(
+    64 + Object.values(services).reduce((count, group) => count + Object.keys(group).length, 0),
+  );
   expect(registry.resources).toHaveLength(1);
   expect(registry.resourceTemplates).toHaveLength(3);
   expect(registry.prompts).toHaveLength(4);
