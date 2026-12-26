@@ -12,12 +12,16 @@ Set a protected `PROJECT_BACKUP_SECRET` on every replica. Capture reads a consis
 
 Schedule captures externally. Verify a point and compare its age with the recovery objective. With tenant-wide access on the default project, stage a subset and use Recovery to inspect and restore into a new project. Measure restore duration separately. Backups share the deployment database. Maintain an independent off-site copy and protect the archive and tenant decryption keys.
 
+Configure `SYNC_BACKUP_BUCKET` separately from user uploads, plus `SYNC_BACKUP_REGION` or a dedicated `SYNC_BACKUP_ENDPOINT`. Run `offsite({id})` after capture to write and read back an encrypted object. Keep the returned digest outside the deployment. Schedule `drill({digest})` with an external scheduler to stage an isolated preview. Record its age and staging duration separately from actual restore time. For KV or objects, `stage` also accepts `sourceNamespace`.
+
 ## Operations
 
 Open **Dashboard → Services → Backup**. These settings apply across the project. Use `default` as the namespace. Review the JSON before submitting changes.
 
 MCP tools take `namespace` and the action fields. Grant only the tools needed by the operator.
 
+- `backup-offsite`
+- `backup-drill`
 - `backup-history`
 - `backup-capture`
 - `backup-verify`

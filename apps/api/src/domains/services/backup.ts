@@ -1,9 +1,16 @@
+import { S3Client, GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { randomUUID, createHash } from "node:crypto";
-import { ForbiddenException, NotFoundException } from "@nestjs/common";
+import { ForbiddenException, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { BSON } from "mongodb";
 import * as z from "zod";
-import { operation, type Context } from "./operation";
-import { openArchive, sealArchive, summary, type Archive } from "../project-backups/archive";
+import { identifier, operation, type Context } from "./operation";
+import {
+  maxEncodedLength,
+  openArchive,
+  sealArchive,
+  summary,
+  type Archive,
+} from "../project-backups/archive";
 import { inMutation, mutationSession } from "../sync-storage/repositories/mutation-context";
 
 const kinds = ["sync", "branches", "kv", "objects"] as const;
@@ -47,7 +54,92 @@ async function recover(ctx: Context, id: string) {
 }
 const input = z.strictObject({ id: z.uuid() });
 const sample = { id: "00000000-0000-4000-8000-000000000000" };
+async function stage(ctx: Context, data: Archive) {
+  if (ctx.project !== "default" || data.tenant !== ctx.tenant || data.project !== ctx.project)
+    throw new ForbiddenException();
+  const archive = sealArchive(data);
+  const { id, partSize } = await ctx.backups.begin(scope(ctx), archive.length);
+  for (let i = 0; i < archive.length; i += partSize)
+    await ctx.backups.upload(scope(ctx), id, i / partSize, archive.slice(i, i + partSize));
+  return ctx.backups.preview(scope(ctx), id);
+}
+function offsite(ctx: Context) {
+  const Bucket = process.env.SYNC_BACKUP_BUCKET;
+  if (!Bucket || Bucket === process.env.SYNC_STORAGE_BUCKET)
+    throw new ServiceUnavailableException("Set a dedicated backup bucket");
+  const endpoint = process.env.SYNC_BACKUP_ENDPOINT || undefined;
+  const client = new S3Client({
+    endpoint,
+    forcePathStyle: Boolean(endpoint),
+    region: process.env.SYNC_BACKUP_REGION ?? process.env.AWS_REGION,
+  });
+  const key = (digest: string) => ({
+    Bucket,
+    Key: createHash("sha256").update(ctx.owner).digest("hex") + "/" + digest,
+  });
+  return { client, key };
+}
+async function retrieve(ctx: Context, digest: string) {
+  const { client, key } = offsite(ctx);
+  try {
+    const obj = await client.send(new GetObjectCommand(key(digest)), {
+      abortSignal: AbortSignal.timeout(20000),
+    });
+    if (!obj.Body || !obj.ContentLength || obj.ContentLength > maxEncodedLength)
+      throw new ForbiddenException("Invalid archive length");
+    const text = await obj.Body.transformToString();
+    if (createHash("sha256").update(text).digest("hex") !== digest)
+      throw new ForbiddenException("Archive digest mismatch");
+    const data = openArchive(text);
+    if (data.tenant !== ctx.tenant || data.project !== ctx.project) throw new ForbiddenException();
+    return data;
+  } finally {
+    client.destroy();
+  }
+}
 export const backup = {
+  offsite: operation(
+    "admin:write",
+    "Copy an encrypted recovery point to the configured backup bucket and verify it",
+    input,
+    sample,
+    async (ctx, v) => {
+      const text = sealArchive(await recover(ctx, v.id));
+      const digest = createHash("sha256").update(text).digest("hex");
+      const { client, key } = offsite(ctx);
+      try {
+        await client.send(
+          new PutObjectCommand({
+            ...key(digest),
+            Body: text,
+            ChecksumAlgorithm: "SHA256",
+            IfNoneMatch: "*",
+          }),
+          { abortSignal: AbortSignal.timeout(20000) },
+        );
+      } finally {
+        client.destroy();
+      }
+      const data = await retrieve(ctx, digest);
+      return { digest, ...summary(data) };
+    },
+  ),
+  drill: operation(
+    "admin:write",
+    "Verify a remote archive and stage an isolated restore preview",
+    z.strictObject({ digest: z.string().regex(/^[a-f0-9]{64}$/) }),
+    { digest: "0".repeat(64) },
+    async (ctx, v) => {
+      const start = performance.now();
+      const data = await retrieve(ctx, v.digest);
+      const preview = await stage(ctx, data);
+      return {
+        ...preview,
+        stageMs: performance.now() - start,
+        ageMs: Date.now() - data.createdAt.getTime(),
+      };
+    },
+  ),
   capture: operation(
     "admin:write",
     "Capture encrypted sections and reuse unchanged sections",
@@ -113,7 +205,10 @@ export const backup = {
   stage: operation(
     "admin:write",
     "Stage a verified selection for isolated recovery",
-    input.extend({ selection: z.enum(["all", "kv", "objects", "sync"]) }),
+    input.extend({
+      sourceNamespace: identifier.optional(),
+      selection: z.enum(["all", "kv", "objects", "sync"]),
+    }),
     { ...sample, selection: "all" },
     async (ctx, v) => {
       if (ctx.project !== "default")
@@ -126,11 +221,14 @@ export const backup = {
           !(v.selection === "sync" && kind === "branches")
         )
           data[kind] = [];
-      const archive = sealArchive(data);
-      const { id, partSize } = await ctx.backups.begin(scope(ctx), archive.length);
-      for (let i = 0; i < archive.length; i += partSize)
-        await ctx.backups.upload(scope(ctx), id, i / partSize, archive.slice(i, i + partSize));
-      return ctx.backups.preview(scope(ctx), id);
+      if (v.sourceNamespace) {
+        if (v.selection === "kv")
+          data.kv = data.kv.filter((row) => row.namespace === v.sourceNamespace);
+        else if (v.selection === "objects")
+          data.objects = data.objects.filter((row) => row.namespace === v.sourceNamespace);
+        else throw new ForbiddenException("Choose KV or objects for namespace recovery");
+      }
+      return stage(ctx, data);
     },
   ),
 };
