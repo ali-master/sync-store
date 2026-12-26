@@ -1,3 +1,4 @@
+import { admitTool } from "../services/mcp-gateway";
 import { checkAgent } from "../services/agents";
 import { ServicesMcp } from "../services/services";
 import { ObjectId } from "mongodb";
@@ -40,7 +41,7 @@ export const primitives = [
   BackupMcp,
   ServicesMcp,
 ];
-const catalog = primitives.flatMap((cls) =>
+export const catalog = primitives.flatMap((cls) =>
   Object.getOwnPropertyNames(cls.prototype).flatMap((method) => {
     const entry = Reflect.getMetadata(
       "nestjs:mcp:primitive",
@@ -137,6 +138,7 @@ export class McpControl {
       const rule = await this.rules.findOne({ _id: JSON.stringify([actor.tenant, name]) });
       if (rule && (!rule.enabled || (rule.keys.length && !rule.keys.includes(actor.keyId))))
         throw new ForbiddenException("MCP access denied");
+      await admitTool(this.db, JSON.stringify([actor.tenant, actor.project]), actor.keyId, input);
       await checkAgent(this.db, actor, name, input);
       result = await execute();
     } catch (e) {

@@ -97,6 +97,9 @@ export class ServiceOperations {
   }
   async onModuleInit() {
     await this.database.native
+      .collection("gateway_windows")
+      .createIndex({ expires: 1 }, { expireAfterSeconds: 0 });
+    await this.database.native
       .collection("agent_memories")
       .createIndexes([
         { key: { partition: 1, at: -1 } },
