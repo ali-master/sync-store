@@ -13,6 +13,26 @@ type Entry = {
 };
 const rows = (ctx: Context) => ctx.database.native.collection<Entry>("service_incidents");
 export const incidents = {
+  status: operation(
+    "admin:read",
+    "Publish only the latest stage and timestamp for selected incidents",
+    z.strictObject({ ids: z.array(identifier).min(1).max(20) }),
+    { ids: ["api"] },
+    async (ctx, v) => {
+      return rows(ctx)
+        .aggregate(
+          [
+            { $match: { owner: ctx.owner, id: { $in: v.ids } } },
+            { $sort: { id: 1, version: -1 } },
+            { $group: { _id: "$id", stage: { $first: "$stage" }, at: { $first: "$at" } } },
+            { $project: { _id: 0, id: "$_id", stage: 1, at: 1 } },
+            { $sort: { id: 1 } },
+          ],
+          { maxTimeMS: 1000 },
+        )
+        .toArray();
+    },
+  ),
   budget: operation(
     "admin:read",
     "Compute availability and error budget burn from completed HTTP traffic",
