@@ -319,3 +319,8 @@ scenario("infra", async (_, call) => {
   await expect(call("apply", { digest, policy })).rejects.toThrow("changed");
   expect((await call("plan", { policy })).changed).toEqual([]);
 });
+
+scenario("emulator", async (ctx, call) => {
+  expect((await call("validate", await call("fixture", {}))).jobs).toBe(1);
+  expect(await ctx.database.native.collection("kv_entries").countDocuments()).toBe(0);
+});
