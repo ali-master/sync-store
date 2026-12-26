@@ -217,6 +217,17 @@
         "typescript": "^7.1.2",
       },
     },
+    "packages/chaos": {
+      "name": "@usex/chaos",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/client-sdk": {
       "name": "@usex/sync-store",
       "version": "0.5.0",
@@ -1792,6 +1803,8 @@
     "@usex/cache": ["@usex/cache@workspace:packages/cache"],
 
     "@usex/cdc": ["@usex/cdc@workspace:packages/cdc"],
+
+    "@usex/chaos": ["@usex/chaos@workspace:packages/chaos"],
 
     "@usex/collab": ["@usex/collab@workspace:packages/collab"],
 

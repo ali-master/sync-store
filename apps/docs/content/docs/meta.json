@@ -23,6 +23,7 @@
     "guides/telemetry",
     "guides/resilience",
     "guides/incidents",
+    "guides/chaos",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",
