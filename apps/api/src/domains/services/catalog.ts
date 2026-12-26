@@ -1,3 +1,4 @@
+import { cdc } from "./cdc";
 import { workflows } from "./workflows";
 import { transactions } from "./transactions";
 import { edge } from "./edge";
@@ -48,4 +49,5 @@ export const services: Record<string, Record<string, Operation>> = {
   edge: edge,
   transactions: transactions,
   workflows: workflows,
+  cdc: cdc,
 };

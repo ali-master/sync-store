@@ -161,3 +161,17 @@ scenario("workflows", async (_, call) => {
   expect((await call("advance", review, { operator: "other" })).state).toBe("completed");
   await expect(call("advance", review, { operator: "other" })).rejects.toThrow();
 });
+
+scenario("cdc", async (ctx, call) => {
+  const consumer = "test";
+  const kv = new KvService(ctx.database);
+  await kv.put(ctx.owner, "other", "x", { value: 0 });
+  await call("poll", { consumer });
+  await kv.put(ctx.owner, "other", "private", { value: 1 });
+  await kv.put(ctx.owner, ctx.namespace, "test", { value: "private" });
+  const pending = await call("poll", { consumer });
+  expect(pending.events.map((e: any) => e.key)).toEqual(["test"]);
+  expect((await call("poll", { consumer })).batch).toBe(pending.batch);
+  await call("ack", { consumer, batch: pending.batch });
+  expect((await call("poll", { consumer })).events).toEqual([]);
+});
