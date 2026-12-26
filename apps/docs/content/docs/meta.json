@@ -10,6 +10,7 @@
     "guides/secrets",
     "guides/workload-identity",
     "guides/audit",
+    "guides/regions",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",
