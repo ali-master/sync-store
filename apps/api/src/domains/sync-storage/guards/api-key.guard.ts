@@ -175,7 +175,7 @@ export class ApiKeyGuard implements CanActivate {
     if (session) {
       const delegated =
         requiredScope &&
-        ["presence:read", "presence:write", "pubsub:read", "pubsub:write"].includes(
+        ["flags:read", "presence:read", "presence:write", "pubsub:read", "pubsub:write"].includes(
           requiredScope,
         ) &&
         request.url?.startsWith("/api/v1/services/");

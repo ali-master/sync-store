@@ -58,6 +58,8 @@ export class ServiceOperations {
     await dispatchSchedule(this.database, this.queues);
   }
   async onModuleInit() {
+    await this.database.native.collection("service_flags").createIndex({ owner: 1, namespace: 1 });
+
     await this.database.native.collection("service_schedules").createIndex({ next: 1 });
     await this.database.native
       .collection("service_schedules")

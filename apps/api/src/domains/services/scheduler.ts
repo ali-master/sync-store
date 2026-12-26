@@ -44,19 +44,17 @@ export async function dispatchSchedule(db: Database, queues: QueuesService) {
       { value: { schedule: due.name, scheduledAt: due.next.toISOString() } },
       session,
     );
-    await db.native
-      .collection("schedule_runs")
-      .insertOne(
-        {
-          owner: due.owner,
-          namespace: due.namespace,
-          name: due.name,
-          at: due.next,
-          job: job.id,
-          expiresAt: new Date(Date.now() + 30 * 86400000),
-        },
-        { session },
-      );
+    await db.native.collection("schedule_runs").insertOne(
+      {
+        owner: due.owner,
+        namespace: due.namespace,
+        name: due.name,
+        at: due.next,
+        job: job.id,
+        expiresAt: new Date(Date.now() + 30 * 86400000),
+      },
+      { session },
+    );
   });
 }
 export const scheduler = {
