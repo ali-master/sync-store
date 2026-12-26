@@ -15,18 +15,177 @@ type Action = {
   sample: Record<string, unknown>;
 };
 type Service = { name: string; actions: Action[] };
-function Operation({ name, action }: { name: string; action: Action }) {
+type Params = Record<string, unknown>;
+type Draft = { action: string; params: Params };
+const hints: Record<string, string> = {
+  pubsub: "Channel",
+  presence: "Room",
+  scheduler: "Queue",
+  "dead-letters": "Queue",
+  webhooks: "Destination name",
+  recovery: "Source project ID",
+};
+const projectWide = new Set(["agents", "alerts", "tabs", "rate-limiter"]);
+function label(name: string) {
+  return name.replace(/([a-z])([A-Z])/g, "$1 $2").replaceAll("-", " ");
+}
+
+function Results({
+  name,
+  action,
+  result,
+  next,
+}: {
+  name: string;
+  action: string;
+  result: unknown;
+  next: (draft: Draft) => void;
+}) {
+  const summary = result as { items?: unknown; sample?: Record<string, number>; id?: string };
+  const rows = Array.isArray(result)
+    ? result
+    : Array.isArray(summary?.items)
+      ? summary.items
+      : undefined;
+  const columns = rows ? [...new Set(rows.flatMap((row) => Object.keys(row ?? {})))] : [];
+  function actions(row: Params): Draft[] {
+    const id = row.id ?? row._id;
+    switch (name + "/" + action) {
+      case "agents/pending":
+        return [{ action: "review", params: { id } }];
+      case "dead-letters/list":
+        return ["redrive", "discard"].map((action) => ({ action, params: { id } }));
+      case "webhooks/history":
+        return row.state === "failed" ? [{ action: "retry", params: { id } }] : [];
+      case "cache/list":
+        return [{ action: "get", params: { key: row.key } }];
+      case "scheduler/list":
+      case "flags/list":
+        return [{ action: "remove", params: { name: row.name } }];
+      case "storage/list":
+        return [{ action: "download", params: { name: row.name } }];
+      default:
+        return [];
+    }
+  }
+  return (
+    <div className="grid min-w-0 gap-3">
+      {name === "alerts" && action === "status" && summary.sample && (
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          {Object.entries(summary.sample).map(([field, value]) => (
+            <Card size="compact" key={field}>
+              <CardContent>
+                <span className="text-xs capitalize text-muted-foreground">{label(field)}</span>
+                <p className="text-2xl font-semibold tabular-nums">{value.toLocaleString()}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+      {name === "recovery" && action === "preview" && summary.id && (
+        <div className="flex flex-wrap gap-2">
+          {["inspect", "restore"].map((action) => (
+            <Button key={action} onClick={() => next({ action, params: { id: summary.id } })}>
+              {action} snapshot
+            </Button>
+          ))}
+        </div>
+      )}
+      {rows && (
+        <div className="max-h-96 overflow-auto rounded-xl border">
+          {rows.length === 0 ? (
+            <p className="p-4 text-sm">No matching records.</p>
+          ) : (
+            <table className="w-full text-left text-xs">
+              <caption className="sr-only">
+                {name} {action}
+              </caption>
+              <thead className="sticky top-0 bg-muted">
+                <tr>
+                  <th className="p-3">Record</th>
+                  {columns.map((field) => (
+                    <th className="p-3 capitalize" key={field}>
+                      {label(field)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, index) => (
+                  <tr className="border-t" key={index}>
+                    <td className="p-3">
+                      <div className="flex items-center gap-1">
+                        {index + 1}
+                        {actions(row).map((draft) => (
+                          <Button
+                            size="sm"
+                            key={draft.action}
+                            variant="outline"
+                            onClick={() => next(draft)}
+                          >
+                            {draft.action}
+                          </Button>
+                        ))}
+                      </div>
+                    </td>
+                    {columns.map((field) => (
+                      <td className="min-w-28 max-w-72 break-words p-3" key={field}>
+                        {typeof row[field] === "string" ? row[field] : JSON.stringify(row[field])}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+      <details open={!rows}>
+        <summary className="cursor-pointer text-xs text-muted-foreground">JSON response</summary>
+        <pre role="status" className="mt-2 max-h-96 overflow-auto rounded-xl border p-4 text-xs">
+          {JSON.stringify(result, null, 2)}
+        </pre>
+      </details>
+    </div>
+  );
+}
+function Operation({
+  name,
+  action,
+  namespace,
+  changeNamespace,
+  draft,
+  next,
+}: {
+  name: string;
+  action: Action;
+  namespace: string;
+  changeNamespace: (value: string) => void;
+  draft?: Draft;
+  next: (draft: Draft) => void;
+}) {
   const { request } = useConsole();
-  const [namespace, setNamespace] = useState("default");
-  const [body, setBody] = useState(JSON.stringify(action.sample, null, 2));
+  const wide = projectWide.has(name) && action.action !== "consume";
+  const [values, setValues] = useState<Params>(() => ({
+    ...action.sample,
+    ...(name === "recovery" && action.action === "preview"
+      ? { at: new Date((Math.floor(Date.now() / 1000) - 30) * 1000).toISOString() }
+      : {}),
+    ...draft?.params,
+  }));
+  const [raw, setRaw] = useState<string>();
+  const [invalid, setInvalid] = useState<Set<string>>(new Set());
+  const set = (field: string, value: unknown) =>
+    setValues((previous) => ({ ...previous, [field]: value }));
+  const target = wide ? "default" : namespace;
   const run = useMutation({
     mutationFn: async () => {
-      if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(namespace))
+      if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(target))
         throw Error("Enter a valid namespace.");
       return request(
-        "services/" + namespace + "/" + name + "/" + action.action,
+        "services/" + target + "/" + name + "/" + action.action,
         "POST",
-        JSON.parse(body),
+        raw === undefined ? values : JSON.parse(raw),
         undefined,
         undefined,
         90000,
@@ -42,23 +201,116 @@ function Operation({ name, action }: { name: string; action: Action }) {
           : "MCP · " + name + "-" + action.action}{" "}
         · {action.scope}
       </code>
-      <Input label="Namespace" value={namespace} onChange={setNamespace} disabled={run.isPending} />
-      <label className="grid gap-2 text-sm">
-        Parameters
-        <textarea
-          className="min-h-36 rounded-xl border bg-muted/50 p-4 font-mono text-xs"
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
+      {wide ? (
+        <p className="rounded-lg bg-muted p-3 text-xs">Applies to the current project.</p>
+      ) : (
+        <Input
+          label={hints[name] ?? "Namespace"}
+          value={namespace}
+          onChange={(v) => {
+            run.reset();
+            changeNamespace(v);
+          }}
           disabled={run.isPending}
-          spellCheck={false}
         />
-      </label>
+      )}
+      {Object.keys(action.sample).length > 0 && (
+        <fieldset className="grid min-w-0 gap-3 rounded-xl border p-4" disabled={run.isPending}>
+          <legend className="px-1 text-xs font-medium text-muted-foreground">Parameters</legend>
+          {raw !== undefined ? (
+            <label className="grid gap-2 text-sm">
+              JSON
+              <textarea
+                className="min-h-36 rounded-xl border bg-muted/50 p-4 font-mono text-xs"
+                value={raw}
+                onChange={(e) => {
+                  run.reset();
+                  setRaw(e.target.value);
+                }}
+                spellCheck={false}
+              />
+            </label>
+          ) : (
+            <>
+              {Object.entries(action.sample).map(([field, sample]) => {
+                const value = values[field];
+                if (typeof sample === "boolean")
+                  return (
+                    <label key={field} className="flex items-center gap-2 text-sm capitalize">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(value)}
+                        onChange={(e) => {
+                          run.reset();
+                          set(field, e.target.checked);
+                        }}
+                      />
+                      {label(field)}
+                    </label>
+                  );
+                if (typeof sample === "object" || field === "value")
+                  return (
+                    <label key={field} className="grid gap-1 text-sm capitalize">
+                      {label(field)} (JSON)
+                      <textarea
+                        spellCheck={false}
+                        aria-invalid={invalid.has(field)}
+                        className="min-h-24 rounded-lg border bg-muted/50 p-3 font-mono text-xs"
+                        defaultValue={JSON.stringify(value, null, 2)}
+                        onChange={(e) => {
+                          run.reset();
+                          const errors = new Set(invalid);
+                          try {
+                            set(field, JSON.parse(e.target.value));
+                            errors.delete(field);
+                          } catch {
+                            errors.add(field);
+                          }
+                          setInvalid(errors);
+                        }}
+                      />
+                      {invalid.has(field) && <span role="alert">Invalid JSON</span>}
+                    </label>
+                  );
+                return (
+                  <Input
+                    key={field}
+                    label={label(field)}
+                    value={String(value)}
+                    type={typeof sample === "number" ? "number" : "text"}
+                    onChange={(v) => {
+                      run.reset();
+                      set(field, typeof sample === "number" && v !== "" ? Number(v) : v);
+                    }}
+                  />
+                );
+              })}
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={!!invalid.size}
+                onClick={() => setRaw(JSON.stringify(values, null, 2))}
+              >
+                Edit as JSON
+              </Button>
+            </>
+          )}
+        </fieldset>
+      )}
       <Button
-        disabled={run.isPending}
+        disabled={run.isPending || !!invalid.size}
         onClick={() => {
           if (
             action.read ||
-            window.confirm("Apply " + name + " / " + action.action + " in " + namespace + "?")
+            window.confirm(
+              "Apply " +
+                name +
+                " / " +
+                action.action +
+                " in " +
+                (wide ? "the current project" : namespace) +
+                "?",
+            )
           )
             run.mutate();
         }}
@@ -68,9 +320,7 @@ function Operation({ name, action }: { name: string; action: Action }) {
       </Button>
       {run.error && <p role="alert">{run.error.message}</p>}
       {run.isSuccess && (
-        <pre role="status" className="max-h-96 overflow-auto rounded-xl border p-4 text-xs">
-          {JSON.stringify(run.data, null, 2)}
-        </pre>
+        <Results name={name} action={action.action} result={run.data} next={next} />
       )}
     </div>
   );
@@ -80,7 +330,8 @@ export function ServicesPage() {
   const { sessionId } = useSession();
   const [search, filter] = useState(""),
     [selected, select] = useState(""),
-    [method, choose] = useState("");
+    [namespace, changeNamespace] = useState("default"),
+    [draft, next] = useState<Draft>();
   const query = useQuery<Service[]>({
     queryKey: ["services", sessionId],
     queryFn: () => request("services"),
@@ -89,7 +340,7 @@ export function ServicesPage() {
   if (!query.data) return <p role="status">Loading services…</p>;
   const visible = query.data.filter((s) => s.name.includes(search.toLowerCase()));
   const service = visible.find((s) => s.name === selected) ?? visible[0];
-  const action = service?.actions.find((a) => a.action === method) ?? service?.actions[0];
+  const action = service?.actions.find((a) => a.action === draft?.action) ?? service?.actions[0];
   return (
     <div className="grid min-w-0 items-start gap-4 md:grid-cols-[14rem_minmax(0,1fr)]">
       <Card size="compact">
@@ -99,7 +350,11 @@ export function ServicesPage() {
             aria-label="Find a service"
             placeholder="Find a service"
             value={search}
-            onChange={filter}
+            onChange={(v) => {
+              filter(v);
+              next(undefined);
+              changeNamespace("default");
+            }}
           />
           {visible.map((s) => (
             <Button
@@ -109,7 +364,8 @@ export function ServicesPage() {
               variant={s === service ? "secondary" : "ghost"}
               onClick={() => {
                 select(s.name);
-                choose("");
+                next(undefined);
+                changeNamespace("default");
               }}
             >
               {s.name.replaceAll("-", " ")}
@@ -130,7 +386,7 @@ export function ServicesPage() {
                   size="sm"
                   variant={a === action ? "primary" : "outline"}
                   aria-pressed={a === action}
-                  onClick={() => choose(a.action)}
+                  onClick={() => next({ action: a.action, params: {} })}
                 >
                   {a.action}
                 </Button>
@@ -140,6 +396,10 @@ export function ServicesPage() {
               key={service.name + "/" + action.action}
               name={service.name}
               action={action}
+              namespace={namespace}
+              changeNamespace={changeNamespace}
+              draft={draft}
+              next={next}
             />
           </CardContent>
         </Card>
