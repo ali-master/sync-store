@@ -38,7 +38,12 @@ test("authorization rejects disallowed paths and refreshes event permissions aft
   };
   const guard = new ApiKeyGuard({
     orm: { api_keys: { where: () => ({ first: async () => row }) } },
-    native: { collection: () => ({ updateOne: async () => ({ matchedCount: 1 }) }) },
+    native: {
+      collection: () => ({
+        findOne: async () => null,
+        updateOne: async () => ({ matchedCount: 1 }),
+      }),
+    },
   } as any);
   const request: any = {
     headers: { "x-api-key": "secret", "x-user-id": "alice", "x-instance-id": "test" },

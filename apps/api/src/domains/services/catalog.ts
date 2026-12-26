@@ -1,3 +1,4 @@
+import { permissions } from "./permissions";
 import { alerts } from "./alerts";
 import { recovery } from "./recovery";
 import { storage } from "./storage";
@@ -30,4 +31,5 @@ export const services: Record<string, Record<string, Operation>> = {
   storage,
   recovery,
   alerts,
+  permissions: permissions,
 };

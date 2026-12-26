@@ -1,3 +1,5 @@
+import { TLSSocket } from "node:tls";
+import { enforcePermissions, networkCountry } from "../../services/permissions";
 import { ProjectLimits } from "../../services/rate-limiter";
 import { inMutation, mutationSession } from "../repositories/mutation-context";
 import { assertNamespaceGrant } from "../../server-storage/namespace-grants";
@@ -294,6 +296,34 @@ export class ApiKeyGuard implements CanActivate {
       (policy.readPrefixes.length || policy.writePrefixes.length)
     )
       throw new ForbiddenException("Conflict administration requires unrestricted key access");
+
+    if (meter) {
+      const connection = request.socket;
+      const device =
+        connection instanceof TLSSocket && connection.authorized
+          ? connection.getPeerCertificate()?.fingerprint256?.replaceAll(":", "").toLowerCase()
+          : undefined;
+      const operator = (request as Request & { auditOperator?: string }).auditOperator;
+      await enforcePermissions(
+        this.database,
+        JSON.stringify([apiKeyRecord.tenantId ?? null, policy.projectId]),
+        {
+          principal: operator ? "sso:" + operator : apiKeyRecord.id,
+          scope: requiredScope ?? (reading ? "sync:read" : "sync:write"),
+          targetNamespace: backend ? request.params?.namespace : undefined,
+          key:
+            (requiredScope?.startsWith("kv:") ||
+              (!requiredScope && request.url?.startsWith("/api/v1/item/"))) &&
+            typeof request.params?.key === "string"
+              ? request.params.key
+              : undefined,
+          ip: request.ip,
+          country: networkCountry(request.ip),
+          hour: new Date().getUTCHours(),
+          device,
+        },
+      );
+    }
 
     // Validate all restrictions
     await this.validateRestrictions(request, restrictions, apiKeyRecord.id);
