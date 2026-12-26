@@ -358,6 +358,10 @@ scenario("memory", async (_, call) => {
   const { id } = await call("remember", { ...q, seconds: 5 });
   await call("remember", { ...q, seconds: 5 });
   expect(await call("recall", q)).toHaveLength(1);
+  expect(await call("recall", { ...q, model: "v2" })).toHaveLength(0);
+  expect(await call("recall", { subject: "me", kind: "short", text: "Hello" })).toHaveLength(1);
+  await expect(call("recall", { ...q, model: undefined })).rejects.toThrow("Pair embedding");
+  await expect(call("recall", { ...q, embedding: undefined })).rejects.toThrow("Pair embedding");
   expect(await call("recall", { ...q, subject: "you" })).toHaveLength(0);
   expect((await call("forget", { subject: "me", kind: "short", id })).deleted).toBe(true);
 });

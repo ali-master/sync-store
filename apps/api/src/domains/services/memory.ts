@@ -20,7 +20,8 @@ type Row = { _id: string; partition: string; at: Date; expires: Date; blob: stri
 const rows = (ctx: Context) => ctx.database.native.collection<Row>("agent_memories");
 const group = (ctx: Context, v: { subject: string; kind: string }) =>
   JSON.stringify([partition(ctx), v.subject, v.kind]);
-function unit(v?: number[]) {
+function unit({ embedding: v, model }: z.infer<typeof input>) {
+  if (!!v !== !!model) throw new BadRequestException("Pair embedding with model");
   if (!v) return [];
   const size = Math.hypot(...v);
   if (!size) throw new BadRequestException("Zero embedding");
@@ -33,12 +34,11 @@ export const memory = {
     input.extend({ seconds: z.int().min(1).max(31536000) }),
     { ...sample, seconds: 3600 },
     async (ctx, v) => {
-      if (!!v.embedding !== !!v.model) throw new BadRequestException("Pair embedding with model");
       const tenant = tenantOfOwner(ctx.owner),
         p = group(ctx, v);
       const id = valueDigest(tenant, JSON.stringify([p, v.text.normalize("NFC"), v.model]));
       const packed = gzipSync(
-        JSON.stringify({ text: v.text, vector: unit(v.embedding), model: v.model }),
+        JSON.stringify({ text: v.text, vector: unit(v), model: v.model }),
       ).toString("base64");
       const expires = new Date(
         Date.now() + Math.min(v.seconds, v.kind === "short" ? 86400 : 31536000) * 1000,
@@ -57,8 +57,9 @@ export const memory = {
     input,
     sample,
     async (ctx, v) => {
-      const q = unit(v.embedding),
-        terms = words(v.text);
+      const q = unit(v),
+        terms = q.length ? [] : words(v.text),
+        tenant = tenantOfOwner(ctx.owner);
       const list = await rows(ctx)
         .find({ partition: group(ctx, v), expires: { $gt: new Date() } })
         .sort({ at: -1 })
@@ -67,16 +68,17 @@ export const memory = {
       return list
         .map((row) => {
           const item = JSON.parse(
-            gunzipSync(Buffer.from(openValue(tenantOfOwner(ctx.owner), row.blob), "base64"), {
+            gunzipSync(Buffer.from(openValue(tenant, row.blob), "base64"), {
               maxOutputLength: 131072,
             }).toString(),
           );
-          const set = new Set(words(item.text));
-          const score = q.length
-            ? v.model && v.model === item.model && q.length === item.vector.length
-              ? q.reduce((sum, n, i) => sum + n * item.vector[i], 0)
-              : -1
-            : terms.filter((t) => set.has(t)).length;
+          let score = 0;
+          if (!q.length) {
+            const set = new Set(words(item.text));
+            score = terms.filter((t) => set.has(t)).length;
+          } else if (v.model === item.model && q.length === item.vector.length) {
+            score = q.reduce((sum, n, i) => sum + n * item.vector[i], 0);
+          }
           return { id: row._id, text: item.text, at: row.at, score };
         })
         .filter((r) => r.score > 0)
