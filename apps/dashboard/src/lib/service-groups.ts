@@ -8,8 +8,8 @@ export const groups = [
   { title: "Reliability", services: ["telemetry", "resilience", "incidents", "chaos", "backup"] },
   { title: "Developer tools", services: ["cli", "infra", "emulator", "languages", "frameworks"] },
   {
-    title: "Agents & business",
-    services: ["memory", "mcp-gateway", "billing", "plugin-sdk", "experiments"],
+    title: "Agents & operations",
+    services: ["memory", "mcp-gateway", "capacity", "plugin-sdk", "experiments"],
   },
 ];
 export const groupFor = (name: string) => groups.find((g) => g.services.includes(name));

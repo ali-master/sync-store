@@ -1,12 +1,12 @@
 {
-  "name": "@usex/billing",
+  "name": "@usex/capacity",
   "version": "0.1.0",
-  "description": "Usage plans",
+  "description": "Project traffic and capacity reports",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ali-master/sync-store.git",
-    "directory": "packages/billing"
+    "directory": "packages/capacity"
   },
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",

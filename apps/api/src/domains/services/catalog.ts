@@ -1,6 +1,6 @@
 import { experiments } from "./experiments";
 import { plugin_sdk } from "./plugin-sdk";
-import { billing } from "./billing";
+import { capacity } from "./capacity";
 import { mcp_gateway } from "./mcp-gateway";
 import { memory } from "./memory";
 import { frameworks } from "./frameworks";
@@ -87,7 +87,7 @@ export const services: Record<string, Record<string, Operation>> = {
   frameworks: frameworks,
   memory: memory,
   "mcp-gateway": mcp_gateway,
-  billing: billing,
+  capacity: capacity,
   "plugin-sdk": plugin_sdk,
   experiments: experiments,
 };

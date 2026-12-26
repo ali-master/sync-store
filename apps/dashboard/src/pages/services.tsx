@@ -44,7 +44,7 @@ const hints: Record<string, string> = {
   recovery: "Source project ID",
 };
 const projectWide = new Set([
-  "billing",
+  "capacity",
   "mcp-gateway",
   "frameworks",
   "emulator",
@@ -91,9 +91,26 @@ function Results({
         ? records
         : undefined;
   const columns = rows ? [...new Set(rows.flatMap((row) => Object.keys(row ?? {})))] : [];
+  const traceStart =
+    name === "telemetry" && action === "trace" && rows?.length ? Date.parse(rows[0].at) : 0;
+  const traceRange =
+    traceStart && rows
+      ? Math.max(1, ...rows.map((item) => Date.parse(item.at) - traceStart + item.elapsed))
+      : 1;
   function actions(row: Params): Draft[] {
     const id = row.id ?? row._id;
     switch (name + "/" + action) {
+      case "version-control/proposals":
+        return row.merged
+          ? [{ action: "snapshot", params: { revision: row.merged } }]
+          : [
+              {
+                action: "diff",
+                params: { branch: row.branch, source: row.source, target: row.target },
+              },
+            ];
+      case "languages/routes":
+        return [{ action: "contract", params: { name: row.name } }];
       case "version-control/history":
         return [{ action: "snapshot", params: { revision: row.revision } }];
       case "identity/list":
@@ -101,13 +118,18 @@ function Results({
           ? [{ action: "status", params: { id, active: !row.active } }]
           : [];
       case "backup/history":
-        return ["verify", "stage"].map((action) => ({ action, params: { id } }));
+        return ["verify", "stage", "offsite"].map((action) => ({ action, params: { id } }));
       case "telemetry/recent":
         return [{ action: "trace", params: { traceId: row.traceId } }];
       case "workload-identity/list":
         return [{ action: "revoke", params: { id } }];
       case "plugin-sdk/list":
-        return [{ action: "run", params: { name: row.name, version: row.version } }];
+        return row.revokedAt
+          ? []
+          : ["run", "revoke"].map((action) => ({
+              action,
+              params: { name: row.name, version: row.version },
+            }));
       case "resilience/status":
         return [{ action: "reset", params: { name: row.name } }];
       case "cli/commands":
@@ -134,6 +156,78 @@ function Results({
       {typeof data.source === "string" && name === "languages" && (
         <CodeBlock filename="SyncStore" code={data.source} />
       )}
+      {name === "backup" && action === "offsite" && typeof data.digest === "string" && (
+        <Button
+          variant="outline"
+          onClick={() => next({ action: "drill", params: { digest: data.digest } })}
+        >
+          Stage verified recovery drill
+        </Button>
+      )}
+      {name === "version-control" && action === "diff" && rows && (
+        <div className="grid gap-3">
+          {rows.map((row) => (
+            <section className="rounded-lg border p-3" key={row.path}>
+              <div className="mb-2 flex items-center justify-between gap-2 text-sm">
+                <code>{row.path}</code>
+                {row.conflict && <strong className="text-destructive">Conflict</strong>}
+              </div>
+              <div className="grid gap-2 text-xs sm:grid-cols-2">
+                {["before", "after"].map((key, i) => (
+                  <div
+                    key={key}
+                    className={
+                      i
+                        ? "min-w-0 rounded bg-emerald-500/10 p-2"
+                        : "min-w-0 rounded bg-rose-500/10 p-2"
+                    }
+                  >
+                    <span className="font-semibold">{i ? "Proposed" : "Current"}</span>
+                    <pre className="mt-2 max-h-56 overflow-auto">
+                      {JSON.stringify(row[key], null, 2) ?? "Absent"}
+                    </pre>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+      {name === "telemetry" && action === "trace" && rows?.length ? (
+        <div className="grid gap-2 rounded-xl border p-3">
+          <h3 className="text-sm font-medium">Trace waterfall</h3>
+          {rows.map((row, i) => {
+            const start = traceStart,
+              range = traceRange;
+            return (
+              <div key={row.spanId ?? i} className="grid gap-1 text-xs">
+                <div className="flex justify-between gap-2">
+                  <code>{row.name}</code>
+                  <span>{Number(row.elapsed).toFixed(2)} ms</span>
+                </div>
+                <div className="relative h-2 rounded bg-muted">
+                  <div
+                    className={
+                      "absolute h-full min-w-px rounded " +
+                      (row.failed ? "bg-rose-500" : row.slow ? "bg-amber-500" : "bg-teal-500")
+                    }
+                    style={{
+                      left: ((Date.parse(row.at) - start) * 100) / range + "%",
+                      width: (row.elapsed * 100) / range + "%",
+                    }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+      {name === "plugin-sdk" && action === "run" && typeof data.value === "number" && (
+        <div className="rounded-xl border bg-muted p-5 text-3xl font-semibold tabular-nums">
+          {data.value.toLocaleString()}
+          {data.widget === "percent" ? "%" : ""}
+        </div>
+      )}
       {name === "permissions" && action === "show" && (
         <div className="flex flex-wrap gap-2">
           <Button
@@ -145,7 +239,14 @@ function Results({
           <Button
             variant="outline"
             onClick={() =>
-              next({ action: "save", params: { policy: data.policy, version: data.version } })
+              next({
+                action: "save",
+                params: {
+                  organization: data.organization === true,
+                  policy: data.policy,
+                  version: data.version,
+                },
+              })
             }
           >
             Edit revision {String(data.version)}
@@ -177,6 +278,54 @@ function Results({
           Review acknowledgement
         </Button>
       )}
+      {name === "capacity" && rows && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Hourly traffic · UTC</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              {Number(data.peak).toLocaleString()} peak requests · {Number(data.hoursAtCapacity)}{" "}
+              hours at or above {Number(data.threshold).toLocaleString()}
+            </p>
+          </CardHeader>
+          <CardContent>
+            {!rows.length ? (
+              <p>No telemetry for this window</p>
+            ) : (
+              <ol className="flex h-24 items-end gap-px" aria-label="Recorded hours">
+                {rows.map((row) => {
+                  const title =
+                    row.hour +
+                    " · " +
+                    row.requests +
+                    " requests · " +
+                    row.rejected +
+                    " quota rejections" +
+                    (row.overThreshold ? " · threshold reached" : "");
+                  return (
+                    <li
+                      key={row.hour}
+                      title={title}
+                      aria-label={title}
+                      className={
+                        "min-h-1 flex-1 rounded-t-sm " +
+                        (row.overThreshold ? "bg-amber-500" : "bg-teal-500")
+                      }
+                      style={{
+                        height: (100 * row.requests) / Math.max(Number(data.peak), 1) + "%",
+                      }}
+                    />
+                  );
+                })}
+              </ol>
+            )}
+          </CardContent>
+        </Card>
+      )}
+      {name === "experiments" && data.stopReason === "safety" && (
+        <p role="status" className="text-sm font-medium text-amber-700 dark:text-amber-300">
+          Stopped at the failure limit. No significance test was performed.
+        </p>
+      )}
       {name === "experiments" && rows && (
         <div className="grid gap-2">
           {rows.map((row) => (
@@ -184,7 +333,12 @@ function Results({
               key={row.variant}
               className="grid grid-cols-[7rem_1fr_4rem] items-center gap-3 text-xs"
             >
-              <span className="truncate">{row.variant}</span>
+              <span className="truncate">
+                {row.variant}
+                {row.comparison?.significant && (
+                  <strong className="block text-xs text-teal-600">Significant</strong>
+                )}
+              </span>
               <meter
                 aria-label={row.variant + " conversion rate"}
                 className="w-full"
