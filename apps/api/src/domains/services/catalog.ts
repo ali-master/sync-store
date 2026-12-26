@@ -1,3 +1,4 @@
+import { frameworks } from "./frameworks";
 import { languages } from "./languages";
 import { emulator } from "./emulator";
 import { infra } from "./infra";
@@ -78,4 +79,5 @@ export const services: Record<string, Record<string, Operation>> = {
   infra: infra,
   emulator: emulator,
   languages: languages,
+  frameworks: frameworks,
 };

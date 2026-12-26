@@ -333,3 +333,8 @@ scenario("languages", async (_, call) => {
     expect(source).not.toContain("/permissions/");
   }
 });
+
+scenario("frameworks", async (_, call) => {
+  expect((await call("setup", { framework: "nestjs" })).server).toBe(true);
+  expect((await call("setup", { framework: "vue" })).server).toBe(false);
+});
