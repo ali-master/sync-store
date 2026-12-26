@@ -32,10 +32,17 @@ function create(): State {
     rejected: 0,
   };
 }
+// Sample process-wide load once per interval. Admission still runs for every request.
+let nextSample = 0;
+let currentCapacity = max;
 function capacity() {
+  const now = performance.now();
+  if (now < nextSample) return currentCapacity;
+  nextSample = now + 250;
   const mem = process.memoryUsage().heapUsed / getHeapStatistics().heap_size_limit;
   const cpu = loadavg()[0] / availableParallelism();
-  return mem > 0.85 || cpu > 1.5 ? Math.max(1, Math.floor(max / 2)) : max;
+  currentCapacity = mem > 0.85 || cpu > 1.5 ? Math.max(1, Math.floor(max / 2)) : max;
+  return currentCapacity;
 }
 export async function protect<T>(ctx: Context, name: string, run: () => Promise<T>) {
   const id = JSON.stringify([ctx.owner, name]);

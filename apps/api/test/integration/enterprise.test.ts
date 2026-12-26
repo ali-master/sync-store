@@ -255,6 +255,10 @@ scenario("telemetry", async (ctx, call) => {
 
 import { protect } from "../../src/domains/services/resilience";
 scenario("resilience", async (ctx, call) => {
+  await protect(ctx, "warmup", async () => true);
+  const [sample] = await call("status", {});
+  expect(sample.capacity).toBeGreaterThanOrEqual(1);
+  expect((await call("status", {}))[0].currentRequests).toBe(0);
   for (let n = 0; n < 5; n++)
     await expect(
       protect(ctx, "demo", async () => {
