@@ -14,6 +14,8 @@ Register your OpenTelemetry provider before API startup to propagate active trac
 
 Set `SERVICE_TRACE_RATE` between zero and one. The local sample defaults to one percent plus errors and operations lasting at least 500 ms. At most 64 best-effort writes run concurrently per process. MongoDB expires spans after seven days. Use the trace ID to group samples. Do not compute availability from this biased sample.
 
+Inspect `spanId` and `slow` on sampled operations. Open a trace in Services for the relative start times and durations. Clock synchronization across replicas affects visual ordering.
+
 ## Operations
 
 Open **Dashboard → Services → Telemetry**. These settings apply across the project. Use `default` as the namespace. Review the JSON before submitting changes.

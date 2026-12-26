@@ -29,9 +29,20 @@ export function observed<T>(ctx: Context, name: string, run: () => Promise<T>, r
       span.end();
       if (inflight < 64 && (failed || elapsed >= 500 || Math.random() < rate)) {
         const traceId = isSpanContextValid(ids) ? ids.traceId : randomBytes(16).toString("hex");
+        const spanId = isSpanContextValid(ids) ? ids.spanId : randomBytes(8).toString("hex");
         inflight++;
         void spans(ctx)
-          .insertOne({ traceId, owner: ctx.owner, name, at, elapsed, failed, via: ctx.via })
+          .insertOne({
+            traceId,
+            spanId,
+            slow: elapsed >= 500,
+            owner: ctx.owner,
+            name,
+            at,
+            elapsed,
+            failed,
+            via: ctx.via,
+          })
           .catch(() => undefined)
           .finally(() => {
             inflight--;

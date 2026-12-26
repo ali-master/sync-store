@@ -1,6 +1,8 @@
 import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store/server";
 export type Span = {
   traceId: string;
+  spanId?: string;
+  slow?: boolean;
   at: string;
   elapsed: number;
   failed: boolean;
