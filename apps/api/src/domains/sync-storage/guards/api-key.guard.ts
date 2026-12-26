@@ -1,3 +1,4 @@
+import { workloadCredential } from "../../services/workload-identity";
 import { TLSSocket } from "node:tls";
 import { enforcePermissions, networkCountry } from "../../services/permissions";
 import { ProjectLimits } from "../../services/rate-limiter";
@@ -166,12 +167,17 @@ export class ApiKeyGuard implements CanActivate {
       throw new UnauthorizedException("API key is required");
     }
 
+    const workload = apiKey.startsWith("ss_workload.");
+    if (workload && !backend)
+      throw new ForbiddenException("Workload credentials require a backend scope");
     // Validate API key exists and is active
     const {
       record: apiKeyRecord,
       session,
       previous,
-    } = await resolveCredential(this.database, apiKey);
+    } = workload
+      ? await workloadCredential(this.database, apiKey, request.socket)
+      : await resolveCredential(this.database, apiKey);
 
     if (!apiKeyRecord || !apiKeyRecord.isActive) {
       throw new UnauthorizedException("Invalid or inactive API key");

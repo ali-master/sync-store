@@ -75,3 +75,29 @@ scenario("secrets", async (ctx, call) => {
     await installValueKeys({}, async () => new Uint8Array(32));
   }
 });
+
+import { verifyWorkload } from "../../src/domains/services/workload-identity";
+import { generateKeyPair, SignJWT, createLocalJWKSet, exportJWK } from "jose";
+scenario("workload-identity", async (ctx, call) => {
+  const { privateKey, publicKey } = await generateKeyPair("ES256");
+  const keys = createLocalJWKSet({ keys: [await exportJWK(publicKey)] });
+  const token = await new SignJWT({})
+    .setProtectedHeader({ alg: "ES256" })
+    .setIssuer("cluster")
+    .setAudience("backend")
+    .setSubject("service")
+    .setIssuedAt()
+    .setExpirationTime("2m")
+    .sign(privateKey);
+  await verifyWorkload(token, "service", "cluster", "backend", keys);
+  await expect(verifyWorkload(token, "service", "cluster", "other", keys)).rejects.toThrow();
+  const database = {
+    ...ctx.database,
+    orm: {
+      api_keys: { where: () => ({ first: async () => ({ isActive: true, scopes: '["admin"]' }) }) },
+    },
+  } as unknown as typeof ctx.database;
+  await expect(
+    call("bind", { subject: "test", keyId: "admin", provider: "oidc" }, { database }),
+  ).rejects.toThrow("Dedicated");
+});
