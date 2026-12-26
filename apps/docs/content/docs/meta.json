@@ -28,6 +28,7 @@
     "guides/cli",
     "guides/infra",
     "guides/emulator",
+    "guides/languages",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",

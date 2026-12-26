@@ -404,6 +404,17 @@
         "typescript": "^7.1.2",
       },
     },
+    "packages/languages": {
+      "name": "@usex/languages",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/locks": {
       "name": "@usex/locks",
       "version": "0.1.0",
@@ -1883,6 +1894,8 @@
     "@usex/infra": ["@usex/infra@workspace:packages/infra"],
 
     "@usex/kv": ["@usex/kv@workspace:packages/kv"],
+
+    "@usex/languages": ["@usex/languages@workspace:packages/languages"],
 
     "@usex/locks": ["@usex/locks@workspace:packages/locks"],
 
