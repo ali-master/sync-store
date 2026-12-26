@@ -25,6 +25,7 @@
     "guides/locks",
     "guides/tabs",
     "guides/pubsub",
+    "guides/presence",
     "guides/queues",
     "guides/idempotency",
     "guides/multi-tenancy",
