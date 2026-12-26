@@ -58,6 +58,14 @@ export class ServiceOperations {
     await dispatchSchedule(this.database, this.queues);
   }
   async onModuleInit() {
+    await this.database.native.collection("service_agents").createIndex({ owner: 1 });
+    await this.database.native
+      .collection("agent_approvals")
+      .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+    await this.database.native
+      .collection("agent_approvals")
+      .createIndex({ owner: 1, state: 1, expiresAt: 1 });
+
     await this.database.native.collection("service_limits").createIndex({ owner: 1 });
     await this.database.native
       .collection("limit_counts")
@@ -177,6 +185,7 @@ export class ServicesMcp {
 // Each registered operation gets its own discoverable tool and independent MCP policy.
 for (const [service, group] of Object.entries(services)) {
   for (const [action, op] of Object.entries(group)) {
+    if (service === "agents" && !op.read) continue;
     const name = service + "-" + action;
     const admin = op.scope.startsWith("admin:");
     const method = async function (

@@ -1,3 +1,4 @@
+import { checkAgent } from "../services/agents";
 import { ServicesMcp } from "../services/services";
 import { ObjectId } from "mongodb";
 import { BackupMcp } from "./backup.mcp";
@@ -110,7 +111,13 @@ export class McpControl {
       durationMs: 0,
     });
   }
-  async run<T>(actor: Actor, name: string, kind: string, execute: () => Promise<T>) {
+  async run<T>(
+    actor: Actor,
+    name: string,
+    kind: string,
+    input: unknown,
+    execute: () => Promise<T>,
+  ) {
     const start = Date.now(),
       id = randomUUID(),
       meta = { tenant: actor.tenant, name, kind };
@@ -130,6 +137,7 @@ export class McpControl {
       const rule = await this.rules.findOne({ _id: JSON.stringify([actor.tenant, name]) });
       if (rule && (!rule.enabled || (rule.keys.length && !rule.keys.includes(actor.keyId))))
         throw new ForbiddenException("MCP access denied");
+      await checkAgent(this.db, actor, name, input);
       result = await execute();
     } catch (e) {
       await record([401, 403].includes((e as any)?.getStatus?.()) ? "denied" : "failed");
@@ -244,7 +252,9 @@ export class McpAudit {
     const actor = req?.mcpPrincipal ?? req?.raw?.mcpPrincipal;
     if (!actor) throw new ForbiddenException("Missing MCP principal");
     return defer(() =>
-      this.control.run(actor, m.getName()!, m.getKind()!, () => lastValueFrom(next.handle())),
+      this.control.run(actor, m.getName()!, m.getKind()!, m.getInput(), () =>
+        lastValueFrom(next.handle()),
+      ),
     );
   }
 }

@@ -37,7 +37,10 @@ function Operation({ name, action }: { name: string; action: Action }) {
     <div className="grid min-w-0 gap-4">
       <p className="text-sm">{action.description}</p>
       <code className="text-xs text-muted-foreground">
-        MCP · {name}-{action.action} · {action.scope}
+        {name === "agents" && !action.read
+          ? "Dashboard review only"
+          : "MCP · " + name + "-" + action.action}{" "}
+        · {action.scope}
       </code>
       <Input label="Namespace" value={namespace} onChange={setNamespace} disabled={run.isPending} />
       <label className="grid gap-2 text-sm">

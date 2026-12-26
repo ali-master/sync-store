@@ -22,7 +22,7 @@ test("the application wires the MCP server to the services REST uses", async () 
   // Scanning fails on duplicate names, invalid schemas and request-scoped providers.
   registry.scan();
   expect(registry.tools).toHaveLength(
-    64 + Object.values(services).reduce((count, group) => count + Object.keys(group).length, 0),
+    64 - 2 + Object.values(services).reduce((count, group) => count + Object.keys(group).length, 0),
   );
   expect(registry.resources).toHaveLength(1);
   expect(registry.resourceTemplates).toHaveLength(3);
