@@ -1,5 +1,6 @@
+import { FlagVersions } from "@/components/flag-versions";
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Play, Search } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/motion/card";
 import { Button } from "@/components/motion/button/base";
@@ -165,6 +166,8 @@ function Operation({
   next: (draft: Draft) => void;
 }) {
   const { request } = useConsole();
+  const cache = useQueryClient();
+  const { sessionId } = useSession();
   const wide = projectWide.has(name) && action.action !== "consume";
   const [values, setValues] = useState<Params>(() => ({
     ...action.sample,
@@ -179,6 +182,10 @@ function Operation({
     setValues((previous) => ({ ...previous, [field]: value }));
   const target = wide ? "default" : namespace;
   const run = useMutation({
+    onSuccess: async () => {
+      if (name === "flags" && !action.read)
+        await cache.invalidateQueries({ queryKey: ["flag-versions", sessionId, namespace] });
+    },
     mutationFn: async () => {
       if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(target))
         throw Error("Enter a valid namespace.");
@@ -201,7 +208,9 @@ function Operation({
           : "MCP · " + name + "-" + action.action}{" "}
         · {action.scope}
       </code>
-      {wide ? (
+      {name === "flags" ? (
+        <p className="text-xs">Namespace · {namespace}</p>
+      ) : wide ? (
         <p className="rounded-lg bg-muted p-3 text-xs">Applies to the current project.</p>
       ) : (
         <Input
@@ -379,28 +388,46 @@ export function ServicesPage() {
             <CardTitle className="capitalize">{service.name.replaceAll("-", " ")}</CardTitle>
           </CardHeader>
           <CardContent className="grid min-w-0 gap-4">
-            <div className="flex flex-wrap gap-1">
-              {service.actions.map((a) => (
-                <Button
-                  key={a.action}
-                  size="sm"
-                  variant={a === action ? "primary" : "outline"}
-                  aria-pressed={a === action}
-                  onClick={() => next({ action: a.action, params: {} })}
-                >
-                  {a.action}
-                </Button>
-              ))}
-            </div>
-            <Operation
-              key={service.name + "/" + action.action}
-              name={service.name}
-              action={action}
-              namespace={namespace}
-              changeNamespace={changeNamespace}
-              draft={draft}
-              next={next}
-            />
+            {service.name === "flags" && (
+              <FlagVersions key={namespace} namespace={namespace} open={changeNamespace} />
+            )}
+            <details key={service.name} open={service.name !== "flags"}>
+              <summary
+                className={
+                  service.name === "flags"
+                    ? "cursor-pointer text-sm text-muted-foreground"
+                    : "hidden"
+                }
+              >
+                Advanced operations · REST and MCP
+              </summary>
+              <div className="grid gap-4">
+                <div className="flex flex-wrap gap-1">
+                  {service.actions.map((a) => (
+                    <Button
+                      key={a.action}
+                      size="sm"
+                      variant={a === action ? "primary" : "outline"}
+                      aria-pressed={a === action}
+                      onClick={() => next({ action: a.action, params: {} })}
+                    >
+                      {a.action}
+                    </Button>
+                  ))}
+                </div>
+                <Operation
+                  key={
+                    service.name + "/" + action.action + (service.name === "flags" ? namespace : "")
+                  }
+                  name={service.name}
+                  action={action}
+                  namespace={namespace}
+                  changeNamespace={changeNamespace}
+                  draft={draft}
+                  next={next}
+                />
+              </div>
+            </details>
           </CardContent>
         </Card>
       ) : (
