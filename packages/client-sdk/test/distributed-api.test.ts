@@ -28,6 +28,8 @@ describe.skipIf(!a || !b || !apiKey || !adminKey)("distributed Socket.IO", () =>
       serverUrl: b!,
       instanceId: "reader",
       mode: "websocket",
+      // Keep the reader offline until the deletion is committed on the other replica.
+      reconnection: false,
     });
     const http = new SyncStore({ ...common, serverUrl: a!, instanceId: "http", mode: "http" });
     const stranger = new SyncStore({
@@ -66,6 +68,7 @@ describe.skipIf(!a || !b || !apiKey || !adminKey)("distributed Socket.IO", () =>
       await admin(a!, `sessions/${remote._id}/disconnect`, "POST");
       await eventually(() => !reader.isConnected());
       await writer.removeItem("shared");
+      expect(reader.isConnected()).toBe(false);
       await reader.connect();
       expect(await reader.hasItem("shared")).toBe(false);
       await writer.clear();
