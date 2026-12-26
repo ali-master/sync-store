@@ -87,7 +87,82 @@ async function preview(ctx: Context, v: z.infer<typeof pr>) {
   const conflicts = delta.filter((k) => other.has(k) && different.has(k));
   return { delta, conflicts, source, target, main, h };
 }
+const replay = z.strictObject({ branch, expected: identifier, revision: z.uuid() });
+const replaySample = {
+  branch: "release",
+  expected: "root",
+  revision: "00000000-0000-4000-8000-000000000000",
+};
+async function applyRevision(ctx: Context, v: z.infer<typeof replay>, reverse: boolean) {
+  return inMutation(ctx.database, async () => {
+    const h = await head(ctx, v.branch);
+    if (v.expected !== h.tip) throw new ConflictException("Branch advanced");
+    const session = mutationSession.getStore();
+    const entry = await commits(ctx).findOne(
+      { _id: v.revision, owner: ctx.owner },
+      { session, projection: { parent: 1 } },
+    );
+    if (!entry) throw new NotFoundException();
+    const original = await tree(ctx, entry.parent),
+      updated = await tree(ctx, v.revision),
+      target = await tree(ctx, h.tip);
+    const left = reverse ? updated : original,
+      right = reverse ? original : updated;
+    const delta = changes(left, right),
+      changed = new Set(changes(left, target)),
+      different = new Set(changes(right, target));
+    const conflicts = delta.filter((path) => changed.has(path) && different.has(path));
+    if (conflicts.length) throw new ConflictException({ conflicts });
+    for (const path of delta) {
+      if (Object.hasOwn(right, path)) target[path] = right[path];
+      else delete target[path];
+    }
+    return save(ctx, h, target, (reverse ? "Revert " : "Cherry-pick ") + v.revision);
+  });
+}
 export const version_control = {
+  history: operation(
+    "admin:read",
+    "Walk a branch from its head or a specific commit",
+    z.strictObject({ branch: identifier, before: z.uuid().optional() }),
+    { branch: "main" },
+    async (ctx, v) => {
+      let id = v.before ?? (await head(ctx, v.branch)).tip;
+      const items: { revision: string; message: string; actor: string; parent: string }[] = [];
+      while (id !== "root" && items.length < 20) {
+        const row = await commits(ctx).findOne(
+          { _id: id, owner: ctx.owner },
+          { projection: { message: 1, actor: 1, parent: 1 } },
+        );
+        if (!row) throw new NotFoundException();
+        items.push({ revision: id, message: row.message, actor: row.actor, parent: row.parent });
+        id = row.parent;
+      }
+      return { items, next: id === "root" ? null : id };
+    },
+  ),
+  snapshot: operation(
+    "admin:read",
+    "Read an immutable revision without moving a branch",
+    z.strictObject({ revision: z.uuid() }),
+    { revision: replaySample.revision },
+    async (ctx, v) => ({ resources: await tree(ctx, v.revision) }),
+  ),
+  "cherry-pick": operation(
+    "admin:write",
+    "Apply the delta of one revision on a working branch",
+    replay,
+    replaySample,
+    async (ctx, v) => applyRevision(ctx, v, false),
+  ),
+  revert: operation(
+    "admin:write",
+    "Commit the inverse change on a working branch",
+    replay,
+    replaySample,
+    async (ctx, v) => applyRevision(ctx, v, true),
+  ),
+
   checkout: operation(
     "admin:read",
     "Inspect branch resources",

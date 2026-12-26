@@ -209,6 +209,13 @@ scenario("version-control", async (_, call) => {
     message: "test",
     expected: "root",
   });
+  await call("branch", { branch: "second" });
+  const pick = await call("cherry-pick", { branch: "second", expected: "root", revision: tip });
+  expect((await call("snapshot", { revision: pick.tip })).resources).toEqual(resources);
+  await call("revert", { branch: "second", expected: pick.tip, revision: pick.tip });
+  expect((await call("checkout", { branch: "second" })).resources).toEqual({});
+  expect((await call("history", { branch: "second" })).items).toHaveLength(2);
+  await expect(call("snapshot", { revision: tip }, { owner: "other" })).rejects.toThrow();
   const pr = { branch: "release", source: tip, target: "root" };
   expect(await call("diff", pr)).toHaveLength(2);
   await expect(call("merge", pr)).rejects.toThrow("reviewer");
