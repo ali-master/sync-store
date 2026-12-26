@@ -34,6 +34,8 @@ const storageScopes = [
   ["pubsub:write", "Pubsub · write"],
   ["presence:read", "Presence · read"],
   ["presence:write", "Presence · write"],
+  ["webhooks:read", "Webhooks · read"],
+  ["webhooks:write", "Webhooks · write"],
   ["queue:consume", "Consume queue messages"],
 ] as const;
 

@@ -26,6 +26,7 @@
     "guides/tabs",
     "guides/pubsub",
     "guides/presence",
+    "guides/webhooks",
     "guides/queues",
     "guides/idempotency",
     "guides/multi-tenancy",
