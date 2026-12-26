@@ -1,0 +1,2 @@
+# Prisma regenerates the active contract on every install.
+/src/modules/db/contract.d.ts
