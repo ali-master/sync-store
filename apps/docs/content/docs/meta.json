@@ -26,6 +26,7 @@
     "guides/chaos",
     "guides/backup",
     "guides/cli",
+    "guides/infra",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",
