@@ -41,6 +41,7 @@ test("authorization rejects disallowed paths and refreshes event permissions aft
     native: {
       collection: () => ({
         findOne: async () => null,
+        find: () => ({ limit: () => ({ toArray: async () => [] }) }),
         updateOne: async () => ({ matchedCount: 1 }),
       }),
     },

@@ -11,6 +11,7 @@ function guard(record: Record<string, any> | null) {
     native: {
       collection: () => ({
         findOne: async () => null,
+        find: () => ({ limit: () => ({ toArray: async () => [] }) }),
         updateOne: async () => {
           updates++;
           return { matchedCount: 1 };

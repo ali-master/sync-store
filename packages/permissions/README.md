@@ -18,6 +18,8 @@ Rules accept `scope` (including `sync:read`, `sync:write`, `admin` and `*`), `ta
 
 Save the complete policy with its current `version`. On conflict reload, review and simulate again. Keep a separate unbound administrator for recovery. Treat administrator scope as full control.
 
+From a tenant administrator in the default project, pass `organization: true` to `show` or `save` to manage tenant restrictions. Each request must pass both the tenant and project policies. They have separate revision counters. Test a new policy with a non-administrator key before broad rollout.
+
 ## Operations
 
 Open **Dashboard → Services → Permissions**. These settings apply across the project. Use `default` as the namespace. Review the JSON before submitting changes.

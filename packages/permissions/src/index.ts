@@ -27,12 +27,12 @@ export function permissions(options: ServerStorageOptions) {
   const client = new ServerStorageClient(options);
   const namespace = "default";
   return {
-    show: () =>
+    show: (input: { organization?: boolean } = {}) =>
       client.adminService<{ version: number; policy: Policy }>(
         namespace,
         "permissions",
         "show",
-        {},
+        input,
       ),
     simulate: (input: { policy: Policy; facts: Facts }) =>
       client.adminService<{ decision: "allow" | "deny" | "unchanged"; matched: string[] }>(
@@ -41,7 +41,7 @@ export function permissions(options: ServerStorageOptions) {
         "simulate",
         input,
       ),
-    save: (input: { version: number; policy: Policy }) =>
+    save: (input: { organization?: boolean; version: number; policy: Policy }) =>
       client.adminService<{ version: number }>(namespace, "permissions", "save", input),
   };
 }

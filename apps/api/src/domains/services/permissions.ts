@@ -124,14 +124,25 @@ export function decide(input: Policy, f: Facts) {
   };
 }
 export async function enforcePermissions(db: Context["database"], owner: string, f: Facts) {
-  const row = await db.native
+  const [tenant] = JSON.parse(owner);
+  const owners = tenant ? [owner, JSON.stringify([tenant, null])] : [owner];
+  const matches = await db.native
     .collection<Row>("service_permissions")
-    .findOne(
-      { _id: owner, "policy.bindings.principal": f.principal },
+    .find(
+      { _id: { $in: owners }, "policy.bindings.principal": f.principal },
       { projection: { "policy.roles": 1, "policy.bindings.$": 1 } },
-    );
-  if (row && decide(row.policy, f).decision === "deny")
+    )
+    .limit(owners.length)
+    .toArray();
+  if (matches.some((row) => decide(row.policy, f).decision === "deny"))
     throw new ForbiddenException("Project policy denied access");
+}
+
+function policyId(ctx: Context, organization?: boolean) {
+  if (!organization) return ctx.owner;
+  if (!ctx.tenant || ctx.project !== "default")
+    throw new ForbiddenException("Tenant default project required");
+  return JSON.stringify([ctx.tenant, null]);
 }
 const sample: Policy = {
   roles: [
@@ -148,13 +159,15 @@ export const permissions = {
   show: operation(
     "admin:read",
     "Inspect active roles and key assignments",
-    z.strictObject({}),
-    {},
-    async (ctx) =>
-      (await rows(ctx).findOne({ _id: ctx.owner }, { projection: { _id: 0 } })) ?? {
-        version: 0,
-        policy: { roles: [], bindings: [] },
-      },
+    z.strictObject({ organization: z.boolean().optional() }),
+    { organization: false },
+    async (ctx, v) => ({
+      ...((await rows(ctx).findOne(
+        { _id: policyId(ctx, v.organization) },
+        { projection: { _id: 0 } },
+      )) ?? { version: 0, policy: { roles: [], bindings: [] } }),
+      ...(v.organization ? { organization: true } : {}),
+    }),
   ),
   simulate: operation(
     "admin:read",
@@ -178,8 +191,12 @@ export const permissions = {
   save: operation(
     "admin:write",
     "Replace the policy if the revision still matches",
-    z.strictObject({ version: z.int().nonnegative(), policy }),
-    { version: 0, policy: sample },
+    z.strictObject({
+      version: z.int().nonnegative(),
+      policy,
+      organization: z.boolean().optional(),
+    }),
+    { version: 0, policy: sample, organization: false },
     async (ctx, v) => {
       validatePolicy(v.policy);
       if (
@@ -189,14 +206,14 @@ export const permissions = {
       )
         throw new ForbiddenException("Keep the editing administrator unbound");
       const row = {
-        _id: ctx.owner,
+        _id: policyId(ctx, v.organization),
         version: v.version + 1,
         policy: v.policy,
         actor: ctx.operator ?? ctx.actor,
         updatedAt: new Date(),
       };
       try {
-        const result = await rows(ctx).replaceOne({ _id: ctx.owner, version: v.version }, row, {
+        const result = await rows(ctx).replaceOne({ _id: row._id, version: v.version }, row, {
           upsert: v.version === 0,
         });
         if (result.matchedCount || result.upsertedCount) return { version: row.version };
