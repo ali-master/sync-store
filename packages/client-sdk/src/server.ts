@@ -88,16 +88,39 @@ export class ServerStorageClient {
     );
   }
 
+  /** Delegate only the identity authenticated by the application server. */
+  async clientSession(userId: string, branch = "main") {
+    if (
+      typeof userId !== "string" ||
+      !/^\S{1,128}$/.test(userId) ||
+      /[^\x21-\x7e]/.test(userId) ||
+      !/^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,79}$/.test(branch) ||
+      branch.includes("..") ||
+      branch.includes("//") ||
+      branch.endsWith("/")
+    )
+      throw new TypeError("Invalid user ID or branch");
+    return this.#send<import("./types").BrowserSession>(
+      "POST",
+      "/client-sessions",
+      {},
+      undefined,
+      false,
+      { userId, branch },
+    );
+  }
+
   async #send<T>(
     method: string,
     path: string,
     body: unknown,
     idempotencyKey: string | undefined,
     admin: boolean,
+    identity?: { userId: string; branch: string },
   ): Promise<T> {
     const url = new URL(this.base + path);
     if (
-      (!admin && !/^\/(?:services|kv|queues|durable-objects)\//.test(path)) ||
+      (!admin && !identity && !/^\/(?:services|kv|queues|durable-objects)\//.test(path)) ||
       url.href !== this.base + path ||
       url.hash
     )
@@ -105,7 +128,8 @@ export class ServerStorageClient {
     if (body !== undefined) assertJson(body);
     const headers: Record<string, string> = {
       ...(admin ? { authorization: "Bearer " + this.#apiKey } : { "x-api-key": this.#apiKey }),
-      "x-user-id": "server-storage",
+      "x-user-id": identity?.userId ?? "server-storage",
+      ...(identity ? { "x-branch": identity.branch } : {}),
       "x-instance-id": this.instanceId,
       accept: "application/json",
     };

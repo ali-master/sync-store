@@ -160,3 +160,21 @@ test("administrator credentials can only target explicit service operations", as
     relay.mockRestore();
   }
 });
+
+test("session delegation validates header identity and preserves the authenticated branch", async () => {
+  const client = new ServerStorageClient(options);
+  const relay = spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
+    expect(String(url)).toEndWith("/api/v1/client-sessions");
+    const headers = new Headers(init?.headers);
+    expect(headers.get("x-user-id")).toBe("u1");
+    expect(headers.get("x-branch")).toBe("preview");
+    return Response.json({ payload: { token: "delegated" } });
+  });
+  try {
+    await expect(client.clientSession("forged\nheader")).rejects.toThrow();
+    await expect(client.clientSession("u1", "../x")).rejects.toThrow();
+    expect((await client.clientSession("u1", "preview")).token).toBe("delegated");
+  } finally {
+    relay.mockRestore();
+  }
+});
