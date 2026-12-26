@@ -12,6 +12,8 @@ Publish only public KV values. Use a separate worker key with the `edge:read` sc
 
 Fresh and stale windows are in seconds. Republish an empty key list and change the partition to invalidate cached entries immediately. Never use a shared edge cache for sensitive data.
 
+Wrap a cached reader with `edgeHandler(read, authorize)` in a Worker. Pass the incoming request and execution context to the handler. It accepts a GET with one key path segment and runs authorization before any cache access. Scope the cache partition to the deployment, project, namespace and policy revision.
+
 ## Operations
 
 Open **Dashboard → Services → Edge**. Choose the namespace before running an action. Review the JSON before submitting changes.

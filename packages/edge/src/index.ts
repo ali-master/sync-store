@@ -63,3 +63,18 @@ export function cachedReader(
     return request;
   };
 }
+
+/** Workers fetch handler. Check the caller before touching either cache or origin. */
+export function edgeHandler(
+  read: ReturnType<typeof cachedReader>,
+  authorize: (request: Request, key: string) => Promise<boolean>,
+) {
+  return async (request: Request, ctx: Parameters<typeof read>[1]) => {
+    const key = new URL(request.url).pathname.slice(1);
+    const headers = { "Cache-Control": "private, no-store" };
+    if (request.method !== "GET") return new Response(null, { status: 405, headers });
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(key) || !(await authorize(request, key)))
+      return new Response(null, { status: 403, headers });
+    return Response.json(await read(key, ctx), { headers });
+  };
+}
