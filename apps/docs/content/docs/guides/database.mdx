@@ -2,10 +2,10 @@
 title: Document collections
 ---
 
-Install `@usex/database` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-database` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { database } from "@usex/database";
+import { database } from "@usex/sync-store-database";
 const client = database({ serverUrl, apiKey, namespace: "demo" });
 const page = await client.list({ after: 0, tag: "stock" });
 ```

@@ -13,7 +13,7 @@ ARG TARGETARCH
 COPY . .
 # The init service needs Prisma; frontend/build/release tooling is not needed at runtime.
 RUN cpu="$TARGETARCH"; if [ "$cpu" = "amd64" ]; then cpu=x64; fi; \
-    bun install --frozen-lockfile --ignore-scripts --production --filter @usex/api --filter @usex/utils --cpu="$cpu"
+    bun install --frozen-lockfile --ignore-scripts --production --filter @usex/sync-store-api --filter @usex/sync-store-utils --cpu="$cpu"
 COPY --from=build /app/apps/api/dist /app/apps/api/dist
 COPY --from=build /app/apps/api/src/modules/db/contract.json /app/apps/api/src/modules/db/contract.json
 COPY --from=build /app/apps/api/src/modules/db/contract.d.ts /app/apps/api/src/modules/db/contract.d.ts

@@ -2,10 +2,10 @@
 title: Channel subscriptions
 ---
 
-Use `@usex/pubsub` with POST permission. Grant `pubsub:write` to producers and `pubsub:read` to subscribers. Each namespace is one channel. Browser sessions need an explicit namespace list on the parent key. Pass a cached, renewable session provider instead of the server key in browsers.
+Use `@usex/sync-store-pubsub` with POST permission. Grant `pubsub:write` to producers and `pubsub:read` to subscribers. Each namespace is one channel. Browser sessions need an explicit namespace list on the parent key. Pass a cached, renewable session provider instead of the server key in browsers.
 
 ```ts
-import {PubSub} from "@usex/pubsub";
+import {PubSub} from "@usex/sync-store-pubsub";
 const bus=new PubSub({serverUrl,apiKey});
 const stop=bus.subscribe("orders",console.log,console.error);
 await bus.publish("orders",{id:42});

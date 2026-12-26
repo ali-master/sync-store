@@ -1,4 +1,4 @@
-import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store/server";
+import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store-sdk/server";
 export type Change = { id: string; key: string; action: string };
 export function cdc(options: ServerStorageOptions & { namespace: string }) {
   const client = new ServerStorageClient(options);

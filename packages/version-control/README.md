@@ -1,9 +1,9 @@
 # Project version control
 
-Install `@usex/version-control` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-version-control` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { versionControl } from "@usex/version-control";
+import { versionControl } from "@usex/sync-store-version-control";
 const client = versionControl({ serverUrl, apiKey });
 const head = await client.checkout({ branch: "main" });
 ```

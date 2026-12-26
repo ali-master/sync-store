@@ -1,9 +1,9 @@
 # Incident management
 
-Install `@usex/incidents` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-incidents` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { incidents } from "@usex/incidents";
+import { incidents } from "@usex/sync-store-incidents";
 const client = incidents({ serverUrl, apiKey });
 const report = await client.budget({ hours: 24, target: 99.9 });
 ```
@@ -30,7 +30,7 @@ Use `POST /api/v1/admin/services/{namespace}/incidents/{action}` with the admin 
 ### Public status and alerts
 
 ```ts
-import { incidentAlerts, statusPage } from "@usex/incidents";
+import { incidentAlerts, statusPage } from "@usex/sync-store-incidents";
 
 // A server route with a fixed, reviewed list of public incident IDs.
 export const GET = () => statusPage(client, ["api"]);

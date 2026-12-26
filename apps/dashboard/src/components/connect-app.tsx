@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, CheckCheck, Code2, Copy, KeyRound, Radio, ArrowUpRight } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { SyncStore } from "@usex/sync-store";
+import { SyncStore } from "@usex/sync-store-sdk";
 import { name as clientPackage } from "../../../../packages/client-sdk/package.json";
 import { SessionHandoff, sessionCallback } from "./session-handoff";
 import { BackendConnect } from "./backend-connect";

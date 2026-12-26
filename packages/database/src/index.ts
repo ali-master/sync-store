@@ -1,4 +1,4 @@
-import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store/server";
+import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store-sdk/server";
 export type Document<T> = { id: string; tag: string; version: number; value: T };
 export function database<T = Record<string, unknown>>(
   options: ServerStorageOptions & { namespace: string },

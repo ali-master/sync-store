@@ -3,6 +3,49 @@ import { readFileSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 export const sdk = "client-sdk";
+export const packageName = (folder) => "@usex/sync-store-" + (folder === sdk ? "sdk" : folder);
+// These workspaces have no release under the previous npm names.
+const firstReleases = [
+  "angular",
+  "audit",
+  "backup",
+  "capacity",
+  "cdc",
+  "chaos",
+  "cli",
+  "database",
+  "edge",
+  "emulator",
+  "experiments",
+  "fastify",
+  "frameworks",
+  "governance",
+  "hono",
+  "identity",
+  "incidents",
+  "infra",
+  "languages",
+  "mcp-gateway",
+  "memory",
+  "nestjs",
+  "nextjs",
+  "nuxt",
+  "permissions",
+  "plugin-sdk",
+  "react-native",
+  "regions",
+  "resilience",
+  "search",
+  "secrets",
+  "svelte",
+  "telemetry",
+  "transactions",
+  "vector",
+  "version-control",
+  "vue",
+  "workflows",
+  "workload-identity",
+];
 export const packages = [
   sdk,
   "cache",
@@ -19,6 +62,7 @@ export const packages = [
   "schema",
   "storage",
   "webhooks",
+  ...firstReleases,
 ];
 
 export const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
@@ -39,7 +83,7 @@ export function plan(folders = packages) {
     const dir = "packages/" + folder;
     const { name, version, private: internal, publishConfig } = manifest(dir);
     assert(!internal && publishConfig?.access === "public", "Not public: " + dir);
-    assert.equal(name, "@usex/" + (folder === sdk ? "sync-store" : folder));
+    assert.equal(name, packageName(folder));
     const prefix = (folder === sdk ? "sdk" : folder) + "-v";
     const previous = git(
       "tag",
@@ -51,6 +95,16 @@ export function plan(folders = packages) {
     )
       .split("\n")
       .find((tag) => /^\d+\.\d+\.\d+$/.test(tag.slice(prefix.length)));
+    if (!previous && firstReleases.includes(folder)) {
+      assert.equal(
+        git("rev-parse", "--is-shallow-repository"),
+        "false",
+        "Fetch full history and tags",
+      );
+      assert.equal(version, "0.1.0", "Missing release baseline for " + name);
+      changes.push({ folder, dir, name, version, previous: null, tag: prefix + version });
+      continue;
+    }
     assert(previous, "Missing release baseline for " + name + ". Fetch all tags.");
     if (!git("diff", "--name-only", previous, "HEAD", "--", dir)) continue;
     const last = previous.slice(prefix.length);
@@ -77,7 +131,7 @@ export function bump(changes) {
 
 export function notes({ name, version, dir, previous, tag }, repo) {
   const url = `https://github.com/${repo}`;
-  const log = git("log", "--format=%H %s", previous + "..HEAD", "--", dir);
+  const log = git("log", "--format=%H %s", previous ? previous + "..HEAD" : "HEAD", "--", dir);
   const items = log
     .split("\n")
     .filter((line) => !line.endsWith(" chore(release): version packages"))
@@ -92,6 +146,8 @@ export function notes({ name, version, dir, previous, tag }, repo) {
   return [
     `## Changes in ${name} ${version}`,
     "",
+    manifest(dir).description,
+    "",
     ...items,
     "",
     "## Install",
@@ -100,6 +156,7 @@ export function notes({ name, version, dir, previous, tag }, repo) {
     `npm install ${name}@${version}`,
     "```",
     "",
-    `[npm](https://www.npmjs.com/package/${name}/v/${version}) · [Compare releases](${url}/compare/${previous}...${tag})`,
+    `[npm](https://www.npmjs.com/package/${name}/v/${version}) · [Package guide](${url}/tree/${tag}/${dir})`,
+    ...(previous ? [`[Compare releases](${url}/compare/${previous}...${tag})`] : []),
   ].join("\n");
 }

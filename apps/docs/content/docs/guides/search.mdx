@@ -2,10 +2,10 @@
 title: Multilingual search
 ---
 
-Install `@usex/search` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-search` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { search } from "@usex/search";
+import { search } from "@usex/sync-store-search";
 const client = search({ serverUrl, apiKey, namespace: "demo" });
 const results = await client.query({ q: "كتاب" });
 ```

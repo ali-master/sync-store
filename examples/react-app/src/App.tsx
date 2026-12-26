@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { SyncStore } from "@usex/sync-store";
+import { SyncStore } from "@usex/sync-store-sdk";
 import logo from "../../../assets/logo.svg";
 import "./App.css";
 

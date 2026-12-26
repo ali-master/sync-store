@@ -1,6 +1,6 @@
 # Versioned feature flags
 
-Install `@usex/flags` with a matching Sync Store SDK and API. Open **Feature flags** at `/dashboard/flags` and select a namespace. The same controls are available under **Services → Flags**. A repository belongs to one tenant, project and namespace. Only `main` supplies live evaluations. Switching branches or inspecting a commit in a tab does not change application traffic.
+Install `@usex/sync-store-flags` with a matching Sync Store SDK and API. Open **Feature flags** at `/dashboard/flags` and select a namespace. The same controls are available under **Services → Flags**. A repository belongs to one tenant, project and namespace. Only `main` supplies live evaluations. Switching branches or inspecting a commit in a tab does not change application traffic.
 
 ## Review a rollout in the dashboard
 
@@ -12,7 +12,7 @@ Install `@usex/flags` with a matching Sync Store SDK and API. Open **Feature fla
 ## Evaluate a live flag
 
 ```ts
-import { featureFlags } from "@usex/flags";
+import { featureFlags } from "@usex/sync-store-flags";
 
 const flags = featureFlags({ serverUrl, session, namespace: "web" });
 if (await flags.enabled("new-search")) showNewSearch();
@@ -25,7 +25,7 @@ Browser sessions need POST permission and an explicit `flags:read` grant for the
 Use a dedicated backend key with POST, read and write permissions and the `flags:write` scope for version management. Keep this key off the client. Configurations, previews and historical audits include targeting information. Only trusted operators should have this scope.
 
 ```ts
-import { featureFlags } from "@usex/flags";
+import { featureFlags } from "@usex/sync-store-flags";
 
 const repo = featureFlags({ serverUrl, apiKey, namespace: "web" });
 const main = await repo.checkout("main");

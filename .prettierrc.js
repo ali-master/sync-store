@@ -1,1 +1,1 @@
-module.exports = require("@usex/static-analyzer/prettierrc");
+module.exports = require("@usex/sync-store-static-analyzer/prettierrc");

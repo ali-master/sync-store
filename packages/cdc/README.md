@@ -1,9 +1,9 @@
 # Change data capture
 
-Install `@usex/cdc` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-cdc` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { cdc } from "@usex/cdc";
+import { cdc } from "@usex/sync-store-cdc";
 const client = cdc({ serverUrl, apiKey, namespace: "demo" });
 const pending = await client.poll({ consumer: "analytics" });
 ```

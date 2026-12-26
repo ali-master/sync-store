@@ -2,10 +2,10 @@
 title: Cross-language bindings
 ---
 
-Install `@usex/languages` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-languages` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { languages } from "@usex/languages";
+import { languages } from "@usex/sync-store-languages";
 const client = languages({ serverUrl, apiKey, namespace: "demo" });
 const { source } = await client.generate({ language: "python" });
 ```

@@ -1,4 +1,4 @@
-import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store/server";
+import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store-sdk/server";
 export type Embedding = { model: string; tag: string; vector: number[]; text: string };
 export function vector(options: ServerStorageOptions & { namespace: string }) {
   const client = new ServerStorageClient(options);

@@ -1,4 +1,4 @@
-import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store/server";
+import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store-sdk/server";
 export type Binding = { keyId: string; provider: "oidc" | "spiffe"; subject: string };
 export function workloadIdentity(options: ServerStorageOptions) {
   const client = new ServerStorageClient(options);

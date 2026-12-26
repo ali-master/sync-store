@@ -1,4 +1,4 @@
-import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store/server";
+import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store-sdk/server";
 export interface CapacityReport {
   start: string;
   end: string;

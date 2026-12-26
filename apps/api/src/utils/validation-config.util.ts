@@ -1,6 +1,6 @@
 // Utilities
 import { omit } from "ramda";
-import { getValues } from "@usex/utils";
+import { getValues } from "@usex/sync-store-utils";
 // Types
 import type { ValidationPipeOptions } from "@nestjs/common/pipes/validation.pipe";
 // Exceptions

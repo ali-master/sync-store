@@ -1,5 +1,5 @@
 // Types
-import type { Dictionary, getRequestDeviceInfo } from "@usex/utils";
+import type { Dictionary, getRequestDeviceInfo } from "@usex/sync-store-utils";
 import type { ClsStore, ClsService } from "nestjs-cls";
 
 export interface AppContext<P = any> extends ClsStore {

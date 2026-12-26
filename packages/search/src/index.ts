@@ -1,4 +1,4 @@
-import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store/server";
+import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store-sdk/server";
 export type Hit = { id: string; text: string; facet: string; highlights: string[]; score: number };
 export function search(options: ServerStorageOptions & { namespace: string }) {
   const client = new ServerStorageClient(options);

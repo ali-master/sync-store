@@ -1,5 +1,5 @@
 {
-  "name": "@usex/static-analyzer",
+  "name": "@usex/sync-store-static-analyzer",
   "version": "0.0.0",
   "description": "Shared Static Analyzer config",
   "license": "MIT",

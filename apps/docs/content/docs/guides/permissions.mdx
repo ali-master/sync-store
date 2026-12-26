@@ -2,10 +2,10 @@
 title: Project access policies
 ---
 
-Install `@usex/permissions` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-permissions` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { permissions } from "@usex/permissions";
+import { permissions } from "@usex/sync-store-permissions";
 const client = permissions({ serverUrl, apiKey });
 const { policy, version } = await client.show();
 const preview = await client.simulate({

@@ -3,9 +3,9 @@ title: Backend KV and Durable Objects
 description: Store expiring JSON values or coordinate concurrent writes to named objects from a Node.js or Bun service.
 ---
 
-Both packages call your Sync Store API from a trusted backend. Use `@usex/kv`
+Both packages call your Sync Store API from a trusted backend. Use `@usex/sync-store-kv`
 for values you can replace outright, such as a short-lived lookup result. Use
-`@usex/durable-objects` when concurrent writers need to detect a changed
+`@usex/sync-store-durable-objects` when concurrent writers need to detect a changed
 revision, such as two workers updating the same counter. Data belongs to the
 credential's tenant and project, then to a namespace. A namespace name can be
 reused independently in another project.
@@ -61,7 +61,7 @@ proxy up to the API. [Transport encryption](/docs/guides/transport-encryption)
 ## Read, write and expire KV entries
 
 ```ts
-import { createKV } from "@usex/kv";
+import { createKV } from "@usex/sync-store-kv";
 
 const catalog = createKV({
   serverUrl: process.env.SYNC_STORE_URL!,
@@ -95,7 +95,7 @@ data when read, so concurrent writes can change subsequent pages.
 ## Coordinate writers with Durable Objects
 
 ```ts
-import { DurableObjects } from "@usex/durable-objects";
+import { DurableObjects } from "@usex/sync-store-durable-objects";
 
 const objects = new DurableObjects({
   serverUrl: process.env.SYNC_STORE_URL!,

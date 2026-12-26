@@ -1,5 +1,5 @@
 import * as A from "@automerge/automerge";
-import type { SyncStore } from "@usex/sync-store";
+import type { SyncStore } from "@usex/sync-store-sdk";
 
 type Storage = Pick<SyncStore, "setItem" | "getItem" | "getAllKeys" | "on" | "retainSubscription">;
 const maxBytes = 64 * 1024;

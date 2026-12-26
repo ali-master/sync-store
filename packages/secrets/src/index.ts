@@ -1,4 +1,4 @@
-import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store/server";
+import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store-sdk/server";
 export type Rotation = { name: string; version: number; seconds: number };
 export type Revision = { version: number; expires: string };
 export function secretAdmin(options: ServerStorageOptions & { namespace: string }) {

@@ -1,4 +1,4 @@
-import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store/server";
+import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store-sdk/server";
 export type Policy = { keyId: string; perMinute: number; blockSuspicious: boolean };
 export function mcpGateway(options: ServerStorageOptions) {
   const client = new ServerStorageClient(options);

@@ -1,5 +1,5 @@
 {
-  "name": "@usex/infra",
+  "name": "@usex/sync-store-infra",
   "version": "0.1.0",
   "description": "Infrastructure manifests",
   "license": "Apache-2.0",
@@ -28,11 +28,11 @@
     "prepack": "bun run build"
   },
   "dependencies": {
-    "@usex/sync-store": "workspace:*",
+    "@usex/sync-store-sdk": "workspace:*",
     "yaml": "2.9.1"
   },
   "devDependencies": {
-    "@usex/tsconfig": "workspace:*",
+    "@usex/sync-store-tsconfig": "workspace:*",
     "typescript": "^7.1.2"
   },
   "publishConfig": {

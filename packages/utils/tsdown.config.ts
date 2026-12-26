@@ -31,7 +31,7 @@ export default defineConfig((options) => ({
   banner: {
     js: `
 // ----------------------------------------------------------
-// @usex/utils
+// @usex/sync-store-utils
 // A comprehensive utility library for Node.js/NestJS services
 //
 // License: Proprietary - © Sync Store, All Rights Reserved

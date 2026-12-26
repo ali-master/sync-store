@@ -6,7 +6,7 @@ Install the client SDK and bundle a same-origin module worker. The worker fetche
 
 ```ts
 // worker.ts
-import { serveSharedTabs } from "@usex/sync-store";
+import { serveSharedTabs } from "@usex/sync-store-sdk";
 serveSharedTabs({serverUrl: self.location.origin, session: async signal => {
   const response = await fetch("/my-app/sync-session", {signal, cache:"no-store"});
   if (!response.ok) throw new Error("Sign in");
@@ -16,7 +16,7 @@ serveSharedTabs({serverUrl: self.location.origin, session: async signal => {
 
 ```ts
 // Application, after obtaining the signed-in user's session
-import {connectSharedTabs} from "@usex/sync-store";
+import {connectSharedTabs} from "@usex/sync-store-sdk";
 const tabs = await connectSharedTabs(new URL("./worker.ts",import.meta.url),session.cacheScope,console.log);
 await tabs.setItem("theme","dark");
 console.log(await tabs.getItem("theme"));

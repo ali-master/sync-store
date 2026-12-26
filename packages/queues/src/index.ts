@@ -1,5 +1,5 @@
-import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store/server";
-export { ServerStorageError, type ServerStorageOptions } from "@usex/sync-store/server";
+import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store-sdk/server";
+export { ServerStorageError, type ServerStorageOptions } from "@usex/sync-store-sdk/server";
 export interface QueueDelivery<T> {
   id: string;
   value: T;

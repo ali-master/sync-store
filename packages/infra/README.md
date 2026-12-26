@@ -1,9 +1,9 @@
 # Infrastructure manifests
 
-Install `@usex/infra` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-infra` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { infra } from "@usex/infra";
+import { infra } from "@usex/sync-store-infra";
 const client = infra({ serverUrl, apiKey });
 const state = await client.plan({ policy: { roles: [], bindings: [] } });
 ```

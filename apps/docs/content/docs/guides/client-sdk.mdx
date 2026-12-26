@@ -5,7 +5,7 @@ description: Configure SyncStore and read, write, delete and observe JSON values
 
 ## Use the workspace build
 
-The demo consumes `@usex/sync-store` through Bun workspaces. Build it before running a consumer:
+The demo consumes `@usex/sync-store-sdk` through Bun workspaces. Build it before running a consumer:
 
 ```sh
 bun run --cwd packages/client-sdk build
@@ -16,7 +16,7 @@ Use the version packaged from this repository when evaluating this implementatio
 ## Create a client
 
 ```ts
-import { SyncStore } from "@usex/sync-store";
+import { SyncStore } from "@usex/sync-store-sdk";
 
 const storage = new SyncStore({
   serverUrl: "http://localhost:3000",
@@ -99,8 +99,8 @@ Server events include `eventId`, `recordId` and `version` for durable outbox del
 
 Use distinct cache namespaces for independent clients on the same origin. A namespace separates browser storage; it is **not** a server-side access-control boundary.
 
-The core package exposes storage operations. React hooks live in `@usex/sync-store/react`,
-and transport and diagnostics tools live in `@usex/sync-store/advanced`.
+The core package exposes storage operations. React hooks live in `@usex/sync-store-sdk/react`,
+and transport and diagnostics tools live in `@usex/sync-store-sdk/advanced`.
 
 Unsupported configuration has been removed: `debug`, `network`,
 `storage.encryptionKey`, `storage.compressionEnabled`, `storage.cleanupStrategy`,
@@ -155,7 +155,7 @@ rotation and current policy restrictions are checked on subsequent operations an
 event delivery, including across replicas.
 
 ```ts
-import { SyncStore } from "@usex/sync-store";
+import { SyncStore } from "@usex/sync-store-sdk";
 
 const connection = await SyncStore.connect({
   serverUrl: "https://sync.example.com",
@@ -255,7 +255,7 @@ bun run release:sdk patch
 Start on `master` with a clean working tree and an upstream branch. The release
 checks SDK types and local unit tests, builds the package, updates its version and
 the root Bun lockfile, creates a release commit and an `sdk-v<version>` tag, and
-pushes to the configured Git remote. Only `@usex/sync-store` is published, with
+pushes to the configured Git remote. Only `@usex/sync-store-sdk` is published, with
 public access; the private application workspaces are not released. GitHub Release
 creation is enabled and requires a `GITHUB_TOKEN` with release access to the repository. The `prepack` hook rebuilds the SDK for direct packing too.
 
@@ -281,7 +281,7 @@ test a separately installed Node.js runtime, run
 `bun run --cwd packages/client-sdk test:package:node` outside the release process.
 
 Transport consumers can import `BatchOperation`, `BatchResult`, `SyncFilter` and
-`EventEmitter` from `@usex/sync-store/advanced`; no internal source paths are needed.
+`EventEmitter` from `@usex/sync-store-sdk/advanced`; no internal source paths are needed.
 
 ### One client: SyncStore
 

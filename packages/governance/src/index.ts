@@ -1,4 +1,4 @@
-import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store/server";
+import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store-sdk/server";
 export type Target = { id: string; keyId: string };
 export function governance(options: ServerStorageOptions & { namespace: string }) {
   const client = new ServerStorageClient(options);

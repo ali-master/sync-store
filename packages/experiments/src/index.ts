@@ -1,4 +1,4 @@
-import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store/server";
+import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store-sdk/server";
 export type Subject = { name: string; segment: string; subject: string };
 export type Status = { active: boolean };
 export function experiments(options: ServerStorageOptions & { namespace: string }) {

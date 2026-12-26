@@ -1,9 +1,9 @@
 # Local emulator
 
-Install `@usex/emulator` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-emulator` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { emulator } from "@usex/emulator";
+import { emulator } from "@usex/sync-store-emulator";
 const client = emulator({ serverUrl, apiKey });
 const sample = await client.fixture();
 ```

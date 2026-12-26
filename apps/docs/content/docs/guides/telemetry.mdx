@@ -2,10 +2,10 @@
 title: Service traces
 ---
 
-Install `@usex/telemetry` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-telemetry` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { telemetry } from "@usex/telemetry";
+import { telemetry } from "@usex/sync-store-telemetry";
 const client = telemetry({ serverUrl, apiKey });
 const slow = await client.recent({ ms: 500 });
 ```

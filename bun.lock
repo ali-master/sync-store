@@ -15,7 +15,7 @@
       "devDependencies": {
         "@types/node": "^26.6.12",
         "@usex/prune-mod": "^0.0.14",
-        "@usex/static-analyzer": "workspace:*",
+        "@usex/sync-store-static-analyzer": "workspace:*",
         "dependency-cruiser": "^18.9.1",
         "oxlint": "1.99.0",
         "prettier": "^3.10.3",
@@ -25,7 +25,7 @@
       },
     },
     "apps/api": {
-      "name": "@usex/api",
+      "name": "@usex/sync-store-api",
       "version": "1.2.0",
       "dependencies": {
         "@aws-sdk/client-kms": "^3.1197.0",
@@ -60,7 +60,7 @@
         "@socket.io/redis-streams-adapter": "^0.3.1",
         "@toon-format/toon": "^4.4.0",
         "@usex/nest-shield": "1.0.0",
-        "@usex/utils": "workspace:*",
+        "@usex/sync-store-utils": "workspace:*",
         "ajv": "8.20.0",
         "class-transformer": "^0.5.1",
         "class-validator": "^0.15.1",
@@ -96,8 +96,8 @@
         "@types/passport-jwt": "^4.0.2",
         "@types/ramda": "^0.32.0",
         "@types/supertest": "^7.2.1",
-        "@usex/dashboard": "workspace:*",
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-dashboard": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "@vitest/coverage-istanbul": "^5.1.2",
         "dotenv-expand": "^1000.0.0",
         "knip": "^6.58.0",
@@ -111,7 +111,7 @@
       },
     },
     "apps/dashboard": {
-      "name": "@usex/dashboard",
+      "name": "@usex/sync-store-dashboard",
       "version": "1.0.0",
       "dependencies": {
         "@floating-ui/dom": "^1.8.1",
@@ -120,7 +120,7 @@
         "@tanstack/react-query": "^5.108.10",
         "@tanstack/react-router": "^1.172.1",
         "@tanstack/react-virtual": "^3.15.4",
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
         "clsx": "^2.1.1",
         "lucide-react": "^1.96.0",
         "motion": "^15.0.3",
@@ -140,7 +140,7 @@
       },
     },
     "apps/docs": {
-      "name": "@usex/docs",
+      "name": "@usex/sync-store-docs",
       "version": "0.1.0",
       "dependencies": {
         "@fumadocs/content-collections": "^2.0.0",
@@ -169,10 +169,10 @@
       },
     },
     "examples/react-app": {
-      "name": "sync-storage-react-example",
+      "name": "@usex/sync-store-react-example",
       "version": "1.0.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
       },
@@ -185,99 +185,99 @@
       },
     },
     "packages/angular": {
-      "name": "@usex/angular",
+      "name": "@usex/sync-store-angular",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/audit": {
-      "name": "@usex/audit",
+      "name": "@usex/sync-store-audit",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/backup": {
-      "name": "@usex/backup",
+      "name": "@usex/sync-store-backup",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/cache": {
-      "name": "@usex/cache",
-      "version": "0.1.0",
+      "name": "@usex/sync-store-cache",
+      "version": "0.1.1",
       "dependencies": {
-        "@usex/sync-store": "^0.5.0",
+        "@usex/sync-store-sdk": "^0.5.1",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/capacity": {
-      "name": "@usex/capacity",
+      "name": "@usex/sync-store-capacity",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/cdc": {
-      "name": "@usex/cdc",
+      "name": "@usex/sync-store-cdc",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/chaos": {
-      "name": "@usex/chaos",
+      "name": "@usex/sync-store-chaos",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/cli": {
-      "name": "@usex/cli",
+      "name": "@usex/sync-store-cli",
       "version": "0.1.0",
       "bin": {
         "sync-store": "./cli.mjs",
       },
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/client-sdk": {
-      "name": "@usex/sync-store",
-      "version": "0.5.0",
+      "name": "@usex/sync-store-sdk",
+      "version": "0.5.1",
       "dependencies": {
         "@hpke/core": "1.10.1",
         "@hpke/hybridkem-x-wing": "0.7.1",
@@ -287,7 +287,7 @@
       "devDependencies": {
         "@types/node": "^26.6.12",
         "@types/react": "^19.3.4",
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "react": "^19.3.1",
         "release-it": "^21.3.0",
         "typescript": "^7.1.2",
@@ -301,397 +301,397 @@
       ],
     },
     "packages/collab": {
-      "name": "@usex/collab",
-      "version": "0.1.0",
+      "name": "@usex/sync-store-collab",
+      "version": "0.1.1",
       "dependencies": {
         "@automerge/automerge": "^3.6.0",
       },
       "devDependencies": {
-        "@usex/sync-store": "workspace:*",
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
       "peerDependencies": {
-        "@usex/sync-store": "^0.5.0",
+        "@usex/sync-store-sdk": "^0.5.1",
       },
     },
     "packages/database": {
-      "name": "@usex/database",
+      "name": "@usex/sync-store-database",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/durable-objects": {
-      "name": "@usex/durable-objects",
-      "version": "0.2.0",
+      "name": "@usex/sync-store-durable-objects",
+      "version": "0.2.1",
       "dependencies": {
-        "@usex/sync-store": "^0.5.0",
+        "@usex/sync-store-sdk": "^0.5.1",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/edge": {
-      "name": "@usex/edge",
+      "name": "@usex/sync-store-edge",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/emulator": {
-      "name": "@usex/emulator",
+      "name": "@usex/sync-store-emulator",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/experiments": {
-      "name": "@usex/experiments",
+      "name": "@usex/sync-store-experiments",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/fastify": {
-      "name": "@usex/fastify",
+      "name": "@usex/sync-store-fastify",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/flags": {
-      "name": "@usex/flags",
-      "version": "0.1.0",
+      "name": "@usex/sync-store-flags",
+      "version": "0.1.1",
       "dependencies": {
-        "@usex/sync-store": "^0.5.0",
+        "@usex/sync-store-sdk": "^0.5.1",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/frameworks": {
-      "name": "@usex/frameworks",
+      "name": "@usex/sync-store-frameworks",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/governance": {
-      "name": "@usex/governance",
+      "name": "@usex/sync-store-governance",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/hono": {
-      "name": "@usex/hono",
+      "name": "@usex/sync-store-hono",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/identity": {
-      "name": "@usex/identity",
+      "name": "@usex/sync-store-identity",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/incidents": {
-      "name": "@usex/incidents",
+      "name": "@usex/sync-store-incidents",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/infra": {
-      "name": "@usex/infra",
+      "name": "@usex/sync-store-infra",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
         "yaml": "2.9.1",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/kv": {
-      "name": "@usex/kv",
-      "version": "0.2.0",
+      "name": "@usex/sync-store-kv",
+      "version": "0.2.1",
       "dependencies": {
-        "@usex/sync-store": "^0.5.0",
+        "@usex/sync-store-sdk": "^0.5.1",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/languages": {
-      "name": "@usex/languages",
+      "name": "@usex/sync-store-languages",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/locks": {
-      "name": "@usex/locks",
-      "version": "0.1.0",
+      "name": "@usex/sync-store-locks",
+      "version": "0.1.1",
       "dependencies": {
-        "@usex/sync-store": "^0.5.0",
+        "@usex/sync-store-sdk": "^0.5.1",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/mcp-gateway": {
-      "name": "@usex/mcp-gateway",
+      "name": "@usex/sync-store-mcp-gateway",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/memory": {
-      "name": "@usex/memory",
+      "name": "@usex/sync-store-memory",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/nestjs": {
-      "name": "@usex/nestjs",
+      "name": "@usex/sync-store-nestjs",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/nextjs": {
-      "name": "@usex/nextjs",
+      "name": "@usex/sync-store-nextjs",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/nuxt": {
-      "name": "@usex/nuxt",
+      "name": "@usex/sync-store-nuxt",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/permissions": {
-      "name": "@usex/permissions",
+      "name": "@usex/sync-store-permissions",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/plugin-sdk": {
-      "name": "@usex/plugin-sdk",
+      "name": "@usex/sync-store-plugin-sdk",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/presence": {
-      "name": "@usex/presence",
-      "version": "0.1.0",
+      "name": "@usex/sync-store-presence",
+      "version": "0.1.1",
       "dependencies": {
-        "@usex/sync-store": "^0.5.0",
+        "@usex/sync-store-sdk": "^0.5.1",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/pubsub": {
-      "name": "@usex/pubsub",
-      "version": "0.1.0",
+      "name": "@usex/sync-store-pubsub",
+      "version": "0.1.1",
       "dependencies": {
-        "@usex/sync-store": "^0.5.0",
+        "@usex/sync-store-sdk": "^0.5.1",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/queues": {
-      "name": "@usex/queues",
-      "version": "0.1.0",
+      "name": "@usex/sync-store-queues",
+      "version": "0.1.1",
       "dependencies": {
-        "@usex/sync-store": "^0.5.0",
+        "@usex/sync-store-sdk": "^0.5.1",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/rate-limiter": {
-      "name": "@usex/rate-limiter",
-      "version": "0.1.0",
+      "name": "@usex/sync-store-rate-limiter",
+      "version": "0.1.1",
       "dependencies": {
-        "@usex/sync-store": "^0.5.0",
+        "@usex/sync-store-sdk": "^0.5.1",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/react-native": {
-      "name": "@usex/react-native",
+      "name": "@usex/sync-store-react-native",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/regions": {
-      "name": "@usex/regions",
+      "name": "@usex/sync-store-regions",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/resilience": {
-      "name": "@usex/resilience",
+      "name": "@usex/sync-store-resilience",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/scheduler": {
-      "name": "@usex/scheduler",
-      "version": "0.1.0",
+      "name": "@usex/sync-store-scheduler",
+      "version": "0.1.1",
       "dependencies": {
-        "@usex/sync-store": "^0.5.0",
+        "@usex/sync-store-sdk": "^0.5.1",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/schema": {
-      "name": "@usex/schema",
-      "version": "0.1.0",
+      "name": "@usex/sync-store-schema",
+      "version": "0.1.1",
       "dependencies": {
-        "@usex/sync-store": "^0.5.0",
+        "@usex/sync-store-sdk": "^0.5.1",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/search": {
-      "name": "@usex/search",
+      "name": "@usex/sync-store-search",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/secrets": {
-      "name": "@usex/secrets",
+      "name": "@usex/sync-store-secrets",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/static-analyzer": {
-      "name": "@usex/static-analyzer",
+      "name": "@usex/sync-store-static-analyzer",
       "version": "0.0.0",
       "dependencies": {
         "eslint-plugin-security": "^4.2.1",
@@ -702,55 +702,55 @@
       },
     },
     "packages/storage": {
-      "name": "@usex/storage",
-      "version": "0.1.0",
+      "name": "@usex/sync-store-storage",
+      "version": "0.1.1",
       "dependencies": {
-        "@usex/sync-store": "^0.5.0",
+        "@usex/sync-store-sdk": "^0.5.1",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/svelte": {
-      "name": "@usex/svelte",
+      "name": "@usex/sync-store-svelte",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/telemetry": {
-      "name": "@usex/telemetry",
+      "name": "@usex/sync-store-telemetry",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/transactions": {
-      "name": "@usex/transactions",
+      "name": "@usex/sync-store-transactions",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/tsconfig": {
-      "name": "@usex/tsconfig",
+      "name": "@usex/sync-store-tsconfig",
       "version": "0.0.1",
     },
     "packages/utils": {
-      "name": "@usex/utils",
+      "name": "@usex/sync-store-utils",
       "version": "0.0.0",
       "dependencies": {
         "@nestjs/common": "^12.7.6",
@@ -767,7 +767,7 @@
       },
       "devDependencies": {
         "@types/kill-port": "^2.0.3",
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
       "peerDependencies": {
@@ -782,76 +782,76 @@
       },
     },
     "packages/vector": {
-      "name": "@usex/vector",
+      "name": "@usex/sync-store-vector",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/version-control": {
-      "name": "@usex/version-control",
+      "name": "@usex/sync-store-version-control",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/vue": {
-      "name": "@usex/vue",
+      "name": "@usex/sync-store-vue",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/webhooks": {
-      "name": "@usex/webhooks",
-      "version": "0.1.0",
+      "name": "@usex/sync-store-webhooks",
+      "version": "0.1.1",
       "dependencies": {
-        "@usex/sync-store": "^0.5.0",
+        "@usex/sync-store-sdk": "^0.5.1",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/workflows": {
-      "name": "@usex/workflows",
+      "name": "@usex/sync-store-workflows",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
     "packages/workload-identity": {
-      "name": "@usex/workload-identity",
+      "name": "@usex/sync-store-workload-identity",
       "version": "0.1.0",
       "dependencies": {
-        "@usex/sync-store": "workspace:*",
+        "@usex/sync-store-sdk": "workspace:*",
       },
       "devDependencies": {
-        "@usex/tsconfig": "workspace:*",
+        "@usex/sync-store-tsconfig": "workspace:*",
         "typescript": "^7.1.2",
       },
     },
   },
   "overrides": {
-    "@usex/static-analyzer": "workspace:*",
-    "@usex/tsconfig": "workspace:*",
-    "@usex/utils": "workspace:*",
+    "@usex/sync-store-static-analyzer": "workspace:*",
+    "@usex/sync-store-tsconfig": "workspace:*",
+    "@usex/sync-store-utils": "workspace:*",
     "bson": "8.0.0",
     "mongodb": "8.0.0",
   },
@@ -2020,129 +2020,131 @@
 
     "@ungap/structured-clone": ["@ungap/structured-clone@1.3.0", "", {}, "sha512-WmoN8qaIAo7WTYWbAZuG8PYEhn5fkz7dZrqTBZ7dtt//lL2Gwms1IcnQ5yHqjDfX8Ft5j4YzDM23f87zBfDe9g=="],
 
-    "@usex/angular": ["@usex/angular@workspace:packages/angular"],
-
-    "@usex/api": ["@usex/api@workspace:apps/api"],
-
-    "@usex/audit": ["@usex/audit@workspace:packages/audit"],
-
-    "@usex/backup": ["@usex/backup@workspace:packages/backup"],
-
-    "@usex/cache": ["@usex/cache@workspace:packages/cache"],
-
-    "@usex/capacity": ["@usex/capacity@workspace:packages/capacity"],
-
-    "@usex/cdc": ["@usex/cdc@workspace:packages/cdc"],
-
-    "@usex/chaos": ["@usex/chaos@workspace:packages/chaos"],
-
-    "@usex/cli": ["@usex/cli@workspace:packages/cli"],
-
-    "@usex/collab": ["@usex/collab@workspace:packages/collab"],
-
-    "@usex/dashboard": ["@usex/dashboard@workspace:apps/dashboard"],
-
-    "@usex/database": ["@usex/database@workspace:packages/database"],
-
-    "@usex/docs": ["@usex/docs@workspace:apps/docs"],
-
-    "@usex/durable-objects": ["@usex/durable-objects@workspace:packages/durable-objects"],
-
-    "@usex/edge": ["@usex/edge@workspace:packages/edge"],
-
-    "@usex/emulator": ["@usex/emulator@workspace:packages/emulator"],
-
-    "@usex/experiments": ["@usex/experiments@workspace:packages/experiments"],
-
-    "@usex/fastify": ["@usex/fastify@workspace:packages/fastify"],
-
-    "@usex/flags": ["@usex/flags@workspace:packages/flags"],
-
-    "@usex/frameworks": ["@usex/frameworks@workspace:packages/frameworks"],
-
-    "@usex/governance": ["@usex/governance@workspace:packages/governance"],
-
-    "@usex/hono": ["@usex/hono@workspace:packages/hono"],
-
-    "@usex/identity": ["@usex/identity@workspace:packages/identity"],
-
-    "@usex/incidents": ["@usex/incidents@workspace:packages/incidents"],
-
-    "@usex/infra": ["@usex/infra@workspace:packages/infra"],
-
-    "@usex/kv": ["@usex/kv@workspace:packages/kv"],
-
-    "@usex/languages": ["@usex/languages@workspace:packages/languages"],
-
-    "@usex/locks": ["@usex/locks@workspace:packages/locks"],
-
-    "@usex/mcp-gateway": ["@usex/mcp-gateway@workspace:packages/mcp-gateway"],
-
-    "@usex/memory": ["@usex/memory@workspace:packages/memory"],
-
     "@usex/nest-shield": ["@usex/nest-shield@1.0.0", "", { "dependencies": { "@nestjs/platform-express": "^11.1.27", "@nestjs/platform-fastify": "^11.1.27", "ioredis": "^5.11.1", "memjs": "^1.3.2", "node-cache": "^5.1.2", "opossum": "^9.0.0", "rate-limiter-flexible": "^11.2.0", "uuid": "^14.0.0" }, "optionalDependencies": { "@nestjs/event-emitter": "^3.1.0", "@nestjs/schedule": "^6.1.3", "@nestjs/swagger": "^11.4.4", "@nestjs/websockets": "^11.1.27", "socket.io": "^4.8.3" }, "peerDependencies": { "@nestjs/common": "^10.0.0 || ^11.0.0", "@nestjs/core": "^10.0.0 || ^11.0.0", "reflect-metadata": "^0.1.13 || ^0.2.0", "rxjs": "^7.2.0" }, "hasInstallScript": true }, "sha512-qqk19S6w9JfHO1BUt9G3rDHM1crPsP5dkubWQG0huHjPZJRodgyU7YzWt9hR6qzSagooXkfZclr7cSPsB393yQ=="],
-
-    "@usex/nestjs": ["@usex/nestjs@workspace:packages/nestjs"],
-
-    "@usex/nextjs": ["@usex/nextjs@workspace:packages/nextjs"],
-
-    "@usex/nuxt": ["@usex/nuxt@workspace:packages/nuxt"],
-
-    "@usex/permissions": ["@usex/permissions@workspace:packages/permissions"],
-
-    "@usex/plugin-sdk": ["@usex/plugin-sdk@workspace:packages/plugin-sdk"],
-
-    "@usex/presence": ["@usex/presence@workspace:packages/presence"],
 
     "@usex/prune-mod": ["@usex/prune-mod@0.0.14", "", { "peerDependencies": { "chalk": "^5", "minimatch": "^10", "update-notifier": "^7" }, "bin": { "prune-mod": "dist/runtime.js" } }, "sha512-JS/8Ht6kS/4EPx5EXEHuv3whZbQF5GQetdb3MMyRZE6lAWiqb7XlQ8Yid2RboFPxMttXtCRnywBDXX9eWqer9A=="],
 
-    "@usex/pubsub": ["@usex/pubsub@workspace:packages/pubsub"],
+    "@usex/sync-store-angular": ["@usex/sync-store-angular@workspace:packages/angular"],
 
-    "@usex/queues": ["@usex/queues@workspace:packages/queues"],
+    "@usex/sync-store-api": ["@usex/sync-store-api@workspace:apps/api"],
 
-    "@usex/rate-limiter": ["@usex/rate-limiter@workspace:packages/rate-limiter"],
+    "@usex/sync-store-audit": ["@usex/sync-store-audit@workspace:packages/audit"],
 
-    "@usex/react-native": ["@usex/react-native@workspace:packages/react-native"],
+    "@usex/sync-store-backup": ["@usex/sync-store-backup@workspace:packages/backup"],
 
-    "@usex/regions": ["@usex/regions@workspace:packages/regions"],
+    "@usex/sync-store-cache": ["@usex/sync-store-cache@workspace:packages/cache"],
 
-    "@usex/resilience": ["@usex/resilience@workspace:packages/resilience"],
+    "@usex/sync-store-capacity": ["@usex/sync-store-capacity@workspace:packages/capacity"],
 
-    "@usex/scheduler": ["@usex/scheduler@workspace:packages/scheduler"],
+    "@usex/sync-store-cdc": ["@usex/sync-store-cdc@workspace:packages/cdc"],
 
-    "@usex/schema": ["@usex/schema@workspace:packages/schema"],
+    "@usex/sync-store-chaos": ["@usex/sync-store-chaos@workspace:packages/chaos"],
 
-    "@usex/search": ["@usex/search@workspace:packages/search"],
+    "@usex/sync-store-cli": ["@usex/sync-store-cli@workspace:packages/cli"],
 
-    "@usex/secrets": ["@usex/secrets@workspace:packages/secrets"],
+    "@usex/sync-store-collab": ["@usex/sync-store-collab@workspace:packages/collab"],
 
-    "@usex/static-analyzer": ["@usex/static-analyzer@workspace:packages/static-analyzer"],
+    "@usex/sync-store-dashboard": ["@usex/sync-store-dashboard@workspace:apps/dashboard"],
 
-    "@usex/storage": ["@usex/storage@workspace:packages/storage"],
+    "@usex/sync-store-database": ["@usex/sync-store-database@workspace:packages/database"],
 
-    "@usex/svelte": ["@usex/svelte@workspace:packages/svelte"],
+    "@usex/sync-store-docs": ["@usex/sync-store-docs@workspace:apps/docs"],
 
-    "@usex/sync-store": ["@usex/sync-store@workspace:packages/client-sdk"],
+    "@usex/sync-store-durable-objects": ["@usex/sync-store-durable-objects@workspace:packages/durable-objects"],
 
-    "@usex/telemetry": ["@usex/telemetry@workspace:packages/telemetry"],
+    "@usex/sync-store-edge": ["@usex/sync-store-edge@workspace:packages/edge"],
 
-    "@usex/transactions": ["@usex/transactions@workspace:packages/transactions"],
+    "@usex/sync-store-emulator": ["@usex/sync-store-emulator@workspace:packages/emulator"],
 
-    "@usex/tsconfig": ["@usex/tsconfig@workspace:packages/tsconfig"],
+    "@usex/sync-store-experiments": ["@usex/sync-store-experiments@workspace:packages/experiments"],
 
-    "@usex/utils": ["@usex/utils@workspace:packages/utils"],
+    "@usex/sync-store-fastify": ["@usex/sync-store-fastify@workspace:packages/fastify"],
 
-    "@usex/vector": ["@usex/vector@workspace:packages/vector"],
+    "@usex/sync-store-flags": ["@usex/sync-store-flags@workspace:packages/flags"],
 
-    "@usex/version-control": ["@usex/version-control@workspace:packages/version-control"],
+    "@usex/sync-store-frameworks": ["@usex/sync-store-frameworks@workspace:packages/frameworks"],
 
-    "@usex/vue": ["@usex/vue@workspace:packages/vue"],
+    "@usex/sync-store-governance": ["@usex/sync-store-governance@workspace:packages/governance"],
 
-    "@usex/webhooks": ["@usex/webhooks@workspace:packages/webhooks"],
+    "@usex/sync-store-hono": ["@usex/sync-store-hono@workspace:packages/hono"],
 
-    "@usex/workflows": ["@usex/workflows@workspace:packages/workflows"],
+    "@usex/sync-store-identity": ["@usex/sync-store-identity@workspace:packages/identity"],
 
-    "@usex/workload-identity": ["@usex/workload-identity@workspace:packages/workload-identity"],
+    "@usex/sync-store-incidents": ["@usex/sync-store-incidents@workspace:packages/incidents"],
+
+    "@usex/sync-store-infra": ["@usex/sync-store-infra@workspace:packages/infra"],
+
+    "@usex/sync-store-kv": ["@usex/sync-store-kv@workspace:packages/kv"],
+
+    "@usex/sync-store-languages": ["@usex/sync-store-languages@workspace:packages/languages"],
+
+    "@usex/sync-store-locks": ["@usex/sync-store-locks@workspace:packages/locks"],
+
+    "@usex/sync-store-mcp-gateway": ["@usex/sync-store-mcp-gateway@workspace:packages/mcp-gateway"],
+
+    "@usex/sync-store-memory": ["@usex/sync-store-memory@workspace:packages/memory"],
+
+    "@usex/sync-store-nestjs": ["@usex/sync-store-nestjs@workspace:packages/nestjs"],
+
+    "@usex/sync-store-nextjs": ["@usex/sync-store-nextjs@workspace:packages/nextjs"],
+
+    "@usex/sync-store-nuxt": ["@usex/sync-store-nuxt@workspace:packages/nuxt"],
+
+    "@usex/sync-store-permissions": ["@usex/sync-store-permissions@workspace:packages/permissions"],
+
+    "@usex/sync-store-plugin-sdk": ["@usex/sync-store-plugin-sdk@workspace:packages/plugin-sdk"],
+
+    "@usex/sync-store-presence": ["@usex/sync-store-presence@workspace:packages/presence"],
+
+    "@usex/sync-store-pubsub": ["@usex/sync-store-pubsub@workspace:packages/pubsub"],
+
+    "@usex/sync-store-queues": ["@usex/sync-store-queues@workspace:packages/queues"],
+
+    "@usex/sync-store-rate-limiter": ["@usex/sync-store-rate-limiter@workspace:packages/rate-limiter"],
+
+    "@usex/sync-store-react-example": ["@usex/sync-store-react-example@workspace:examples/react-app"],
+
+    "@usex/sync-store-react-native": ["@usex/sync-store-react-native@workspace:packages/react-native"],
+
+    "@usex/sync-store-regions": ["@usex/sync-store-regions@workspace:packages/regions"],
+
+    "@usex/sync-store-resilience": ["@usex/sync-store-resilience@workspace:packages/resilience"],
+
+    "@usex/sync-store-scheduler": ["@usex/sync-store-scheduler@workspace:packages/scheduler"],
+
+    "@usex/sync-store-schema": ["@usex/sync-store-schema@workspace:packages/schema"],
+
+    "@usex/sync-store-sdk": ["@usex/sync-store-sdk@workspace:packages/client-sdk"],
+
+    "@usex/sync-store-search": ["@usex/sync-store-search@workspace:packages/search"],
+
+    "@usex/sync-store-secrets": ["@usex/sync-store-secrets@workspace:packages/secrets"],
+
+    "@usex/sync-store-static-analyzer": ["@usex/sync-store-static-analyzer@workspace:packages/static-analyzer"],
+
+    "@usex/sync-store-storage": ["@usex/sync-store-storage@workspace:packages/storage"],
+
+    "@usex/sync-store-svelte": ["@usex/sync-store-svelte@workspace:packages/svelte"],
+
+    "@usex/sync-store-telemetry": ["@usex/sync-store-telemetry@workspace:packages/telemetry"],
+
+    "@usex/sync-store-transactions": ["@usex/sync-store-transactions@workspace:packages/transactions"],
+
+    "@usex/sync-store-tsconfig": ["@usex/sync-store-tsconfig@workspace:packages/tsconfig"],
+
+    "@usex/sync-store-utils": ["@usex/sync-store-utils@workspace:packages/utils"],
+
+    "@usex/sync-store-vector": ["@usex/sync-store-vector@workspace:packages/vector"],
+
+    "@usex/sync-store-version-control": ["@usex/sync-store-version-control@workspace:packages/version-control"],
+
+    "@usex/sync-store-vue": ["@usex/sync-store-vue@workspace:packages/vue"],
+
+    "@usex/sync-store-webhooks": ["@usex/sync-store-webhooks@workspace:packages/webhooks"],
+
+    "@usex/sync-store-workflows": ["@usex/sync-store-workflows@workspace:packages/workflows"],
+
+    "@usex/sync-store-workload-identity": ["@usex/sync-store-workload-identity@workspace:packages/workload-identity"],
 
     "@vercel/detect-agent": ["@vercel/detect-agent@1.2.3", "", {}, "sha512-VYNCgUc0nOmC4WJmWw9GkrKdfr8Zl4/rxhC5SvgacBgxiW9W/9NRttUoHHXV8xdII3MaRgkZZVX8Ikzc/Jmjag=="],
 
@@ -3935,8 +3937,6 @@
     "supports-preserve-symlinks-flag": ["supports-preserve-symlinks-flag@1.0.0", "", {}, "sha512-ot0WnXS9fgdkgIcePe6RHNk1WA8+muPa6cSjeR3V8K27q9BB1rTE3R1p7Hv0z1ZyAc8s6Vvv8DIyWf681MAt0w=="],
 
     "swagger-ui-dist": ["swagger-ui-dist@5.36.0", "", { "dependencies": { "@scarf/scarf": "=1.4.0" } }, "sha512-Lt6/Kb0gXmLdiabLhvso4VdJP9V7qJWB0zh0gzeXUV3+CMOTzMmvpJRSXN7EAjfwixwmoi9ezDbLHiexC7lA9A=="],
-
-    "sync-storage-react-example": ["sync-storage-react-example@workspace:examples/react-app"],
 
     "systeminformation": ["systeminformation@5.33.16", "", { "os": "!aix", "bin": { "systeminformation": "lib/cli.js" } }, "sha512-R+Lh69IJXfJj6bfyH1In5cIR9FTr4hBS39YvlZHZjsK1p9cuELPq7hplZZIb56ZESMMb+DzdKqqE6Iomi01Mvg=="],
 

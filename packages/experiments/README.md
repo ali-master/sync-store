@@ -1,9 +1,9 @@
 # Controlled experiments
 
-Install `@usex/experiments` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-experiments` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { experiments } from "@usex/experiments";
+import { experiments } from "@usex/sync-store-experiments";
 const client = experiments({ serverUrl, apiKey, namespace: "demo" });
 const report = await client.report({ name: "checkout" });
 ```

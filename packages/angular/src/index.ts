@@ -1,4 +1,4 @@
-import type { SyncStore, SyncStatus } from "@usex/sync-store";
+import type { SyncStore, SyncStatus } from "@usex/sync-store-sdk";
 export function bindStatus(
   client: SyncStore,
   signal: { set: (value: Readonly<SyncStatus>) => void },

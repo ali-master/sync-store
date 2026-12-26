@@ -5,7 +5,7 @@ import {
   getRequestDeviceInfo,
   getIpCountryFlagEmoji,
   getRequestIpCountryFlag,
-} from "@usex/utils";
+} from "@usex/sync-store-utils";
 import { createRequestFingerprint } from "@root/utils";
 // Types
 import type { ClsService } from "nestjs-cls";

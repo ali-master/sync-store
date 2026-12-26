@@ -1,9 +1,9 @@
-# @usex/kv
+# @usex/sync-store-kv
 
 Store JSON in a shared namespace from a trusted Node.js or Bun backend. Provision a Sync Store application key with the `kv:read` and `kv:write` scopes and keep it in your server environment.
 
 ```ts
-import { createKV } from "@usex/kv";
+import { createKV } from "@usex/sync-store-kv";
 
 const kv = createKV({
   serverUrl: process.env.SYNC_STORE_URL!,

@@ -1,5 +1,5 @@
 import { Catch, HttpException, Logger } from "@nestjs/common";
-import { isObject } from "@usex/utils";
+import { isObject } from "@usex/sync-store-utils";
 import { getTraceId } from "@root/modules";
 // Constants
 import { HttpStatus } from "@nestjs/common";

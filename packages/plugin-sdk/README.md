@@ -1,9 +1,9 @@
 # Signed plugin widgets
 
-Install `@usex/plugin-sdk` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-plugin-sdk` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { pluginSdk } from "@usex/plugin-sdk";
+import { pluginSdk } from "@usex/sync-store-plugin-sdk";
 const client = pluginSdk({ serverUrl, apiKey, namespace: "demo" });
 const versions = await client.list();
 ```

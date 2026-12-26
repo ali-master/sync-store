@@ -3,7 +3,7 @@ import { Injectable } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { getTraceId } from "@root/modules";
 import { withConstructor } from "@root/utils";
-import { isArray, Decimal } from "@usex/utils";
+import { isArray, Decimal } from "@usex/sync-store-utils";
 import { map } from "rxjs/internal/operators/map";
 import { instanceToPlain } from "class-transformer";
 // Constants

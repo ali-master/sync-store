@@ -1,4 +1,4 @@
-import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store/server";
+import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store-sdk/server";
 export type Account = { userName: string; active: boolean };
 export type Group = { displayName: string; members: { value: string }[] };
 export type Resource = { id: string } & (Account | Group);

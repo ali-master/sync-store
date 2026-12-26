@@ -2,10 +2,10 @@
 title: Regional replicas
 ---
 
-Install `@usex/regions` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-regions` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { regions } from "@usex/regions";
+import { regions } from "@usex/sync-store-regions";
 const client = regions({ serverUrl, apiKey, namespace: "demo" });
 const routing = await client.status();
 ```

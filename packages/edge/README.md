@@ -1,9 +1,9 @@
 # Edge delivery
 
-Install `@usex/edge` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-edge` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { edge } from "@usex/edge";
+import { edge } from "@usex/sync-store-edge";
 const client = edge({ serverUrl, apiKey, namespace: "demo" });
 const policy = await client.policy();
 ```

@@ -1,9 +1,9 @@
 # Agent memory
 
-Install `@usex/memory` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-memory` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { memory } from "@usex/memory";
+import { memory } from "@usex/sync-store-memory";
 const client = memory({ serverUrl, apiKey, namespace: "demo" });
 const results = await client.recall({ subject: "user-1", kind: "short", text: "dark mode" });
 ```

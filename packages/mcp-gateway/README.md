@@ -1,9 +1,9 @@
 # MCP gateway
 
-Install `@usex/mcp-gateway` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-mcp-gateway` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { mcpGateway } from "@usex/mcp-gateway";
+import { mcpGateway } from "@usex/sync-store-mcp-gateway";
 const client = mcpGateway({ serverUrl, apiKey });
 const tools = await client.discover({ prefix: "database-" });
 ```

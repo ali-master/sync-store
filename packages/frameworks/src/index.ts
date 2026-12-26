@@ -1,4 +1,4 @@
-import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store/server";
+import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store-sdk/server";
 export type Framework =
   "nestjs" | "nextjs" | "fastify" | "hono" | "vue" | "nuxt" | "svelte" | "angular" | "react-native";
 export function frameworks(options: ServerStorageOptions) {

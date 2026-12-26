@@ -1,4 +1,4 @@
-import { serviceClient, type ServiceOptions } from "@usex/sync-store";
+import { serviceClient, type ServiceOptions } from "@usex/sync-store-sdk";
 
 export function objectStorage(options: ServiceOptions) {
   const request = serviceClient(options, "storage");

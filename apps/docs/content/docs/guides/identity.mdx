@@ -2,10 +2,10 @@
 title: Directory provisioning
 ---
 
-Install `@usex/identity` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-identity` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { identity } from "@usex/identity";
+import { identity } from "@usex/sync-store-identity";
 const client = identity({ serverUrl, apiKey });
 const page = await client.list({ kind: "Users", startIndex: 1 });
 ```

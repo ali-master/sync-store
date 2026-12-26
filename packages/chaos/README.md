@@ -1,9 +1,9 @@
 # Recovery drills
 
-Install `@usex/chaos` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-chaos` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { chaos } from "@usex/chaos";
+import { chaos } from "@usex/sync-store-chaos";
 const client = chaos({ serverUrl, apiKey });
 const runs = await client.history();
 ```

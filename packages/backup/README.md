@@ -1,9 +1,9 @@
 # Incremental backups
 
-Install `@usex/backup` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-backup` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { backup } from "@usex/backup";
+import { backup } from "@usex/sync-store-backup";
 const client = backup({ serverUrl, apiKey });
 const points = await client.history();
 ```

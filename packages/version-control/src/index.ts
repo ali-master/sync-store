@@ -1,4 +1,4 @@
-import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store/server";
+import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store-sdk/server";
 export type Replay = { branch: string; expected: string; revision: string };
 export type Revision = { tip: string };
 export type Proposal = { branch: string; source: string; target: string };

@@ -1,5 +1,5 @@
 {
-  "name": "sync-storage-react-example",
+  "name": "@usex/sync-store-react-example",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -12,7 +12,7 @@
   "dependencies": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "@usex/sync-store": "workspace:*"
+    "@usex/sync-store-sdk": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",

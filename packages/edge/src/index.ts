@@ -1,4 +1,4 @@
-import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store/server";
+import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store-sdk/server";
 export type Policy = { keys: string[]; fresh: number; stale: number };
 export function edge(options: ServerStorageOptions & { namespace: string }) {
   const client = new ServerStorageClient(options);

@@ -43,7 +43,7 @@ try {
     import { createRequire } from 'node:module';
     const require = createRequire(import.meta.url);
     assert.throws(() => require.resolve('react'));
-    for (const name of ['@usex/sync-store', '@usex/sync-store/advanced']) {
+    for (const name of ['@usex/sync-store-sdk', '@usex/sync-store-sdk/advanced']) {
       assert.ok(await import(name));
       assert.ok(require(name));
     }
@@ -59,7 +59,7 @@ try {
     `@types/node@${manifest.devDependencies["@types/node"]}`,
     `typescript@${manifest.devDependencies.typescript}`,
   ]);
-  const installed = join(consumer, "node_modules/@usex/sync-store");
+  const installed = join(consumer, "node_modules/@usex/sync-store-sdk");
   const packedManifest = JSON.parse(readFileSync(join(installed, "package.json"), "utf8"));
   assert.deepEqual(Object.keys(packedManifest.exports).sort(), [".", "./advanced", "./react", "./server"]);
   for (const entry of Object.values(manifest.exports)) {
@@ -72,10 +72,10 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 for (const load of [name => import(name), name => require(name)]) {
-  assert.equal(typeof (await load('@usex/sync-store/server')).ServerStorageClient, 'function');
-  const core = await load('@usex/sync-store');
-  const advanced = await load('@usex/sync-store/advanced');
-  assert.equal(typeof (await load('@usex/sync-store/react')).SyncProvider, 'function');
+  assert.equal(typeof (await load('@usex/sync-store-sdk/server')).ServerStorageClient, 'function');
+  const core = await load('@usex/sync-store-sdk');
+  const advanced = await load('@usex/sync-store-sdk/advanced');
+  assert.equal(typeof (await load('@usex/sync-store-sdk/react')).SyncProvider, 'function');
   assert.equal(typeof core.SyncStore, 'function');
   assert.equal(typeof core.SyncStore.connect, 'function');
   assert.equal('RemoteStorage' in core, false);
@@ -105,15 +105,15 @@ for (const load of [name => import(name), name => require(name)]) {
   if (checkNode) run("node", ["runtime.mjs"]);
   run("bun", ["runtime.mjs"]);
   const source = `
-import { SyncStore } from '@usex/sync-store';
-import { EventEmitter, HttpTransport, TransportMode, type BatchOperation, type BatchResult, type SyncFilter } from '@usex/sync-store/advanced';
-import { SyncProvider } from '@usex/sync-store/react';
+import { SyncStore } from '@usex/sync-store-sdk';
+import { EventEmitter, HttpTransport, TransportMode, type BatchOperation, type BatchResult, type SyncFilter } from '@usex/sync-store-sdk/advanced';
+import { SyncProvider } from '@usex/sync-store-sdk/react';
 export const store = new SyncStore({ userId: 'types', autoConnect: false });
 export const connect = SyncStore.connect;
 // @ts-expect-error removed class must not remain publicly importable
-import type { RemoteStorage } from "@usex/sync-store";
+import type { RemoteStorage } from "@usex/sync-store-sdk";
 // @ts-expect-error removed factory must not remain publicly importable
-import type { createRemoteStorage } from "@usex/sync-store";
+import type { createRemoteStorage } from "@usex/sync-store-sdk";
 export const emitter = new EventEmitter<{ value: number }>();
 export const transport = new HttpTransport({ serverUrl: 'http://localhost', userId: 'types', instanceId: 'test', mode: TransportMode.HTTP });
 export const provider = SyncProvider;

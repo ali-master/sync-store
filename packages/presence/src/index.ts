@@ -1,4 +1,4 @@
-import { serviceClient, type ServiceOptions } from "@usex/sync-store";
+import { serviceClient, type ServiceOptions } from "@usex/sync-store-sdk";
 
 type Status = { state: "online" | "editing" | "typing" | "away"; position?: number };
 export class Presence {

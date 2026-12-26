@@ -1,6 +1,6 @@
 {
-  "name": "@usex/collab",
-  "version": "0.1.0",
+  "name": "@usex/sync-store-collab",
+  "version": "0.1.1",
   "description": "Offline collaborative documents backed by Sync Store and Automerge",
   "license": "Apache-2.0",
   "repository": {
@@ -32,8 +32,8 @@
     "@automerge/automerge": "^3.6.0"
   },
   "devDependencies": {
-    "@usex/sync-store": "workspace:*",
-    "@usex/tsconfig": "workspace:*",
+    "@usex/sync-store-sdk": "workspace:*",
+    "@usex/sync-store-tsconfig": "workspace:*",
     "typescript": "^7.1.2"
   },
   "publishConfig": {
@@ -41,6 +41,6 @@
   },
   "packageManager": "bun@1.4.5",
   "peerDependencies": {
-    "@usex/sync-store": "^0.5.0"
+    "@usex/sync-store-sdk": "^0.5.1"
   }
 }

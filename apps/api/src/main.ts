@@ -10,7 +10,7 @@ import { DistributedSocketAdapter } from "./distributed-socket.adapter";
 // Filters
 import { GlobalExceptionFilter } from "@root/filters";
 // Interceptors
-import { getHeader, SystemLogger } from "@usex/utils";
+import { getHeader, SystemLogger } from "@usex/sync-store-utils";
 // Utilities
 import helmet from "helmet";
 import { NestFactory } from "@nestjs/core";
@@ -25,7 +25,7 @@ import { Logger, ValidationPipe } from "@nestjs/common";
 import { FastifyAdapter } from "@nestjs/platform-fastify";
 import { assignMetadata } from "@root/utils/assign-metadata.util";
 import { helmetConfig, initSwagger, validationPipeOptions } from "@root/utils";
-import { createUniqueId, setNodeProcessTitle, setupSignals } from "@usex/utils";
+import { createUniqueId, setNodeProcessTitle, setupSignals } from "@usex/sync-store-utils";
 // Constants
 import { TRACE_ID_TOKEN_HEADER } from "@root/constants";
 // Enums

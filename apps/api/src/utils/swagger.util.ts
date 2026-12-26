@@ -1,6 +1,6 @@
 import { addServicePaths } from "../domains/services/openapi";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
-import { SwaggerCaseInsensitiveFilterPlugin } from "@usex/utils";
+import { SwaggerCaseInsensitiveFilterPlugin } from "@usex/sync-store-utils";
 // Constants
 import { version } from "@root/../package.json";
 // Types

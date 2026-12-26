@@ -15,7 +15,7 @@ export const groups = [
 export const groupFor = (name: string) => groups.find((g) => g.services.includes(name));
 export function matchesService(name: string, search: string) {
   const group = groupFor(name);
-  return [name.replaceAll("-", " "), name, group?.title ?? "", "@usex/" + name].some((s) =>
-    s.toLowerCase().includes(search.trim().toLowerCase()),
+  return [name.replaceAll("-", " "), name, group?.title ?? "", "@usex/sync-store-" + name].some(
+    (s) => s.toLowerCase().includes(search.trim().toLowerCase()),
   );
 }

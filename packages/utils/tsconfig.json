@@ -1,5 +1,5 @@
 {
-  "extends": "@usex/tsconfig",
+  "extends": "@usex/sync-store-tsconfig",
   "compilerOptions": {
     "paths": {
       "@root": ["./src"],

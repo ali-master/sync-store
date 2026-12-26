@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { ServerStorageClient } from "@usex/sync-store/server";
+import { ServerStorageClient } from "@usex/sync-store-sdk/server";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import { readFileSync, writeFileSync } from "node:fs";

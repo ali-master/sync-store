@@ -33,7 +33,7 @@ test("project information comes from package.json and its usual shorthand forms"
   await writeFile(
     file,
     JSON.stringify({
-      name: "@usex/api",
+      name: "@usex/sync-store-api",
       version: "1.2.3",
       author: "Ali <a@example.com> (https://github.com/ali-master)",
       repository: "github:ali-master/sync-store",
@@ -54,5 +54,5 @@ test("project information comes from package.json and its usual shorthand forms"
   await writeFile(file, JSON.stringify({ version: "2.0.0" }));
   expect((await about(file)).version).toBe("2.0.0");
   // The real manifest is found from this file's location.
-  expect((await about()).name).toBe("@usex/api");
+  expect((await about()).name).toBe("@usex/sync-store-api");
 });

@@ -2,10 +2,10 @@
 title: Distributed cache
 ---
 
-Install `@usex/cache` and grant `cache:read` and `cache:write` for the namespace. Use a server-side key with POST permission.
+Install `@usex/sync-store-cache` and grant `cache:read` and `cache:write` for the namespace. Use a server-side key with POST permission.
 
 ```ts
-import { createCache } from "@usex/cache";
+import { createCache } from "@usex/sync-store-cache";
 const cache = createCache({serverUrl, apiKey, namespace: "products"});
 const products = await cache.getOrSet("popular", loadProducts, {ttl: 300});
 await cache.invalidate("popular");

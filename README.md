@@ -38,7 +38,7 @@ and reconnect a client to see queued delivery in action.
 To connect your own application:
 
 ```ts
-import { SyncStore } from "@usex/sync-store";
+import { SyncStore } from "@usex/sync-store-sdk";
 
 const store = new SyncStore({
   serverUrl: "https://sync.example.com",
@@ -129,7 +129,7 @@ TypeScript 7 compiles the API and checks every TypeScript workspace. The package
 share a tsdown configuration that uses the TypeScript 7 declaration generator.
 Run `bun run lint` for Oxlint and Prettier checks across the API, client SDK
 and utilities. Run `bun run lint:fix` in one of those workspaces to apply fixes.
-The shared `@usex/static-analyzer/oxlint` configuration loads the security rules
+The shared `@usex/sync-store-static-analyzer/oxlint` configuration loads the security rules
 directly, without requiring ESLint or a second TypeScript compiler.
 
 The root Bun resolutions keep Prisma and the MongoDB 8 driver on BSON 8. This
@@ -157,8 +157,17 @@ longer exported. React hooks are in `/react` and transport utilities in `/advanc
 
 ## Release packages
 
+All workspaces use `@usex/sync-store-<suffix>`, including the client SDK
+(`@usex/sync-store-sdk`) and backend libraries such as `@usex/sync-store-kv`.
+Use lowercase words separated by hyphens. Update imports, subpath imports,
+workspace dependencies and installation examples together. The root test
+command and release workflow check every workspace manifest.
+
+A renamed package needs its own npm publishing configuration. Verify the new
+package name and trusted publisher before enabling automated releases.
+
 [Release npm packages](.github/workflows/release-packages.yml) runs on pushes to
-`master`. Each public library is compared with its last reachable stable tag
+`master`. Each library listed in `scripts/release/plan.mjs` is compared with its last reachable stable tag
 (`sdk-v*` for the SDK and `<folder>-v*` for the others). Changes outside those
 package directories do not trigger publication. For a shared build change,
 update the affected packages explicitly.

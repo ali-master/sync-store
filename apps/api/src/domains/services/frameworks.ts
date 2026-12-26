@@ -20,9 +20,12 @@ export const frameworks = {
     async (_, v) => {
       const server = list.indexOf(v.framework) < 4;
       return {
-        package: "@usex/" + v.framework,
+        package: "@usex/sync-store-" + v.framework,
         server,
-        install: "bun add '@usex/" + v.framework + "@workspace:*' '@usex/sync-store@workspace:*'",
+        install:
+          "bun add '@usex/sync-store-" +
+          v.framework +
+          "@workspace:*' '@usex/sync-store-sdk@workspace:*'",
         credential: server ? "Server key only" : "Delegated browser session",
         endpoint: "/my-app/sync-session",
       };

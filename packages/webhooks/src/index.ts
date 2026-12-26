@@ -1,4 +1,4 @@
-import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store/server";
+import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store-sdk/server";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 export function verifyWebhook(secret: string, timestamp: string, body: string, signature: string) {

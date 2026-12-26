@@ -21,16 +21,16 @@ checkpoints and working with branches.
 
 ## Connect and save a value
 
-Install `@usex/sync-store` in your application:
+Install `@usex/sync-store-sdk` in your application:
 
 ```sh
-bun add @usex/sync-store
+bun add @usex/sync-store-sdk
 ```
 
 Create an application key in your running service's dashboard, then connect:
 
 ```ts
-import { SyncStore } from "@usex/sync-store";
+import { SyncStore } from "@usex/sync-store-sdk";
 
 const store = new SyncStore({
   serverUrl: "https://sync.example.com",
@@ -100,7 +100,7 @@ An API key is an application credential, not authentication for the supplied use
 Authorize users in a trusted backend; never distribute an administrator or unrestricted
 shared key in a public browser app. Local cache encryption is not implemented, and
 unsupported encryption and compression options are rejected. React hooks are available
-from `@usex/sync-store/react`; transport and diagnostic utilities use `/advanced`.
+from `@usex/sync-store-sdk/react`; transport and diagnostic utilities use `/advanced`.
 
 ## Work on the client
 
@@ -137,7 +137,7 @@ bun run release:sdk patch
 Start on `master` with a clean working tree and an upstream branch. The release
 checks SDK types and local unit tests, builds the package, updates its version and
 the root Bun lockfile, creates a release commit and an `sdk-v<version>` tag, and
-pushes to the configured Git remote. Only `@usex/sync-store` is published, with
+pushes to the configured Git remote. Only `@usex/sync-store-sdk` is published, with
 public access; the private application workspaces are not released. GitHub Release
 creation is enabled and requires a `GITHUB_TOKEN` with release access to the repository. The `prepack` hook rebuilds the SDK for direct packing too.
 
@@ -163,7 +163,7 @@ test a separately installed Node.js runtime, run
 `bun run --cwd packages/client-sdk test:package:node` outside the release process.
 
 Transport consumers can import `BatchOperation`, `BatchResult`, `SyncFilter` and
-`EventEmitter` from `@usex/sync-store/advanced`; no internal source paths are needed.
+`EventEmitter` from `@usex/sync-store-sdk/advanced`; no internal source paths are needed.
 
 ### One client: SyncStore
 

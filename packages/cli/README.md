@@ -1,14 +1,14 @@
 # Command line
 
-Install `@usex/cli` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-cli` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { cli } from "@usex/cli";
+import { cli } from "@usex/sync-store-cli";
 const client = cli({ serverUrl, apiKey });
 const commands = await client.commands();
 ```
 
-Use the installed `sync-store` binary or `npx @usex/cli help` after publication. Run `sync-store init` to create a `~/.sync-store.json` URL profile without overwriting an existing file. Set `SYNC_STORE_URL` and `SYNC_STORE_KEY` in your trusted shell. Use `--profile staging` and `SYNC_STORE_KEY_STAGING` for separate environments. Never use untrusted profile files.
+Use the installed `sync-store` binary or `npx @usex/sync-store-cli help` after publication. Run `sync-store init` to create a `~/.sync-store.json` URL profile without overwriting an existing file. Set `SYNC_STORE_URL` and `SYNC_STORE_KEY` in your trusted shell. Use `--profile staging` and `SYNC_STORE_KEY_STAGING` for separate environments. Never use untrusted profile files.
 
 ```sh
 sync-store commands --json

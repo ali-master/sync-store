@@ -2,10 +2,10 @@
 title: Data governance
 ---
 
-Install `@usex/governance` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-governance` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { governance } from "@usex/governance";
+import { governance } from "@usex/sync-store-governance";
 const client = governance({ serverUrl, apiKey, namespace: "demo" });
 const record = await client.inspect({ keyId: "key-id", id: "record" });
 ```

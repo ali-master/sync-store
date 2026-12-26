@@ -1,9 +1,9 @@
 # Signed audit ledger
 
-Install `@usex/audit` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-audit` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { audit } from "@usex/audit";
+import { audit } from "@usex/sync-store-audit";
 const client = audit({ serverUrl, apiKey });
 const page = await client.verify({ after: 0 });
 const events = page.entries.map((row) => JSON.parse(row.event));

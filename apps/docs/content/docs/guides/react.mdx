@@ -3,11 +3,11 @@ title: React integration
 description: Own a client safely and render synchronized values with the current hooks.
 ---
 
-Use `useSyncStore` and `useSyncValue` from `@usex/sync-store/react`.
+Use `useSyncStore` and `useSyncValue` from `@usex/sync-store-sdk/react`.
 
 ```tsx
 import { useState } from "react";
-import { useSyncStore, useSyncValue } from "@usex/sync-store/react";
+import { useSyncStore, useSyncValue } from "@usex/sync-store-sdk/react";
 
 const defaults = { theme: "light" };
 
@@ -59,7 +59,7 @@ to a provider. The application owns it and calls `close()` on logout or final te
 Do not share a server-side singleton between authenticated users.
 
 ```tsx
-import { SyncProvider, useSyncClient, useSyncStatus, useSyncValue } from "@usex/sync-store/react";
+import { SyncProvider, useSyncClient, useSyncStatus, useSyncValue } from "@usex/sync-store-sdk/react";
 
 function Preferences() {
   const client = useSyncClient();

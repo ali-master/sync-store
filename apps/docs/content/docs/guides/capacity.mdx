@@ -2,10 +2,10 @@
 title: Project capacity
 ---
 
-Use `@usex/capacity` on a trusted backend with `admin:read`. In the dashboard open Services → Capacity, or call `capacity-report` through MCP with the same project and scope.
+Use `@usex/sync-store-capacity` on a trusted backend with `admin:read`. In the dashboard open Services → Capacity, or call `capacity-report` through MCP with the same project and scope.
 
 ```ts
-import { capacity } from "@usex/capacity";
+import { capacity } from "@usex/sync-store-capacity";
 const report = await capacity({serverUrl,apiKey}).report({hours:24,threshold:10000});
 console.log(report.peak, report.hoursAtCapacity);
 ```

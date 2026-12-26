@@ -2,9 +2,9 @@ import {
   ServerStorageClient,
   ServerStorageError,
   type ServerStorageOptions,
-} from "@usex/sync-store/server";
+} from "@usex/sync-store-sdk/server";
 
-export { ServerStorageError, type ServerStorageOptions } from "@usex/sync-store/server";
+export { ServerStorageError, type ServerStorageOptions } from "@usex/sync-store-sdk/server";
 
 export interface KvOptions extends ServerStorageOptions {
   namespace: string;

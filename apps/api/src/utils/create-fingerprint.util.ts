@@ -1,7 +1,7 @@
 // Utilities
 import crypto from "uncrypto";
 import { LRU } from "tiny-lru";
-import { getRequestIP, toMillis } from "@usex/utils";
+import { getRequestIP, toMillis } from "@usex/sync-store-utils";
 // Types
 import type { FastifyRequest } from "fastify";
 

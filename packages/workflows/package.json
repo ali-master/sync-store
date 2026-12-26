@@ -1,5 +1,5 @@
 {
-  "name": "@usex/workflows",
+  "name": "@usex/sync-store-workflows",
   "version": "0.1.0",
   "description": "Durable workflows",
   "license": "Apache-2.0",
@@ -28,10 +28,10 @@
     "prepack": "bun run build"
   },
   "dependencies": {
-    "@usex/sync-store": "workspace:*"
+    "@usex/sync-store-sdk": "workspace:*"
   },
   "devDependencies": {
-    "@usex/tsconfig": "workspace:*",
+    "@usex/sync-store-tsconfig": "workspace:*",
     "typescript": "^7.1.2"
   },
   "publishConfig": {

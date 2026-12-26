@@ -1,3 +1,3 @@
-# @usex/hono
+# @usex/sync-store-hono
 
-Import `sessionHandler` from `@usex/hono`. Use a ServerStorageClient and a trusted authentication callback. Require sign-in and authorize the selected branch before issuing a session. Never send the parent credential to the browser.
+Import `sessionHandler` from `@usex/sync-store-hono`. Use a ServerStorageClient and a trusted authentication callback. Require sign-in and authorize the selected branch before issuing a session. Never send the parent credential to the browser.

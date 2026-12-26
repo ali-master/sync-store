@@ -1,9 +1,9 @@
 # Workload identity
 
-Install `@usex/workload-identity` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-workload-identity` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { workloadIdentity } from "@usex/workload-identity";
+import { workloadIdentity } from "@usex/sync-store-workload-identity";
 const client = workloadIdentity({ serverUrl, apiKey });
 const mappings = await client.list();
 ```

@@ -2,10 +2,10 @@
 title: Service resilience
 ---
 
-Install `@usex/resilience` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-resilience` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { resilience } from "@usex/resilience";
+import { resilience } from "@usex/sync-store-resilience";
 const client = resilience({ serverUrl, apiKey });
 const circuits = await client.status();
 ```

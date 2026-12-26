@@ -8,7 +8,7 @@ import { ClsService } from "nestjs-cls";
 import { ContextService } from "@root/modules/context/context.service";
 import { ContextRepository } from "@root/modules/context/context.repository";
 // Utilities
-import { createUniqueId } from "@usex/utils";
+import { createUniqueId } from "@usex/sync-store-utils";
 import { assignMetadata } from "@root/utils/assign-metadata.util";
 // Constants
 import { APP_INTERCEPTOR } from "@nestjs/core";

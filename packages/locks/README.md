@@ -1,9 +1,9 @@
 # Distributed locks
 
-Install `@usex/locks`. Grant `locks:read` for inspection and `locks:write` for leases, with POST access.
+Install `@usex/sync-store-locks`. Grant `locks:read` for inspection and `locks:write` for leases, with POST access.
 
 ```ts
-import {createLock} from "@usex/locks";
+import {createLock} from "@usex/sync-store-locks";
 const locks=createLock({serverUrl,apiKey,namespace:"reports"});
 await locks.runExclusive("report-42", async ({fence}) => saveReportIfNewer(42,fence));
 ```

@@ -1,14 +1,35 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { globSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { bump, git, manifest, notes, packages, plan, sdk } from "./plan.mjs";
+import { bump, git, manifest, notes, packageName, packages, plan, sdk } from "./plan.mjs";
 
-test("release scope matches the public workspaces", () => {
-  assert.equal(packages.length, 15);
+test("every workspace uses a unique Sync Store npm name", () => {
+  const names = new Set();
+  const workspaces = manifest(".").workspaces.map((dir) => dir + "/package.json");
+  const files = globSync(["package.json", ...workspaces]);
+  assert(files.includes("packages/client-sdk/package.json"));
+  for (const file of files) {
+    const dir = dirname(file);
+    const { name } = manifest(dir);
+    assert.match(name, /^@usex\/sync-store-[a-z0-9]+(?:-[a-z0-9]+)*$/, file);
+    assert(!names.has(name), "Duplicate workspace name: " + name);
+    names.add(name);
+  }
+  assert.equal(manifest("packages/client-sdk").name, "@usex/sync-store-sdk");
+});
+
+test("release scope contains only public Sync Store workspaces", () => {
+  const publicFolders = globSync("packages/*/package.json")
+    .map(dirname)
+    .filter((dir) => manifest(dir).publishConfig?.access === "public" && !manifest(dir).private)
+    .map((dir) => dir.split(/[\\/]/).pop());
+  assert.deepEqual([...packages].sort(), publicFolders.sort());
+  assert.equal(packages[0], sdk);
   for (const folder of packages) {
     const pkg = manifest("packages/" + folder);
+    assert.equal(pkg.name, packageName(folder));
     assert.equal(pkg.publishConfig?.access, "public");
     assert(!pkg.private);
     assert(pkg.scripts.build && pkg.scripts["test:types"]);
@@ -32,7 +53,7 @@ test("independent tags, interrupted releases and explicit version bumps", (t) =>
     git("commit", "-qm", subject);
   }
   function save(folder, version) {
-    const name = folder === sdk ? "@usex/sync-store" : "@usex/kv";
+    const name = packageName(folder);
     const dir = "packages/" + folder;
     mkdirSync(dir, { recursive: true });
     writeFileSync(
@@ -44,6 +65,13 @@ test("independent tags, interrupted releases and explicit version bumps", (t) =>
   save("kv", "0.2.0");
   commit("initial");
   assert.throws(() => plan(folders), /baseline/);
+  save("audit", "0.1.0");
+  commit("feat(audit): publish signed audit client");
+  const [first] = plan(["audit"]);
+  assert.equal(first.tag, "audit-v0.1.0");
+  assert.doesNotMatch(notes(first, "org/repo"), /null|undefined/);
+  git("tag", first.tag);
+  assert.deepEqual(plan(["audit"]), []);
   git("tag", "sdk-v0.5.0");
   git("tag", "kv-v0.2.0");
   writeFileSync("README.md", "docs");

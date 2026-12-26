@@ -1,4 +1,4 @@
-import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store/server";
+import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store-sdk/server";
 export type Command = { service: string; action: string; scope: string; read: boolean };
 export function cli(options: ServerStorageOptions) {
   const client = new ServerStorageClient(options);

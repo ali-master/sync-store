@@ -1,9 +1,9 @@
 # Atomic transactions
 
-Install `@usex/transactions` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-transactions` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { transactions } from "@usex/transactions";
+import { transactions } from "@usex/sync-store-transactions";
 const client = transactions({ serverUrl, apiKey, namespace: "demo" });
 const receipt = await client.status({ id: "checkout-1" });
 ```

@@ -1,4 +1,4 @@
-import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store/server";
+import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store-sdk/server";
 export type Manifest = {
   policy: { roles: unknown[]; bindings: { principal: string; roles: string[] }[] };
 };

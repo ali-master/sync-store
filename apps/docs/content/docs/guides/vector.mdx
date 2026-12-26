@@ -2,10 +2,10 @@
 title: Vector retrieval
 ---
 
-Install `@usex/vector` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-vector` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { vector } from "@usex/vector";
+import { vector } from "@usex/sync-store-vector";
 const client = vector({ serverUrl, apiKey, namespace: "demo" });
 const hits = await client.nearest({ model: "v1", tag: "docs", vector: [1, 0], text: "", limit: 5 });
 ```

@@ -5,7 +5,7 @@
 ## Install
 
 ```sh
-bun add --dev @usex/tsconfig
+bun add --dev @usex/sync-store-tsconfig
 ```
 
 *This config requires TypeScript 4.7 or later.*
@@ -16,7 +16,7 @@ bun add --dev @usex/tsconfig
 
 ```json
 {
-	"extends": "@usex/tsconfig",
+	"extends": "@usex/sync-store-tsconfig",
 	"compilerOptions": {
 		"outDir": "dist"
 	}
@@ -27,7 +27,7 @@ When you are targeting a newer runtime, check the relevant ECMAScript version an
 
 ```json
 {
-	"extends": "@usex/tsconfig",
+	"extends": "@usex/sync-store-tsconfig",
 	"compilerOptions": {
 		"outDir": "dist",
 		"target": "ES2021"

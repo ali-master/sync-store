@@ -286,7 +286,7 @@ export class TransportFactory {
  *
  * @example
  * ```typescript
- * import { createTransport, TransportMode } from "@usex/sync-store";
+ * import { createTransport, TransportMode } from "@usex/sync-store-sdk";
  *
  * const transport = createTransport({
  *   mode: TransportMode.AUTO,

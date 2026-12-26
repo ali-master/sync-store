@@ -1,9 +1,9 @@
-# @usex/durable-objects
+# @usex/sync-store-durable-objects
 
 Store named JSON objects in a Sync Store tenant and project. A write succeeds when the supplied version matches the current version. Use this package in a trusted backend with the `durable-objects:read` and `durable-objects:write` API key scopes.
 
 ```ts
-import { DurableObjects } from "@usex/durable-objects";
+import { DurableObjects } from "@usex/sync-store-durable-objects";
 
 const objects = new DurableObjects({
   serverUrl: "https://sync.example.com",

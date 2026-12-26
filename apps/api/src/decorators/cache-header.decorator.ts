@@ -1,8 +1,8 @@
 // Utilities
-import { toSeconds } from "@usex/utils";
+import { toSeconds } from "@usex/sync-store-utils";
 import { applyDecorators, Header } from "@nestjs/common";
 // Types
-import type { DurationInput } from "@usex/utils";
+import type { DurationInput } from "@usex/sync-store-utils";
 
 export function CacheHeader(age: DurationInput, isPublic = true) {
   return applyDecorators(

@@ -2,10 +2,10 @@
 title: Durable workflows
 ---
 
-Install `@usex/workflows` in a trusted server application. Keep the administrator credential out of the browser.
+Install `@usex/sync-store-workflows` in a trusted server application. Keep the administrator credential out of the browser.
 
 ```ts
-import { workflows } from "@usex/workflows";
+import { workflows } from "@usex/sync-store-workflows";
 const client = workflows({ serverUrl, apiKey, namespace: "demo" });
 const run = await client.inspect({ id: "release-1" });
 ```

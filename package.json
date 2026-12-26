@@ -1,5 +1,5 @@
 {
-  "name": "usex",
+  "name": "@usex/sync-store-monorepo",
   "version": "0.0.0",
   "private": true,
   "author": {
@@ -18,12 +18,13 @@
   ],
   "scripts": {
     "build": "turbo run build",
-    "build:api": "turbo run build --filter=@usex/api",
+    "build:api": "turbo run build --filter=@usex/sync-store-api",
     "dev": "turbo run dev",
-    "dev:api": "turbo run dev --filter=@usex/api",
-    "start:prod": "turbo run start:prod --filter=@usex/api",
+    "dev:api": "turbo run dev --filter=@usex/sync-store-api",
+    "start:prod": "turbo run start:prod --filter=@usex/sync-store-api",
     "lint": "turbo run lint",
     "format": "turbo run format",
+    "pretest": "bun test scripts/release/plan.test.mjs",
     "test": "turbo run test",
     "clean": "turbo run clean",
     "db:generate": "bun run --cwd apps/api db:generate",
@@ -48,7 +49,7 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@usex/prune-mod": "^0.0.14",
-    "@usex/static-analyzer": "workspace:*",
+    "@usex/sync-store-static-analyzer": "workspace:*",
     "dependency-cruiser": "^18.9.1",
     "oxlint": "1.99.0",
     "prettier": "^3.10.3",
@@ -62,9 +63,9 @@
   "resolutions": {
     "mongodb": "8.0.0",
     "bson": "8.0.0",
-    "@usex/utils": "workspace:*",
-    "@usex/tsconfig": "workspace:*",
-    "@usex/static-analyzer": "workspace:*"
+    "@usex/sync-store-utils": "workspace:*",
+    "@usex/sync-store-tsconfig": "workspace:*",
+    "@usex/sync-store-static-analyzer": "workspace:*"
   },
   "packageManager": "bun@1.4.5"
 }

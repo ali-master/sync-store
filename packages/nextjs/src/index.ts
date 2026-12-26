@@ -1,4 +1,4 @@
-import type { ServerStorageClient } from "@usex/sync-store/server";
+import type { ServerStorageClient } from "@usex/sync-store-sdk/server";
 type Authenticate<R> = (request: R) => Promise<{ userId: string; branch?: string } | null>;
 export function sessionRoute(client: ServerStorageClient, authenticate: Authenticate<Request>) {
   return async function GET(request: Request) {

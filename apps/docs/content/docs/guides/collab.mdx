@@ -5,7 +5,7 @@ description: Merge concurrent offline edits with Automerge and Sync Store.
 Collaborative JSON documents for offline-capable Sync Store clients. Each edit is an immutable Automerge change. A second device can edit another field while disconnected and both changes converge on reconnect.
 
 ```ts
-import { CollaborativeDocument } from "@usex/collab";
+import { CollaborativeDocument } from "@usex/sync-store-collab";
 
 const note = new CollaborativeDocument<{ title: string; summary: string }>(
   storage, "meeting", error => console.error("Document error", error)
