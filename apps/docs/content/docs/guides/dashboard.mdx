@@ -207,3 +207,17 @@ The API build includes the dashboard automatically. For UI development:
 - `bun run --cwd apps/dashboard dev` serves it at `http://localhost:4100/dashboard/`, and Vite proxies `/api` to `http://localhost:3000`. Set `API_PROXY_TARGET` to use another API.
 - `bun --bun vite --config vite.mock.config.ts --port 4100`, from `apps/dashboard`, serves it against built-in sample data instead, with no API or database.
 - `bun run --cwd apps/dashboard test` runs the unit tests, and `bun run --cwd apps/dashboard test:types` type-checks.
+
+## Project services
+
+Open `/dashboard/services` with an unrestricted administrator key for the target tenant and project. Use **Connect** for package-specific TypeScript examples. The Services page displays input fields, the required scope and the corresponding MCP tool. Switch to **Edit as JSON** to include optional parameters. Submitting a write requires confirmation. Never paste credentials into a service parameter.
+
+| Task | Where to start |
+| --- | --- |
+| Inspect keys and coordinate work | [Cache](/docs/guides/cache), [Locks](/docs/guides/locks), [Shared tabs](/docs/guides/tabs) |
+| Deliver events | [Pub/Sub](/docs/guides/pubsub), [Presence](/docs/guides/presence), [Webhooks](/docs/guides/webhooks) |
+| Run jobs and roll out changes | [Scheduler](/docs/guides/scheduler), [Flags](/docs/guides/flags), [Dead letters](/docs/guides/dead-letters) |
+| Control access and writes | [Rate limits](/docs/guides/rate-limiter), [Schema](/docs/guides/schema), [Agent approvals](/docs/guides/agents) |
+| Operate and recover a project | [Files](/docs/guides/storage), [Recovery](/docs/guides/recovery), [Alerts](/docs/guides/alerts) |
+
+Staged actions such as reviewing an approval or redriving a failed job open a second form with the record ID filled in. Check that ID and the selected project before applying the change. Signed file URLs and lock leases in responses grant access to the holder. Keep them private.

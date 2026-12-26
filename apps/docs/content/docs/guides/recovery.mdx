@@ -2,6 +2,6 @@
 title: Point-in-time recovery
 ---
 
-Use a tenant-wide administrator with read, write and POST access. Open Services → Recovery and enter the source project ID in Namespace. Replace the sample timestamp with a past whole UTC second inside the MongoDB snapshot history window. `recovery-preview` reads sync values, branch names, KV and Durable Objects at that boundary. The server stages an encrypted preview for one hour. Retain the same application encryption keys.
+Use a tenant-wide administrator with read, write and POST access. Open Services → Recovery and enter the source project ID in Source project ID. Set the timestamp with a past whole UTC second inside the MongoDB snapshot history window. `recovery-preview` reads sync values, branch names, KV and Durable Objects at that boundary. The server stages an encrypted preview for one hour. Retain the same application encryption keys.
 
 Review the summary and use `recovery-inspect` with its ID, category and offset. `recovery-restore` takes the preview ID and a new project name. It creates a separate project. The original remains accessible. The existing project archive limits apply (4,096 records, 8 MiB). Older points require retained external backups. Queues, object-store files and credentials are outside the archive.

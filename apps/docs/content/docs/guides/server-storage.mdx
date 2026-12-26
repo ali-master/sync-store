@@ -182,3 +182,11 @@ const saved = await counters.put("page-views", { count: 12 }, 4, {
 ## Read several KV values in one request
 
 Use `const [product, stock] = await kv.getMany(["product/42", "stock/42"])` for values in the same namespace. The returned array follows the requested order, preserves duplicates and returns `null` for missing or expired keys. Each request accepts 1–32 keys and up to 512 KiB of combined JSON values. A key restricted to specific HTTP methods needs `POST` in addition to the `kv:read` permission.
+
+## Project services
+
+Open **Connect** for install commands and examples and [Services](/docs/guides/dashboard#project-services) for interactive management. Keep the SDK and service packages on matching releases. In a source checkout, build the workspace before using its packages.
+
+Application services accept `POST /api/v1/services/{namespace}/{service}/{action}`. Send the JSON parameters shown in Services with `x-api-key`, `x-user-id`, `x-instance-id` and `Content-Type: application/json`. The response value is in `payload`. Restrict keys to the required scopes and exact namespaces. Use bearer administrator credentials only with the separate management API under `/api/v1/admin/services`.
+
+For [encrypted transport](/docs/guides/transport-encryption), supply `postQuantumPublicKey` and an HTTPS server URL to the service packages. This protects HTTP API calls. Signed object transfers go directly to the storage endpoint over its own TLS connection. Browser integrations for Pub/Sub, Presence, flag evaluation and Files use a session provider and require explicit namespace grants. Never bundle a server API key into browser code.

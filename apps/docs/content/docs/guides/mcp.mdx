@@ -281,3 +281,9 @@ Administrators can inspect key rotation with `admin-key-rotation-status` and end
 Open **MCP activity** in the dashboard with a tenant-wide administrator credential. Select a tool, resource or prompt to disable it or limit execution to specific API key IDs. An empty list permits keys that already satisfy the operation’s access policy.
 
 The hourly chart summarizes the past 24 hours. Execution history pages backward through recorded events. A start and its outcome share an invocation ID. The MongoDB time-series collection `mcp_events` stores timestamps, tenant, project, key ID, operation, status and elapsed time. Tool arguments, results and credentials are excluded.
+
+## Service tools
+
+The [Services console](/docs/guides/dashboard#project-services) and MCP share a catalog. Discover tools with `tools/list` and supply the namespace alongside the operation fields. For example, call `cache-get` with `{"namespace":"products","key":"popular"}`. Each tool can be disabled or restricted to specific key IDs under **MCP**. A tool still requires its own scopes, POST permission and any applicable namespace grants.
+
+[Agent policy configuration and human review](/docs/guides/agents) stay in the administrator console. Give agents dedicated keys and expose only the MCP endpoint to them. Agent policies govern MCP calls. Direct REST access uses its own key permissions.
