@@ -326,6 +326,17 @@
         "typescript": "^7.1.2",
       },
     },
+    "packages/emulator": {
+      "name": "@usex/emulator",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/flags": {
       "name": "@usex/flags",
       "version": "0.1.0",
@@ -1858,6 +1869,8 @@
     "@usex/durable-objects": ["@usex/durable-objects@workspace:packages/durable-objects"],
 
     "@usex/edge": ["@usex/edge@workspace:packages/edge"],
+
+    "@usex/emulator": ["@usex/emulator@workspace:packages/emulator"],
 
     "@usex/flags": ["@usex/flags@workspace:packages/flags"],
 

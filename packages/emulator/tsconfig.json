@@ -1,0 +1,5 @@
+{
+  "extends": "@usex/tsconfig",
+  "compilerOptions": { "strict": true, "noImplicitAny": true },
+  "include": ["src/**/*.ts"]
+}

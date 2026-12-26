@@ -27,6 +27,7 @@
     "guides/backup",
     "guides/cli",
     "guides/infra",
+    "guides/emulator",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",
