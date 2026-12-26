@@ -19,6 +19,8 @@ const { token } = await vault.lease("signing");
 const { value } = await vault.redeem("signing", token);
 ```
 
+Signed audit events include secret leases, redemptions and administration when signing is configured. The access table contains successful redemptions. Tokens and values stay out of service audit records.
+
 ## Operations
 
 Open **Dashboard → Services → Secrets**. Choose the namespace before running an action. Review the JSON before submitting changes.

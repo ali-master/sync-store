@@ -39,6 +39,7 @@ import { services } from "./catalog";
 import { identifier, type Operation } from "./operation";
 
 const names = new Map<Operation, string>();
+for (const [action, op] of Object.entries(secretAccess)) names.set(op, "secrets." + action);
 for (const [service, group] of Object.entries(services))
   for (const [action, op] of Object.entries(group)) names.set(op, service + "." + action);
 
@@ -96,6 +97,7 @@ export class ServiceOperations {
     await archiveExpired(this.database);
   }
   async onModuleInit() {
+    await this.database.native.collection("project_reviews").createIndex({ owner: 1, at: -1 });
     await this.database.native.collection("signed_plugins").createIndex({ owner: 1, namespace: 1 });
     await this.database.native
       .collection("gateway_windows")
@@ -209,7 +211,12 @@ export class ServiceOperations {
     if (op.read ? !req.apiKey.canRead : !req.apiKey.canWrite) throw new ForbiddenException();
     if (op.scope.startsWith("admin:")) {
       unrestricted(req);
-      if ((op === recovery.preview || op === recovery.restore) && !req.apiKey.canRead)
+      if (
+        (op === recovery.preview ||
+          op === recovery.restore ||
+          Object.values(services.backup).includes(op)) &&
+        !req.apiKey.canRead
+      )
         throw new ForbiddenException("Recovery requires read and write permissions");
     }
     const ctx = {
@@ -233,7 +240,7 @@ export class ServiceOperations {
           ? op.run(ctx, body)
           : protect(ctx, name, () => op.run(ctx, body)),
       );
-    if (!signing || op.read) return run();
+    if (!signing || (op.read && !name.startsWith("secrets."))) return run();
     const id = randomUUID();
     await appendAudit(ctx, name, "started", id);
     let result: unknown;
