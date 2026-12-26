@@ -69,6 +69,7 @@
         "fastify": "^5.12.10",
         "helmet": "^9.0.0",
         "joi": "^18.3.2",
+        "jose": "6.2.13",
         "mongodb": "8.0.0",
         "nestjs-cls": "^7.1.0",
         "passport": "^0.7.0",
@@ -439,6 +440,17 @@
       "version": "0.1.0",
       "dependencies": {
         "@usex/sync-store": "^0.5.0",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
+    "packages/workload-identity": {
+      "name": "@usex/workload-identity",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
       },
       "devDependencies": {
         "@usex/tsconfig": "workspace:*",
@@ -1669,6 +1681,8 @@
     "@usex/utils": ["@usex/utils@workspace:packages/utils"],
 
     "@usex/webhooks": ["@usex/webhooks@workspace:packages/webhooks"],
+
+    "@usex/workload-identity": ["@usex/workload-identity@workspace:packages/workload-identity"],
 
     "@vercel/detect-agent": ["@vercel/detect-agent@1.2.3", "", {}, "sha512-VYNCgUc0nOmC4WJmWw9GkrKdfr8Zl4/rxhC5SvgacBgxiW9W/9NRttUoHHXV8xdII3MaRgkZZVX8Ikzc/Jmjag=="],
 
