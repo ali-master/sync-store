@@ -24,6 +24,7 @@
     "guides/cache",
     "guides/locks",
     "guides/tabs",
+    "guides/pubsub",
     "guides/queues",
     "guides/idempotency",
     "guides/multi-tenancy",
