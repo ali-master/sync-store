@@ -97,15 +97,13 @@ export const secretAccess = {
           : current;
       const token = randomBytes(32).toString("base64url"),
         expires = new Date(Math.min(+active.expires, Date.now() + 60000));
-      await ctx.database.native
-        .collection<Lease>("secret_leases")
-        .insertOne({
-          ...target(ctx, v.name),
-          actor: ctx.actor,
-          _id: digest(token),
-          version: active.version,
-          expires,
-        });
+      await ctx.database.native.collection<Lease>("secret_leases").insertOne({
+        ...target(ctx, v.name),
+        actor: ctx.actor,
+        _id: digest(token),
+        version: active.version,
+        expires,
+      });
       return { token, expires };
     },
   ),
@@ -118,19 +116,17 @@ export const secretAccess = {
       inMutation(ctx.database, async () => {
         const session = mutationSession.getStore();
         const now = new Date();
-        const lease = await ctx.database.native
-          .collection<Lease>("secret_leases")
-          .findOneAndUpdate(
-            {
-              ...target(ctx, v.name),
-              actor: ctx.actor,
-              _id: digest(v.token),
-              used: { $exists: false },
-              expires: { $gt: now },
-            },
-            { $set: { used: now } },
-            { session },
-          );
+        const lease = await ctx.database.native.collection<Lease>("secret_leases").findOneAndUpdate(
+          {
+            ...target(ctx, v.name),
+            actor: ctx.actor,
+            _id: digest(v.token),
+            used: { $exists: false },
+            expires: { $gt: now },
+          },
+          { $set: { used: now } },
+          { session },
+        );
         if (!lease) throw new ForbiddenException();
         const row = await latest(ctx, v.name);
         if (

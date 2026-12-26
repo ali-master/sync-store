@@ -22,7 +22,7 @@ scenario("permissions", async (ctx, call) => {
 
 import { assertDirectory, directory, scimAuth } from "../../src/domains/services/identity";
 scenario("identity", async ({ database }, call) => {
-  const token = process.env.SCIM_TOKEN;
+  const previous = process.env.SCIM_TOKEN;
   try {
     process.env.SCIM_TOKEN = "z".repeat(40);
     expect(() => scimAuth("Bearer bad")).toThrow();
@@ -48,8 +48,8 @@ scenario("identity", async ({ database }, call) => {
     });
     await expect(assertDirectory(database, "test@example.org")).rejects.toThrow("membership");
   } finally {
-    if (token === undefined) delete process.env.SCIM_TOKEN;
-    else process.env.SCIM_TOKEN = token;
+    if (previous === undefined) delete process.env.SCIM_TOKEN;
+    else process.env.SCIM_TOKEN = previous;
   }
 });
 

@@ -4,7 +4,11 @@ import * as z from "zod";
 import { identifier, operation, type Context } from "./operation";
 
 const hour = z.int().min(0).max(23);
-const scope = z.string().regex(/^(?:\*|[a-z-]+(?::[a-z-]+)?)$/);
+const scope = z.union([
+  z.literal("*"),
+  z.string().regex(/^[a-z-]+$/),
+  z.string().regex(/^[a-z-]+:[a-z-]+$/),
+]);
 const fingerprint = z.string().regex(/^[0-9a-f]{64}$/);
 const rule = z.strictObject({
   effect: z.enum(["allow", "deny"]),

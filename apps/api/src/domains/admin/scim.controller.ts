@@ -27,13 +27,11 @@ export class ScimController {
       return res.code(req.method === "POST" ? 201 : 200).send(output);
     } catch (e) {
       const status = e instanceof HttpException ? e.getStatus() : e instanceof ZodError ? 400 : 500;
-      return res
-        .code(status)
-        .send({
-          schemas: ["urn:ietf:params:scim:api:messages:2.0:Error"],
-          status: String(status),
-          detail: "Directory operation rejected",
-        });
+      return res.code(status).send({
+        schemas: ["urn:ietf:params:scim:api:messages:2.0:Error"],
+        status: String(status),
+        detail: "Directory operation rejected",
+      });
     }
   }
 }

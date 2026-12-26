@@ -33,20 +33,18 @@ export const cdc = {
       );
       if (row?.batch) return result(row.batch);
       const prefix = JSON.stringify([ctx.owner, ctx.namespace]).slice(0, -1) + ",";
-      const stream = ctx.database.native
-        .collection<{ _id: string }>(KV_COLLECTION)
-        .watch(
-          [
-            {
-              $match: {
-                operationType: { $in: ["insert", "update", "replace", "delete"] },
-                $expr: { $eq: [{ $indexOfBytes: ["$documentKey._id", { $literal: prefix }] }, 0] },
-              },
+      const stream = ctx.database.native.collection<{ _id: string }>(KV_COLLECTION).watch(
+        [
+          {
+            $match: {
+              operationType: { $in: ["insert", "update", "replace", "delete"] },
+              $expr: { $eq: [{ $indexOfBytes: ["$documentKey._id", { $literal: prefix }] }, 0] },
             },
-            { $project: { documentKey: 1, operationType: 1 } },
-          ],
-          { resumeAfter: row?.token, maxAwaitTimeMS: 150, batchSize: 32 },
-        );
+          },
+          { $project: { documentKey: 1, operationType: 1 } },
+        ],
+        { resumeAfter: row?.token, maxAwaitTimeMS: 150, batchSize: 32 },
+      );
       try {
         const events: Batch["events"] = [];
         for (let i = 0; i < 32; i++) {
