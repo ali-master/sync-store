@@ -24,6 +24,7 @@
     "guides/resilience",
     "guides/incidents",
     "guides/chaos",
+    "guides/backup",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",
