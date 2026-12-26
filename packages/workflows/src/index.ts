@@ -10,6 +10,7 @@ export type Run = Definition & {
   index: number;
   attempt: number;
   available: string;
+  claim?: { worker: string; until: string };
 };
 export function workflows(options: ServerStorageOptions & { namespace: string }) {
   const client = new ServerStorageClient(options);
@@ -18,7 +19,10 @@ export function workflows(options: ServerStorageOptions & { namespace: string })
     inspect: (input: { id: string }) =>
       client.adminService<Run>(namespace, "workflows", "inspect", input),
     start: (input: Definition) => client.adminService<Run>(namespace, "workflows", "start", input),
+    claim: (input: { id: string; version: number; worker: string; seconds: number }) =>
+      client.adminService<Run>(namespace, "workflows", "claim", input),
     advance: (input: {
+      worker?: string;
       id: string;
       version: number;
       result: "success" | "error" | "approve" | "reject";
