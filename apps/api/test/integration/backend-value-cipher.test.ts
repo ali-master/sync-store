@@ -59,14 +59,12 @@ test.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(stored?.value).toStartWith("ssenc1.v1.");
       expect((await objects.get(owner, "work", "new")).value).toEqual(value);
       const foreign = JSON.stringify(["tenant-b", "project"]);
-      await native
-        .collection("durable_objects")
-        .insertOne({
-          ...stored!,
-          _id: JSON.stringify([foreign, "work", "copy"]) as any,
-          owner: foreign,
-          id: "copy",
-        });
+      await native.collection("durable_objects").insertOne({
+        ...stored!,
+        _id: JSON.stringify([foreign, "work", "copy"]) as any,
+        owner: foreign,
+        id: "copy",
+      });
       await expect(objects.get(foreign, "work", "copy")).rejects.toThrow("encryption key");
       const receiptResult = await runMutation(db, user, "new", { key: "r" }, async () => result);
       expect(

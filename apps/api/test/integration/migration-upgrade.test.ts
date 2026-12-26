@@ -229,10 +229,8 @@ describe.skipIf(!connection)("Prisma Mongo migration upgrades", () => {
   async function isolated(run: (db: Db, url: string) => Promise<void>) {
     const db = client.db("sync_migration_test_" + crypto.randomUUID().replaceAll("-", ""));
     // Keep multi-host replica addresses, SRV settings, and the original authentication database.
-    const [, authority, query] = /^(mongodb(?:\+srv)?:\/\/[^/?#]+)(?:\/[^?#]*)?(\?[^#]*)?$/.exec(
-      connection!,
-    )!;
-    const parameters = new URLSearchParams(query);
+    const [authority] = /^mongodb(?:\+srv)?:\/\/[^/?#]+/.exec(connection!)!;
+    const parameters = new URLSearchParams(connection!.match(/\?[^#]*/)?.[0]);
     if (client.options.credentials && !parameters.has("authSource"))
       parameters.set("authSource", client.options.credentials.source);
     const url = authority + "/" + db.databaseName + (parameters.size ? "?" + parameters : "");

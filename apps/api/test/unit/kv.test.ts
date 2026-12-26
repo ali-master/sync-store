@@ -19,7 +19,7 @@ test("KV validates UTF-8 bytes, TTL, and values without JSON coercion", () => {
   }
   expect(() => kvWrite({ ttlSeconds: 1 })).toThrow();
   expect(() => kvWrite({ value: true, tenantId: "other" })).toThrow();
-  expect(kvWrite({ value: "x".repeat(256 * 1024 - 2) }).json.length).toBe(256 * 1024);
+  expect(kvWrite({ value: "x".repeat(256 * 1024 - 2) }).json).toHaveLength(256 * 1024);
   expect(() => kvWrite({ value: "x".repeat(256 * 1024 - 1) })).toThrow("256 KiB");
   let deep: unknown = true;
   for (let i = 0; i < 64; i++) deep = [deep];

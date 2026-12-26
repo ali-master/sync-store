@@ -479,7 +479,7 @@ export class SyncStore<
 
     // Store just the value, with custom metadata that includes our sync info
     const customMetadata = {
-      ...(metadata || {}),
+      ...metadata,
       timestamp,
       version,
       syncMetadata: true,
@@ -1170,7 +1170,7 @@ export class SyncStore<
 
     // Apply remote update - let DataStorage handle metadata wrapping
     const customMetadata = {
-      ...(data.metadata || {}),
+      ...data.metadata,
       timestamp: data.timestamp,
       version: data.version || 1,
       syncMetadata: true,

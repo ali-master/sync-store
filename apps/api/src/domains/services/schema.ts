@@ -8,10 +8,7 @@ import { mutationSession } from "../sync-storage/repositories/mutation-context";
 const field = z.enum(["string", "integer", "number", "boolean", "null", "object", "array"]);
 const definition = z.strictObject({
   type: z.literal("object"),
-  properties: z.record(
-    z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,63}$/),
-    z.strictObject({ type: field }),
-  ),
+  properties: z.record(z.string().regex(/^[A-Za-z]\w{0,63}$/), z.strictObject({ type: field })),
   required: z.array(identifier).max(64),
   additionalProperties: z.boolean(),
 });

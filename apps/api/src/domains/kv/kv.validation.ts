@@ -1,7 +1,7 @@
 import { BadRequestException } from "@nestjs/common";
 import { encodeStorageJson } from "../server-storage/json";
 
-const invalidKeyChars = /[\u0000-\u001f\u007f-\u009f\p{Cs}]/u;
+const invalidKeyChars = /[\p{Cc}\p{Cs}]/u;
 
 export function kvNamespace(value: unknown): string {
   if (typeof value !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(value))

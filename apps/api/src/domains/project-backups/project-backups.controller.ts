@@ -78,7 +78,7 @@ export class ProjectBackupsController {
     @Param("index") index: string,
     @Body() body: { data?: unknown },
   ) {
-    if (!/^(?:0|[1-9][0-9]?)$/.test(index)) throw new BadRequestException("Invalid part number");
+    if (!/^(?:0|[1-9]\d?)$/.test(index)) throw new BadRequestException("Invalid part number");
     return this.backups.upload(await this.scope(req, tenant, true), id, Number(index), body?.data);
   }
 

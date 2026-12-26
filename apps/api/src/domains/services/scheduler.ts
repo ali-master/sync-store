@@ -79,7 +79,7 @@ export const scheduler = {
       cron: z
         .string()
         .max(100)
-        .regex(/^\S+(?: +\S+){4}$/),
+        .regex(/^\S+ +\S+ +\S+ +\S+ +\S+$/),
       zone: z.string().max(80),
     }),
     { name: "daily", cron: "0 9 * * *", zone: "UTC" },

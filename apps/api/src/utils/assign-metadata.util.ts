@@ -59,7 +59,7 @@ export async function assignMetadata(
   };
 
   cls.set("http", http);
-  cls.set("device", { ...(device ?? {}), userAgent });
+  cls.set("device", { ...device, userAgent });
   cls.set("ip", ip);
   cls.set("ipCf", ipCf);
   cls.set("ipCfEmoji", ipCfEmoji);

@@ -208,18 +208,16 @@ test.skipIf(!url || !databaseUrl)(
           tenants.deleteMany({ _id: { $in: [tenant, otherTenant] } }),
           db.collection("kv_entries").deleteMany({ namespace: ns }),
           db.collection("durable_objects").deleteMany({ namespace: ns }),
-          db
-            .collection<{ _id: string }>("durable_object_receipts")
-            .deleteMany({
-              _id: {
-                $in: ["create-counter", "delete-counter"].map((op) =>
-                  JSON.stringify([
-                    JSON.stringify([JSON.stringify([tenant, project]), ns, "counter"]),
-                    op,
-                  ]),
-                ),
-              },
-            }),
+          db.collection<{ _id: string }>("durable_object_receipts").deleteMany({
+            _id: {
+              $in: ["create-counter", "delete-counter"].map((op) =>
+                JSON.stringify([
+                  JSON.stringify([JSON.stringify([tenant, project]), ns, "counter"]),
+                  op,
+                ]),
+              ),
+            },
+          }),
           db
             .collection("sync_audits")
             .deleteMany({ userId: "tenant:" + tenant + ":admin:" + admin._id }),

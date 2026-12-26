@@ -18,7 +18,6 @@ import { OperationsModule } from "./domains/analytics/operations.module";
 import { SyncStoreMcpModule, syncStoreMcp } from "./domains/mcp/sync-store-mcp.module";
 import { MetricsModule } from "./domains/metrics/metrics.module";
 // Types
-import type { MiddlewareConsumer, NestModule } from "@nestjs/common";
 
 @Module({
   imports: [
@@ -122,11 +121,4 @@ import type { MiddlewareConsumer, NestModule } from "@nestjs/common";
     },
   ],
 })
-export class AppModule implements NestModule {
-  configure(consumer: MiddlewareConsumer) {
-    // @ts-ignore
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    consumer;
-    // consumer.apply(ApiLoggerMiddleware).forRoutes("*path");
-  }
-}
+export class AppModule {}

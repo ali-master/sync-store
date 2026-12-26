@@ -1,4 +1,8 @@
-import { rotateCredential, revokePreviousCredential, rotationStatus } from "../sync-storage/services/key-rotation";
+import {
+  rotateCredential,
+  revokePreviousCredential,
+  rotationStatus,
+} from "../sync-storage/services/key-rotation";
 import {
   BadRequestException,
   ConflictException,
@@ -232,7 +236,8 @@ export class AdminService {
     if (!Number.isInteger(page) || page < 1 || page > 10000)
       throw new BadRequestException("Invalid page");
     if (resource === "sessions") {
-      const selectedUser = scopedUser || (query.userId ? this.adminUser(query.userId, tenant) : null);
+      const selectedUser =
+        scopedUser || (query.userId ? this.adminUser(query.userId, tenant) : null);
       const q = query.q ? identifier(query.q, "search").toLowerCase() : "";
       const rows = (await this.gateway.getSessions())
         .filter(
@@ -280,9 +285,15 @@ export class AdminService {
       this.db.aggregate(collection, [{ $match: filter }, { $count: "total" }]),
     ]);
     const total = count[0]?.total ?? 0;
-    const fields = resource === "conflicts" ? ["originalValue","conflictingValue","resolvedValue"]
-      : resource === "storage" || resource === "history" ? ["value","metadata"] : [];
-    const visible = fields.length ? items.map(row => openFields(storageTenant(row.userId), row, fields)) : items;
+    const fields =
+      resource === "conflicts"
+        ? ["originalValue", "conflictingValue", "resolvedValue"]
+        : resource === "storage" || resource === "history"
+          ? ["value", "metadata"]
+          : [];
+    const visible = fields.length
+      ? items.map((row) => openFields(storageTenant(row.userId), row, fields))
+      : items;
     return { items: publicDocument(visible), total, page, pageSize: 25 };
   }
 

@@ -237,7 +237,14 @@ export class FlagVersions {
   }
   async audit(version: number, offset: number, name?: string) {
     await this.repository();
-    const { tree: _, changes, owner, namespace, _id, ...metadata } = await this.get(version);
+    const {
+      tree: _,
+      changes,
+      owner: _owner,
+      namespace: _namespace,
+      _id,
+      ...metadata
+    } = await this.get(version);
     return {
       ...metadata,
       ...(await this.details(name ? changes.filter((c) => c.name === name) : changes, offset)),

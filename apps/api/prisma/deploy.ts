@@ -123,6 +123,7 @@ async function deploy() {
         if (error instanceof MongoServerError && error.code === 11000)
           throw new Error(
             "A migration deployment holds the database lock. Wait for it to finish. For an abandoned lock, follow the ownership check in the deployment guide.",
+            { cause: error },
           );
         throw error;
       }

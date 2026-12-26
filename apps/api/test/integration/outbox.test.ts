@@ -35,7 +35,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("atomic embedded outbox", () => 
         timestamp: Date.now(),
         lastModified: new Date(),
       });
-    let clearedEvents: unknown[] = [];
+    let clearedEvents: unknown[];
     try {
       await write("$literal", "$value");
       await write("$literal", false);

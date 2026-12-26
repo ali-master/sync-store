@@ -37,13 +37,13 @@ test.skipIf(!process.env.TEST_API_URL || !process.env.TEST_DATABASE_URL)(
         scope: { projectId: "default", branch: "main" },
       });
       const result = await call(path);
-      expect(result.items.length).toBe(1);
+      expect(result.items).toHaveLength(1);
       owner = result.items[0].userId;
       expect(result.items[0].key).toBe("probe");
-      expect((await call(path.replace(user, "other-" + user))).items.length).toBe(0);
+      expect((await call(path.replace(user, "other-" + user))).items).toHaveLength(0);
       await call("storage/delete", { userId: owner, key: "probe" });
       owner = undefined;
-      expect((await call(path)).items.length).toBe(0);
+      expect((await call(path)).items).toHaveLength(0);
     } finally {
       try {
         if (owner) await call("storage/delete", { userId: owner, key: "probe" });

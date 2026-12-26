@@ -16,19 +16,17 @@ async function blob(db: Database, owner: string, value: string, metadata: string
     tenant,
     JSON.stringify([owner, openValue(tenant, value), metadata && openValue(tenant, metadata)]),
   );
-  await db.native
-    .collection<{ _id: string; [key: string]: any }>("version_blobs")
-    .updateOne(
-      { _id: id },
-      {
-        $setOnInsert: {
-          owner,
-          value: protectedCopy(tenant, value),
-          metadata: metadata && protectedCopy(tenant, metadata),
-        },
+  await db.native.collection<{ _id: string; [key: string]: any }>("version_blobs").updateOne(
+    { _id: id },
+    {
+      $setOnInsert: {
+        owner,
+        value: protectedCopy(tenant, value),
+        metadata: metadata && protectedCopy(tenant, metadata),
       },
-      { upsert: true, session: mutationSession.getStore() },
-    );
+    },
+    { upsert: true, session: mutationSession.getStore() },
+  );
   return id;
 }
 

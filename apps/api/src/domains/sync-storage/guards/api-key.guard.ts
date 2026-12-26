@@ -446,11 +446,9 @@ export class ApiKeyGuard implements CanActivate {
 
     // Check user agent restrictions
     const userAgent = request.headers["user-agent"] || "";
-    if (restrictions.blockedUserAgents.length > 0) {
-      for (const pattern of restrictions.blockedUserAgents) {
-        if (this.matchesPattern(userAgent, pattern)) {
-          throw new ForbiddenException("User agent is blocked");
-        }
+    for (const pattern of restrictions.blockedUserAgents) {
+      if (this.matchesPattern(userAgent, pattern)) {
+        throw new ForbiddenException("User agent is blocked");
       }
     }
 
@@ -622,13 +620,11 @@ export class ApiKeyGuard implements CanActivate {
     restrictions: ApiKeyRestrictions,
   ): Promise<void> {
     // Check blocked patterns first
-    if (restrictions.blockedKeyPatterns.length > 0) {
-      for (const pattern of restrictions.blockedKeyPatterns) {
-        if (this.matchesPattern(storageKey, pattern)) {
-          throw new ForbiddenException(
-            `Storage key '${storageKey}' matches blocked pattern '${pattern}'`,
-          );
-        }
+    for (const pattern of restrictions.blockedKeyPatterns) {
+      if (this.matchesPattern(storageKey, pattern)) {
+        throw new ForbiddenException(
+          `Storage key '${storageKey}' matches blocked pattern '${pattern}'`,
+        );
       }
     }
 

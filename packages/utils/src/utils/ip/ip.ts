@@ -144,7 +144,6 @@ class IPv6CIDR extends CIDR {
   parts: Readonly<IPv6Tuple>;
   bits: number;
 
-  // eslint-disable-next-line sonarjs/no-identical-functions
   constructor(parts: IPv6Tuple, bits: number) {
     super();
     this.bits = bits;
