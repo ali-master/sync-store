@@ -6,10 +6,16 @@ export function database<T = Record<string, unknown>>(
   const client = new ServerStorageClient(options);
   const namespace = options.namespace;
   return {
-    list: (input: { after: number; tag?: string }) =>
+    list: (input: { after: number; tag?: string; waitMs?: number }) =>
       client.request<{ items: (Document<T> & { seq: number })[]; next: number }>(
         "POST",
         "/services/" + encodeURIComponent(namespace) + "/database/list",
+        input,
+      ),
+    aggregate: (input: { limit: number }) =>
+      client.request<{ tag: string; count: number }[]>(
+        "POST",
+        "/services/" + encodeURIComponent(namespace) + "/database/aggregate",
         input,
       ),
     count: (input: { tag: string }) =>
@@ -33,20 +39,20 @@ export async function* watch<T>(
   after = 0,
 ) {
   while (!signal.aborted) {
-    const page = await client.list({ after });
+    const page = await client.list({ after, waitMs: 1500 });
     for (const row of page.items) {
       if (signal.aborted) return;
       yield row;
     }
     after = page.next;
-    if (page.items.length < 32 && !signal.aborted)
+    if (page.items.length === 0 && !signal.aborted)
       await new Promise<void>((resolve) => {
         function stop() {
           clearTimeout(timer);
           signal.removeEventListener("abort", stop);
           resolve();
         }
-        const timer = setTimeout(stop, 1500);
+        const timer = setTimeout(stop, 50);
         signal.addEventListener("abort", stop, { once: true });
       });
   }

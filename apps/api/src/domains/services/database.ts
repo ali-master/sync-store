@@ -29,7 +29,11 @@ const write = z.strictObject({
   version: z.int().nonnegative(),
   value: z.record(identifier, z.json()),
 });
-const page = z.strictObject({ after: z.int().nonnegative(), tag: identifier.optional() });
+const page = z.strictObject({
+  waitMs: z.int().min(0).max(3000).optional(),
+  after: z.int().nonnegative(),
+  tag: identifier.optional(),
+});
 export const database = {
   list: operation(
     "database:read",
@@ -43,7 +47,35 @@ export const database = {
         seq: { $gt: v.after },
         ...(v.tag ? { tag: v.tag } : {}),
       };
-      const rows = await docs(ctx).find(filter).sort({ seq: 1 }).limit(32).toArray();
+      const load = () =>
+        docs(ctx).find(filter, { maxTimeMS: 2000 }).sort({ seq: 1 }).limit(32).toArray();
+      let rows = await load();
+      if (!rows.length && v.waitMs) {
+        const stream = docs(ctx).watch(
+          [
+            {
+              $match: {
+                "fullDocument.partition": filter.partition,
+                "fullDocument.seq": filter.seq,
+                ...(v.tag ? { "fullDocument.tag": v.tag } : {}),
+              },
+            },
+            { $project: { _id: 1 } },
+          ],
+          { maxAwaitTimeMS: v.waitMs, fullDocument: "updateLookup", batchSize: 1 },
+        );
+        try {
+          // Establish the cursor before rechecking the gap between the first read and subscription.
+          await stream.tryNext();
+          rows = await load();
+          if (!rows.length) {
+            await stream.tryNext();
+            rows = await load();
+          }
+        } finally {
+          await stream.close();
+        }
+      }
       return {
         items: rows.map(({ id, tag, version, seq, json }) => ({
           id,
@@ -55,6 +87,25 @@ export const database = {
         next: rows.at(-1)?.seq ?? v.after,
       };
     },
+  ),
+  aggregate: operation(
+    "database:read",
+    "Count live documents grouped by tag",
+    z.strictObject({ limit: z.int().min(1).max(100) }),
+    { limit: 20 },
+    async (ctx, v) =>
+      docs(ctx)
+        .aggregate(
+          [
+            { $match: { partition: partition(ctx), archived: { $ne: true } } },
+            { $group: { _id: "$tag", count: { $sum: 1 } } },
+            { $sort: { count: -1, _id: 1 } },
+            { $limit: v.limit },
+            { $project: { _id: 0, tag: "$_id", count: 1 } },
+          ],
+          { maxTimeMS: 2000, allowDiskUse: false },
+        )
+        .toArray(),
   ),
   count: operation(
     "database:read",
