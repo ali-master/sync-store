@@ -1,0 +1,7 @@
+---
+title: Dead letter management
+---
+
+Use Services → Dead Letters with the queue name as namespace. `dead-letters-list` shows up to 100 exhausted jobs without payloads. Select a failed ID for `dead-letters-redrive` or `dead-letters-discard`. The latter permanently deletes the job. Active leases cannot be changed. Redrive retains the job ID and resets attempts. Keep worker effects idempotent.
+
+Use `queue.failed()`, `queue.redrive(id)` and `queue.discard(id)` from `@usex/queues`. Grant POST permission and `dead-letters:read` to inspect or `dead-letters:write` to manage a specific queue.

@@ -29,6 +29,7 @@
     "guides/webhooks",
     "guides/scheduler",
     "guides/flags",
+    "guides/dead-letters",
     "guides/queues",
     "guides/idempotency",
     "guides/multi-tenancy",
