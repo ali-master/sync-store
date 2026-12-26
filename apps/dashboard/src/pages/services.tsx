@@ -1,3 +1,6 @@
+import { ServiceHeading } from "@/components/service-directory";
+import { CodeBlock } from "@/components/agents/code-block";
+import { groups, groupFor, matchesService } from "@/lib/service-groups";
 import { FlagVersions } from "@/components/flag-versions";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -78,15 +81,35 @@ function Results({
   next: (draft: Draft) => void;
 }) {
   const summary = result as { items?: unknown; sample?: Record<string, number>; id?: string };
+  const data = (result ?? {}) as Record<string, unknown>;
+  const records = data.entries ?? data.Resources ?? data.events ?? data.attempts ?? data.fields;
   const rows = Array.isArray(result)
     ? result
     : Array.isArray(summary?.items)
       ? summary.items
-      : undefined;
+      : Array.isArray(records)
+        ? records
+        : undefined;
   const columns = rows ? [...new Set(rows.flatMap((row) => Object.keys(row ?? {})))] : [];
   function actions(row: Params): Draft[] {
     const id = row.id ?? row._id;
     switch (name + "/" + action) {
+      case "identity/list":
+        return typeof row.active === "boolean"
+          ? [{ action: "status", params: { id, active: !row.active } }]
+          : [];
+      case "backup/history":
+        return ["verify", "stage"].map((action) => ({ action, params: { id } }));
+      case "telemetry/recent":
+        return [{ action: "trace", params: { traceId: row.traceId } }];
+      case "workload-identity/list":
+        return [{ action: "revoke", params: { id } }];
+      case "plugin-sdk/list":
+        return [{ action: "run", params: { name: row.name, version: row.version } }];
+      case "resilience/status":
+        return [{ action: "reset", params: { name: row.name } }];
+      case "cli/commands":
+        return [{ action: "describe", params: { service: row.service, action: row.action } }];
       case "agents/pending":
         return [{ action: "review", params: { id } }];
       case "dead-letters/list":
@@ -106,6 +129,74 @@ function Results({
   }
   return (
     <div className="grid min-w-0 gap-3">
+      {typeof data.source === "string" && name === "languages" && (
+        <CodeBlock filename="SyncStore" code={data.source} />
+      )}
+      {name === "permissions" && action === "show" && (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            onClick={() => next({ action: "simulate", params: { policy: data.policy } })}
+          >
+            Simulate current policy
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() =>
+              next({ action: "save", params: { policy: data.policy, version: data.version } })
+            }
+          >
+            Edit revision {String(data.version)}
+          </Button>
+        </div>
+      )}
+      {name === "workflows" && (data.state === "running" || data.state === "waiting") && (
+        <Button
+          variant="outline"
+          onClick={() =>
+            next({
+              action: "advance",
+              params: {
+                id: data.id,
+                version: data.version,
+                result: data.state === "waiting" ? "approve" : "success",
+              },
+            })
+          }
+        >
+          Review next step
+        </Button>
+      )}
+      {name === "cdc" && data.batch != null && (
+        <Button
+          variant="outline"
+          onClick={() => next({ action: "ack", params: { batch: data.batch } })}
+        >
+          Review acknowledgement
+        </Button>
+      )}
+      {name === "experiments" && rows && (
+        <div className="grid gap-2">
+          {rows.map((row) => (
+            <div
+              key={row.variant}
+              className="grid grid-cols-[7rem_1fr_4rem] items-center gap-3 text-xs"
+            >
+              <span className="truncate">{row.variant}</span>
+              <meter
+                aria-label={row.variant + " conversion rate"}
+                className="w-full"
+                min={0}
+                max={1}
+                value={row.conversion ?? 0}
+              />
+              <span className="text-right tabular-nums">
+                {row.conversion == null ? "—" : (row.conversion * 100).toFixed(1) + "%"}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
       {name === "alerts" && action === "status" && summary.sample && (
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
           {Object.entries(summary.sample).map(([field, value]) => (
@@ -242,7 +333,7 @@ function Operation({
         Array.isArray(values.steps) && (
           <ol className="grid gap-2 sm:grid-cols-2">
             {values.steps.map((step, i) => (
-              <li className="rounded-xl border p-3" key={i}>
+              <li className="grid gap-2 rounded-xl border p-3" key={i}>
                 <div className="text-xs text-muted-foreground">Step {i + 1}</div>
                 <Input
                   aria-label={"Step " + (i + 1)}
@@ -254,6 +345,24 @@ function Operation({
                     )
                   }
                 />
+                <label className="flex items-center justify-between gap-2 text-xs">
+                  Attempts
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    className="w-16 rounded-lg border p-2"
+                    value={step?.attempts ?? 1}
+                    onChange={(event) =>
+                      set(
+                        "steps",
+                        (values.steps as Params[]).map((s, j) =>
+                          j === i ? { ...s, attempts: event.target.valueAsNumber } : s,
+                        ),
+                      )
+                    }
+                  />
+                </label>
                 <Button
                   size="sm"
                   variant="outline"
@@ -340,6 +449,7 @@ function Operation({
           ) : (
             <>
               {Object.entries(action.sample).map(([field, sample]) => {
+                if (name === "workflows" && field === "steps") return null;
                 const value = values[field];
                 if (typeof sample === "boolean")
                   return (
@@ -445,7 +555,7 @@ export function ServicesPage({ flagsOnly = false }: { flagsOnly?: boolean }) {
   });
   if (query.error) return <p role="alert">{query.error.message}</p>;
   if (!query.data) return <p role="status">Loading services…</p>;
-  const visible = query.data.filter((s) => s.name.includes(search.toLowerCase()));
+  const visible = query.data.filter((s) => matchesService(s.name, search));
   const service = flagsOnly
     ? query.data.find((s) => s.name === "flags")
     : (visible.find((s) => s.name === selected) ?? visible[0]);
@@ -480,7 +590,14 @@ export function ServicesPage({ flagsOnly = false }: { flagsOnly?: boolean }) {
           ))}
         </div>
         <Operation
-          key={service.name + "/" + action.action + (service.name === "flags" ? namespace : "")}
+          key={
+            sessionId +
+            "/" +
+            service.name +
+            "/" +
+            action.action +
+            (service.name === "flags" ? namespace : "")
+          }
           name={service.name}
           action={action}
           namespace={namespace}
@@ -513,27 +630,43 @@ export function ServicesPage({ flagsOnly = false }: { flagsOnly?: boolean }) {
               changeNamespace("default");
             }}
           />
-          {visible.map((s) => (
-            <Button
-              className="justify-start capitalize"
-              aria-pressed={s === service}
-              key={s.name}
-              variant={s === service ? "secondary" : "ghost"}
-              onClick={() => {
-                select(s.name);
-                next(undefined);
-                changeNamespace("default");
-              }}
-            >
-              {s.name.replaceAll("-", " ")}
-            </Button>
-          ))}
+          <div className="grid max-h-[60vh] gap-1 overflow-y-auto">
+            {["Core services", ...groups.map((g) => g.title)].map((title) => {
+              const entries = visible.filter(
+                (s) => (groupFor(s.name)?.title ?? "Core services") === title,
+              );
+              if (!entries.length) return null;
+              return (
+                <section key={title} className="grid gap-1">
+                  <h3 className="sticky top-0 z-10 bg-background px-2 py-2 text-xs font-medium text-muted-foreground">
+                    {title}
+                  </h3>
+                  {entries.map((s) => (
+                    <Button
+                      className="justify-start capitalize"
+                      aria-pressed={s === service}
+                      key={s.name}
+                      variant={s === service ? "secondary" : "ghost"}
+                      onClick={() => {
+                        select(s.name);
+                        next(undefined);
+                        changeNamespace("default");
+                      }}
+                    >
+                      {s.name.replaceAll("-", " ")}
+                    </Button>
+                  ))}
+                </section>
+              );
+            })}
+          </div>
         </CardContent>
       </Card>
       {service && action ? (
         <Card className="min-w-0">
           {service.name !== "flags" && (
             <CardHeader>
+              <ServiceHeading name={service.name} count={service.actions.length} />
               <CardTitle className="capitalize">{service.name.replaceAll("-", " ")}</CardTitle>
             </CardHeader>
           )}

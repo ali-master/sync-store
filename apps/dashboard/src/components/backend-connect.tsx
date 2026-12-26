@@ -1,3 +1,4 @@
+import { PackageDirectory } from "./service-directory";
 import { useState } from "react";
 import { name as kvPackage } from "../../../../packages/kv/package.json";
 import { name as objectsPackage } from "../../../../packages/durable-objects/package.json";
@@ -149,37 +150,38 @@ console.log((await files.list()).items);`,
 export function BackendConnect({ serverUrl }: { serverUrl: string }) {
   const [selected, select] = useState(guides[0].name);
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle as="h2">Connect your backend</CardTitle>
-        <CardDescription>
-          Run these TypeScript examples in Node.js or Bun. Set SYNC_STORE_API_KEY in your server
-          environment to a server key with access to the example namespace. Allow POST for service
-          calls. Keep the key out of client code.
-        </CardDescription>
-      </CardHeader>
-      <Tabs value={selected} onValueChange={select} variant="segment" className="min-w-0 px-4">
-        <TabsList aria-label="Backend package" wrapperClassName="max-w-full">
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle as="h2">Connect your backend</CardTitle>
+          <CardDescription>
+            Run these TypeScript examples in Node.js or Bun. Set SYNC_STORE_API_KEY in your server
+            environment to a server key with access to the example namespace. Allow POST for service
+            calls. Keep the key out of client code.
+          </CardDescription>
+        </CardHeader>
+        <Tabs value={selected} onValueChange={select} variant="segment" className="min-w-0 px-4">
+          <TabsList aria-label="Backend package" wrapperClassName="max-w-full">
+            {guides.map((g) => (
+              <TabsTrigger key={g.name} value={g.name}>
+                {g.title}
+              </TabsTrigger>
+            ))}
+          </TabsList>
           {guides.map((g) => (
-            <TabsTrigger key={g.name} value={g.name}>
-              {g.title}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        {guides.map((g) => (
-          <TabsContent key={g.name} value={g.name} className="min-w-0 space-y-3">
-            <p className="text-sm text-muted-foreground">
-              Required scopes: <code>{g.scopes}</code>
-            </p>
-            <CodeBlock
-              filename="Install"
-              language="bash"
-              code={`npm install ${g.name}`}
-              showLineNumbers={false}
-            />
-            <CodeBlock
-              filename="server.ts"
-              code={`import { ${g.symbol} } from "${g.name}";
+            <TabsContent key={g.name} value={g.name} className="min-w-0 space-y-3">
+              <p className="text-sm text-muted-foreground">
+                Required scopes: <code>{g.scopes}</code>
+              </p>
+              <CodeBlock
+                filename="Install"
+                language="bash"
+                code={`npm install ${g.name}`}
+                showLineNumbers={false}
+              />
+              <CodeBlock
+                filename="server.ts"
+                code={`import { ${g.symbol} } from "${g.name}";
 
 const connection = {
   serverUrl: ${JSON.stringify(serverUrl)},
@@ -187,10 +189,12 @@ const connection = {
 };
 
 ${g.example}`}
-            />
-          </TabsContent>
-        ))}
-      </Tabs>
-    </Card>
+              />
+            </TabsContent>
+          ))}
+        </Tabs>
+      </Card>
+      <PackageDirectory serverUrl={serverUrl} />
+    </>
   );
 }
