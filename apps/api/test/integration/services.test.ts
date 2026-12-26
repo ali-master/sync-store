@@ -1,0 +1,301 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { MongoClient } from "mongodb";
+import { openValue } from "../../src/modules/db/value-cipher";
+import { apiKeyData } from "../../src/modules/db/api-key-data";
+import { dataScopes } from "../../src/domains/server-storage/namespace-grants";
+
+const base = process.env.TEST_API_URL,
+  database = process.env.TEST_DATABASE_URL;
+describe.skipIf(!base || !database)("Project services over HTTP", () => {
+  const tenant = crypto.randomUUID(),
+    other = crypto.randomUUID();
+  const owner = JSON.stringify([tenant, "default"]);
+  const ns = crypto.randomUUID();
+  const make = (tenantId: string, admin = false) => {
+    const { id, ...fields } = apiKeyData("Services QA", crypto.randomUUID());
+    return {
+      ...fields,
+      _id: id,
+      tenantId,
+      canWrite: true,
+      rateLimitPerSecond: 500,
+      scopes: JSON.stringify(admin ? ["admin", ...dataScopes] : dataScopes),
+      allowedMethods: '["GET","POST","PUT","DELETE","PATCH"]',
+    };
+  };
+  const admin = make(tenant, true),
+    client = make(tenant),
+    foreign = make(other);
+  let mongo: MongoClient;
+  beforeAll(async () => {
+    mongo = await new MongoClient(database!).connect();
+    await mongo
+      .db()
+      .collection<{ _id: string }>("tenants")
+      .insertMany(
+        [tenant, other].map((_id) => ({
+          _id,
+          isActive: true,
+          name: "Services QA",
+          createdAt: new Date(),
+        })),
+      );
+    await mongo.db().collection<{ _id: string }>("api_keys").insertMany([admin, client, foreign]);
+  });
+  afterAll(async () => {
+    if (!mongo) return;
+    const db = mongo.db();
+    await db
+      .collection<{ _id: string }>("api_keys")
+      .deleteMany({ _id: { $in: [admin._id, client._id, foreign._id] } });
+    await db.collection<{ _id: string }>("tenants").deleteMany({ _id: { $in: [tenant, other] } });
+    for (const name of [
+      "service_cache",
+      "service_presence",
+      "service_flags",
+      "channel_events",
+      "service_schedules",
+      "schedule_runs",
+      "queue_jobs",
+      "agent_approvals",
+      "service_agents",
+      "service_limits",
+      "service_alerts",
+      "kv_entries",
+    ])
+      await db.collection(name).deleteMany({ owner });
+    for (const name of [
+      "service_locks",
+      "channel_sequences",
+      "service_schemas",
+      "tab_policies",
+      "alert_rules",
+    ])
+      await db
+        .collection<{ _id: string }>(name)
+        .deleteMany({
+          _id: { $in: [owner, JSON.stringify([owner, ns]), JSON.stringify([owner, ns, "item"])] },
+        });
+    await mongo.close();
+  });
+  const request = (
+    path: string,
+    body: unknown,
+    secret = client.key,
+    method = "POST",
+    branch = "main",
+  ) =>
+    fetch(base + path, {
+      method,
+      headers: {
+        authorization: "Bearer " + secret,
+        "x-user-id": "qa",
+        "x-instance-id": "qa",
+        "x-branch": branch,
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  async function send(path: string, body: unknown, secret = client.key, method = "POST") {
+    const response = await request("/api/v1/" + path, body, secret, method);
+    if (!response.ok)
+      throw new Error(path + " " + response.status + " " + (await response.text()).slice(0, 320));
+    return (await response.json()).payload;
+  }
+  const run = (path: string, body: unknown = {}, secret = client.key) =>
+    send("services/" + ns + "/" + path, body, secret);
+  const control = (path: string, body: unknown = {}, namespace = ns as string) =>
+    send("admin/services/" + namespace + "/" + path, body, admin.key);
+  const item = { key: "item" };
+  test("catalog exposes only validated operations and protects administrative actions", async () => {
+    const groups = await send("admin/services", undefined, admin.key, "GET");
+    expect(groups).toHaveLength(15);
+    expect(
+      (await request("/api/v1/services/" + ns + "/tabs/configure", { enabled: false })).status,
+    ).toBe(403);
+    await control("tabs/configure", { enabled: false });
+    expect(await control("tabs/inspect")).toEqual({ enabled: false });
+    expect(
+      (await request("/api/v1/services/" + ns + "/cache/get", { ...item, owner })).status,
+    ).toBe(400);
+  });
+  test("only one loader wins, stale writes fail and tenants are isolated", async () => {
+    const rows = await Promise.all(Array.from({ length: 8 }, () => run("cache/reserve", item)));
+    expect(rows.filter((r) => r.lease)).toHaveLength(1);
+    const put = { ...item, value: 42, ttl: 60, lease: rows.find((r) => r.lease).lease };
+    await run("cache/put", put);
+    expect((await run("cache/get", item)).value).toBe(42);
+    expect(await run("cache/get", item, foreign.key)).toEqual({ hit: false });
+    expect((await request("/api/v1/services/" + ns + "/cache/put", put)).status).toBe(409);
+  });
+  test("only the holder can release, fences increase and inspection hides the token", async () => {
+    const take = () => run("locks/acquire", { ...item, seconds: 30 });
+    const rows = await Promise.all(Array.from({ length: 6 }, take));
+    expect(rows.filter((r) => r.acquired)).toHaveLength(1);
+    const first = rows.find((r) => r.acquired);
+    expect(await run("locks/inspect", item)).not.toHaveProperty("lease");
+    expect((await run("locks/release", { ...item, lease: first.lease })).released).toBe(true);
+    const second = await take();
+    expect(second.fence).toBeGreaterThan(first.fence);
+    expect((await run("locks/release", { ...item, lease: first.lease })).released).toBe(false);
+  });
+  test("ordered replay, presence lifecycle, webhook history and explicit rollout", async () => {
+    await Promise.all([1, 2, 3].map((value) => run("pubsub/publish", { value })));
+    expect((await run("pubsub/read", { after: 1 })).map((r: any) => r.seq)).toEqual([2, 3]);
+    await run("presence/heartbeat", { state: "online" });
+    expect(await run("presence/list")).toHaveLength(1);
+    await run("presence/leave");
+    expect(await run("presence/list")).toHaveLength(0);
+    expect(await run("webhooks/history")).toEqual([]);
+    await run("flags/save", { name: "qa", enabled: true, percent: 0, users: ["member"] });
+    expect(await run("flags/evaluate", { name: "qa", user: "member" })).toEqual({ enabled: true });
+    expect(await run("flags/evaluate", { name: "qa", user: "other" })).toEqual({ enabled: false });
+  });
+  test("terminal messages can be redriven once and due schedules are dispatched", async () => {
+    const q = "queues/" + ns + "/";
+    const job = await send(q + "messages", { value: "test", maxAttempts: 1 });
+    const { lease } = await send(q + "claims", {});
+    await send(q + "messages/" + job.id + "/retry", { lease });
+    expect(await run("dead-letters/list")).toHaveLength(1);
+    await run("dead-letters/redrive", { id: job.id });
+    expect(await run("dead-letters/list")).toHaveLength(0);
+    expect((await send(q + "claims", {})).attempt).toBe(1);
+    await run("scheduler/save", { name: "daily", cron: "0 9 * * *", zone: "Asia/Tehran" });
+    await mongo
+      .db()
+      .collection("service_schedules")
+      .updateOne({ owner, namespace: ns }, { $set: { next: new Date(Date.now() - 1000) } });
+    for (let i = 0; i < 20 && !(await run("scheduler/history")).length; i++) await Bun.sleep(200);
+    expect(await run("scheduler/history")).toHaveLength(1);
+    await run("scheduler/remove", { name: "daily" });
+  }, 10000);
+  test("atomic budgets and versioned KV validation", async () => {
+    const charge = () => run("rate-limiter/consume", { subject: "test", limit: 1, seconds: 3600 });
+    expect((await Promise.all([charge(), charge()])).filter((r) => r.allowed)).toHaveLength(1);
+    const schema = {
+      type: "object",
+      properties: { stock: { type: "integer" } },
+      required: ["stock"],
+      additionalProperties: false,
+    };
+    expect((await run("schema/publish", { schema, expectedVersion: 0 })).version).toBe(1);
+    expect(
+      (await request("/api/v1/services/" + ns + "/schema/publish", { schema, expectedVersion: 0 }))
+        .status,
+    ).toBe(409);
+    const path = "kv/" + ns + "/keys/product";
+    expect(
+      (await request("/api/v1/" + path, { value: { stock: "wrong" } }, client.key, "PUT")).status,
+    ).toBe(400);
+    await send(path, { value: { stock: 2 } }, client.key, "PUT");
+  });
+  test("scope checks enforce namespace grants", async () => {
+    const restricted = make(tenant);
+    restricted.metadata = JSON.stringify({ access: { backendNamespaces: { "cache:read": [ns] } } });
+    const keys = mongo.db().collection<{ _id: string }>("api_keys");
+    await keys.insertOne(restricted);
+    try {
+      expect((await request("/api/v1/services/other/cache/get", item, restricted.key)).status).toBe(
+        403,
+      );
+      expect(
+        (await request("/api/v1/services/" + ns + "/cache/get", item, restricted.key)).ok,
+      ).toBe(true);
+    } finally {
+      await keys.deleteOne({ _id: restricted._id });
+    }
+  });
+  test("one-time MCP approval binds headers and arguments and records outcomes", async () => {
+    const tool = "cache-get";
+    await control("agents/configure", { keyId: client._id, allowed: [tool], approval: [tool] });
+    const call = async (branch = "main") =>
+      (
+        await request(
+          "/mcp",
+          {
+            jsonrpc: "2.0",
+            id: 2,
+            method: "tools/call",
+            params: { name: tool, arguments: { namespace: ns, ...item } },
+          },
+          client.key,
+          "POST",
+          branch,
+        )
+      ).text();
+    expect(await call()).toContain("Human approval required");
+    const [ticket] = await control("agents/pending");
+    await control("agents/review", { id: ticket._id, approve: true });
+    expect(await call("other")).toContain("Human approval required");
+    expect(await call()).not.toContain('"isError":true');
+    expect(await call()).toContain("Human approval required");
+    expect((await control("alerts/status")).sample.calls).toBeGreaterThan(0);
+  });
+  test("per-IP limits permit the first call and return 429 on overflow", async () => {
+    await control("rate-limiter/save", { dimension: "ip", limit: 1, seconds: 3600 });
+    try {
+      await Bun.sleep(1100);
+      await run("cache/get", item);
+      expect((await request("/api/v1/services/" + ns + "/cache/get", item)).status).toBe(429);
+    } finally {
+      await mongo.db().collection("service_limits").deleteMany({ owner });
+      await Bun.sleep(1100);
+    }
+  });
+  test.skipIf(!process.env.TEST_STORAGE)(
+    "private signed multipart upload and isolated download",
+    async () => {
+      const file = { name: "qa.txt" };
+      const upload = { ...file, ...(await run("storage/begin", file)) };
+      try {
+        const part = await run("storage/part", { ...upload, number: 1 });
+        const response = await fetch(part.url, { method: "PUT", body: "qa" });
+        expect(response.ok).toBe(true);
+        await run("storage/complete", {
+          ...upload,
+          parts: [{ number: 1, etag: response.headers.get("etag") }],
+        });
+        expect((await run("storage/list")).items).toHaveLength(1);
+        expect((await run("storage/list", {}, foreign.key)).items).toHaveLength(0);
+        expect(await (await fetch((await run("storage/download", file)).url)).text()).toBe("qa");
+      } finally {
+        await run("storage/remove", file);
+      }
+    },
+  );
+  test.skipIf(!process.env.TEST_RECOVERY)(
+    "point in time preview isolates previous KV state",
+    async () => {
+      const path = "kv/" + ns + "/keys/history";
+      await send(path, { value: { stock: 11 } }, client.key, "PUT");
+      const at = new Date(Math.ceil((Date.now() + 1) / 1000) * 1000);
+      await Bun.sleep(+at - Date.now() + 100);
+      await send(path, { value: { stock: 22 } }, client.key, "PUT");
+      const { id } = await control("recovery/preview", { at: at.toISOString() }, "default");
+      const data = await control("recovery/inspect", { id, kind: "kv", offset: 0 }, "default");
+      expect(data.items).toContainEqual(expect.objectContaining({ key: "history", namespace: ns }));
+      const restored = await control("recovery/restore", { id, name: "Recovered QA" }, "default");
+      expect(restored.projectId).toBeTruthy();
+      expect(restored.projectId).not.toBe("default");
+      const entries = mongo.db().collection("kv_entries");
+      const restoredOwner = JSON.stringify([tenant, restored.projectId]);
+      const read = async (owner: string) => {
+        const row = await entries.findOne({ owner, namespace: ns, key: "history" });
+        return JSON.parse(openValue(tenant, row!.json));
+      };
+      expect(await read(restoredOwner)).toEqual({ stock: 11 });
+      expect(await read(owner)).toEqual({ stock: 22 });
+      await entries.deleteMany({ owner: restoredOwner });
+      await mongo
+        .db()
+        .collection<{ _id: string }>("projects")
+        .deleteOne({ _id: restored.projectId, tenantId: tenant });
+      await mongo
+        .db()
+        .collection<{ _id: string }>("project_backup_previews")
+        .deleteOne({ _id: id, tenant });
+    },
+    15000,
+  );
+});
