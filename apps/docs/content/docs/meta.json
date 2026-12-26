@@ -34,6 +34,7 @@
     "guides/schema",
     "guides/agents",
     "guides/storage",
+    "guides/recovery",
     "guides/queues",
     "guides/idempotency",
     "guides/multi-tenancy",
