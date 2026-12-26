@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import {
   BadRequestException,
+  HttpException,
   ForbiddenException,
   NotFoundException,
   ConflictException,
@@ -70,7 +71,26 @@ export async function directory(
   key?: string,
   body?: unknown,
   query: Record<string, unknown> = {},
+  ifMatch?: string,
 ) {
+  if (method === "GET" && !key && target === "ServiceProviderConfig") {
+    return {
+      schemas: ["urn:ietf:params:scim:schemas:core:2.0:ServiceProviderConfig"],
+      patch: { supported: true },
+      bulk: { supported: false, maxOperations: 0, maxPayloadSize: 0 },
+      filter: { supported: true, maxResults: 100 },
+      sort: { supported: false },
+      changePassword: { supported: false },
+      etag: { supported: true },
+      authenticationSchemes: [
+        {
+          type: "oauthbearertoken",
+          name: "Bearer",
+          description: "Installation provisioning credential",
+        },
+      ],
+    };
+  }
   const type = kind.parse(target);
   const table = rows(db);
   if (method === "GET" && !key) {
@@ -141,6 +161,8 @@ export async function directory(
   const prev = await table.findOne({ _id: id.parse(key), kind: type });
   if (!prev) throw new NotFoundException();
   if (method === "GET") return resource(prev);
+  if (ifMatch !== undefined && ifMatch !== "*" && ifMatch !== resource(prev).meta.version)
+    throw new HttpException("Directory version changed", 412);
   const next = { ...prev, version: prev.version + 1 };
   if (method === "DELETE") {
     next.active = false;
@@ -175,7 +197,11 @@ export async function directory(
         next.active = z
           .boolean()
           .parse(o.path ? o.value : z.object({ active: z.boolean() }).parse(o.value).active);
-      else if (
+      else if (type === "Groups" && o.op === "remove" && o.path !== "members") {
+        const match = o.path?.match(/^members\[value eq "([0-9a-f]{64})"\]$/i);
+        if (!match) throw new BadRequestException("Unsupported member path");
+        next.members = next.members.filter((m) => m.value !== match[1]);
+      } else if (
         type === "Groups" &&
         o.path === "members" &&
         ["add", "remove", "replace"].includes(o.op)

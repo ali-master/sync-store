@@ -14,6 +14,8 @@ Configure your directory synchronizer to use `/api/v1/scim/v2` over HTTPS with t
 
 For SAML deployments, connect the upstream identity provider to an [OIDC broker](https://www.keycloak.org/docs/latest/server_admin/index.html#_identity_broker) and configure dashboard SSO against that issuer. Only map verified email claims. The API does not parse SAML assertions. Keep the existing SSO allow-list in place.
 
+Use `GET /api/v1/scim/v2/ServiceProviderConfig` to check provisioning capabilities. Supply the returned resource ETag in `If-Match` on changes. A stale validator returns 412. Group removals accept `members[value eq "id"]` in a PATCH operation.
+
 ## Operations
 
 Open **Dashboard → Services → Identity**. These settings apply across the project. Use `default` as the namespace. Review the JSON before submitting changes.

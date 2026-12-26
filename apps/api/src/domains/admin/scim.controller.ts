@@ -22,7 +22,9 @@ export class ScimController {
         id,
         req.body,
         req.query as Record<string, unknown>,
+        req.headers["if-match"],
       );
+      if ("meta" in output) res.header("ETag", output.meta.version);
       if (req.method === "DELETE") return res.code(204).send();
       return res.code(req.method === "POST" ? 201 : 200).send(output);
     } catch (e) {
