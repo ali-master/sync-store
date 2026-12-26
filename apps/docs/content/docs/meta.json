@@ -12,6 +12,7 @@
     "guides/audit",
     "guides/regions",
     "guides/edge",
+    "guides/transactions",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",

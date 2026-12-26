@@ -432,6 +432,17 @@
         "typescript": "^7.1.2",
       },
     },
+    "packages/transactions": {
+      "name": "@usex/transactions",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/tsconfig": {
       "name": "@usex/tsconfig",
       "version": "0.0.1",
@@ -1714,6 +1725,8 @@
     "@usex/storage": ["@usex/storage@workspace:packages/storage"],
 
     "@usex/sync-store": ["@usex/sync-store@workspace:packages/client-sdk"],
+
+    "@usex/transactions": ["@usex/transactions@workspace:packages/transactions"],
 
     "@usex/tsconfig": ["@usex/tsconfig@workspace:packages/tsconfig"],
 
