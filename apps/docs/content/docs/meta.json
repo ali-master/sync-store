@@ -32,6 +32,7 @@
     "guides/dead-letters",
     "guides/rate-limiter",
     "guides/schema",
+    "guides/agents",
     "guides/queues",
     "guides/idempotency",
     "guides/multi-tenancy",

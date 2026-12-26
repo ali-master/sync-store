@@ -1,0 +1,7 @@
+---
+title: Agent permissions and approval
+---
+
+Use a dedicated non-administrator key per agent. In Services → Agents select configure, enter the key ID, allowed tool names and the subset requiring review. An empty allowlist blocks every operation. Use an administrator in the same project. Tenant-wide MCP policy and key scopes still apply. The namespace field is ignored.
+
+The first protected call returns a request ID. Use `agents-pending` and `agents-list` for administrator inspection. Verify the tool, key, request ID and arguments with the requesting operator. The dashboard stores an argument digest, excluding raw content from reports. A different administrator must approve or deny in Services → Agents → Review. Approval authorizes one identical retry within five minutes and is consumed before execution. Changing the policy invalidates earlier approvals. Keep the same argument ordering. Configuration and approval are restricted to the dashboard administration API.
