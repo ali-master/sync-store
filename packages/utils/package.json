@@ -71,7 +71,8 @@
   },
   "devDependencies": {
     "@types/kill-port": "^2.0.3",
-    "@usex/tsconfig": "workspace:*"
+    "@usex/tsconfig": "workspace:*",
+    "typescript": "^7.1.2"
   },
   "peerDependencies": {
     "class-transformer": "*",

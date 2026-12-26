@@ -34,8 +34,7 @@
   "devDependencies": {
     "@usex/sync-store": "workspace:*",
     "@usex/tsconfig": "workspace:*",
-    "tsup": "^9.0.0",
-    "typescript": "^6.0.3"
+    "typescript": "^7.1.2"
   },
   "publishConfig": {
     "access": "public"
