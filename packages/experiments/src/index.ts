@@ -28,12 +28,14 @@ export function experiments(options: ServerStorageOptions & { namespace: string 
     report: (input: { name: string }) =>
       client.adminService<
         Status & {
+          stopReason: "safety" | "manual" | null;
           items: {
             variant: string;
             exposed: number;
             failed: number;
             converted: number;
             conversion: number | null;
+            comparison: { difference: number; zScore: number; significant: boolean } | null;
           }[];
         }
       >(namespace, "experiments", "report", input),

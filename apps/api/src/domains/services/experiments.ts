@@ -14,6 +14,7 @@ const setup = z.strictObject({
 type Run = z.infer<typeof setup> & {
   _id: string;
   active: boolean;
+  stopReason?: "safety" | "manual";
   metrics: { exposed: number; converted: number; failed: number }[];
 };
 type RecordRow = { _id: string; index: number; result?: string };
@@ -34,6 +35,26 @@ const assignment = (run: Run, subject: string) =>
   createHash("sha256")
     .update(JSON.stringify([run._id, subject]))
     .digest();
+// Two-sided, fixed-horizon proportion test at family-wise alpha 0.05 (Bonferroni).
+export function comparison(metrics: Run["metrics"], index: number, minSamples: number) {
+  const base = metrics[0],
+    arm = metrics[index];
+  if (
+    !index ||
+    [base, arm].some(
+      (m) => m.exposed < minSamples || m.converted < 10 || m.exposed - m.converted < 10,
+    )
+  )
+    return null;
+  const pooled = (base.converted + arm.converted) / (base.exposed + arm.exposed);
+  const difference = arm.converted / arm.exposed - base.converted / base.exposed;
+  const zScore =
+    difference / Math.sqrt(pooled * (1 - pooled) * (1 / base.exposed + 1 / arm.exposed));
+  const critical = [1.959964, 2.241403, 2.39398, 2.497706, 2.57583, 2.638258, 2.69011][
+    metrics.length - 2
+  ];
+  return { difference, zScore, significant: Math.abs(zScore) > critical };
+}
 export const experiments = {
   launch: operation(
     "admin:write",
@@ -115,11 +136,19 @@ export const experiments = {
           row.index > 0 &&
           metric.exposed >= run.minSamples &&
           metric.failed / metric.exposed > run.maxFailureRate
-        )
+        ) {
           run.active = false;
+          run.stopReason = "safety";
+        }
         await runs(ctx).updateOne(
           { _id: run._id },
-          { $set: { metrics: run.metrics, active: run.active } },
+          {
+            $set: {
+              metrics: run.metrics,
+              active: run.active,
+              ...(!run.active ? { stopReason: run.stopReason } : {}),
+            },
+          },
           { session },
         );
         return { active: run.active };
@@ -134,9 +163,12 @@ export const experiments = {
       const run = await lookup(ctx, v.name);
       return {
         active: run.active,
+        stopReason: run.stopReason ?? null,
         items: run.metrics.map((m, i) => ({
           ...m,
           variant: run.variants[i],
+          comparison:
+            run.stopReason === "manual" ? comparison(run.metrics, i, run.minSamples) : null,
           conversion: m.exposed ? m.converted / m.exposed : null,
         })),
       };
@@ -149,8 +181,13 @@ export const experiments = {
     { name: sample.name },
     async (ctx, v) => {
       if (
-        !(await runs(ctx).updateOne({ _id: key(ctx, v.name) }, { $set: { active: false } }))
-          .matchedCount
+        !(
+          await runs(ctx).updateOne(
+            { _id: key(ctx, v.name), active: true },
+            { $set: { active: false, stopReason: "manual" } },
+          )
+        ).matchedCount &&
+        !(await runs(ctx).findOne({ _id: key(ctx, v.name) }, { projection: { _id: 1 } }))
       )
         throw new NotFoundException();
       return { active: false };
