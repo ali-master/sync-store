@@ -52,7 +52,7 @@ bun run build
 bun run test
 ```
 
-The API builds with SWC, so a successful build does not replace type checking. TypeScript 6 remains for compiler API compatibility; TypeScript 7 is available through a separate alias.
+TypeScript 7 builds the API. Run `bun run test:types` to check every TypeScript workspace. The lint task runs Oxlint and Prettier on the API, client SDK and utilities.
 
 Apply migrations with the intended destination URL:
 

@@ -11,8 +11,7 @@
   "main": "index.js",
   "exports": {
     ".": "./index.js",
-    "./eslint": "./eslint.config.js",
-    "./eslintrc": "./eslint.config.js",
+    "./oxlint": "./oxlint.json",
     "./prettier": "./prettierrc.js",
     "./prettierrc": "./prettierrc.js",
     "./package.json": "./package.json"
@@ -21,43 +20,14 @@
     "release": "standard-version",
     "postrelease": "git push --follow-tags origin master && bun publish",
     "release:beta": "standard-version --prerelease beta",
-    "postrelease:beta": "git push --follow-tags origin master && bun publish --tag beta",
-    "eslint:inspect": "bunx --bun @eslint/config-inspector --port 3000"
+    "postrelease:beta": "git push --follow-tags origin master && bun publish --tag beta"
   },
   "dependencies": {
-    "@eslint/js": "^10.0.1",
-    "@eslint/json": "^2.1.2",
-    "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-exception-handling": "^1.8.0",
-    "eslint-plugin-node": "^11.1.0",
-    "eslint-plugin-prettier": "^5.5.7",
-    "eslint-plugin-redos": "^4.6.2",
     "eslint-plugin-security": "^4.2.1",
-    "eslint-plugin-sonarjs": "^4.2.3",
-    "globals": "^17.15.1",
-    "prettier": "^3.10.3",
-    "typescript": "6.0.3",
-    "typescript-eslint": "^8.77.0"
+    "prettier": "^3.10.3"
   },
   "devDependencies": {
-    "@eslint/config-inspector": "^3.5.0",
     "standard-version": "^9.5.0"
-  },
-  "peerDependencies": {
-    "@eslint/js": "^10.0.1",
-    "@eslint/json": "^2.1.1",
-    "eslint": "^10.13.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-exception-handling": "^1.8.0",
-    "eslint-plugin-node": "^11.1.0",
-    "eslint-plugin-prettier": "^5.5.7",
-    "eslint-plugin-redos": "^4.5.0",
-    "eslint-plugin-security": "^4.2.0",
-    "eslint-plugin-sonarjs": "^4.2.2",
-    "globals": "^17.13.0",
-    "prettier": "^3.9.10",
-    "typescript-eslint": "^8.72.0"
   },
   "engines": {
     "bun": ">=1.4.4"

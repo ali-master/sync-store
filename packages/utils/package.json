@@ -53,8 +53,8 @@
     "test:knip": "bun --bun knip",
     "test:knip:fix": "bun --bun knip --fix",
     "format": "bun --bun prettier --write \"**/*.ts\"",
-    "lint": "bun --bun eslint \"src/**/*.ts\"",
-    "lint:fix": "bun --bun eslint \"src/**/*.ts\" --fix"
+    "lint": "oxlint src && bun --bun prettier --check \"src/**/*.ts\"",
+    "lint:fix": "oxlint --fix src && bun --bun prettier --write \"src/**/*.ts\""
   },
   "dependencies": {
     "@nestjs/common": "^12.7.6",

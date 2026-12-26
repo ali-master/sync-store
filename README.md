@@ -127,8 +127,10 @@ run alone does not verify a deployed installation.
 
 TypeScript 7 compiles the API and checks every TypeScript workspace. The packages
 share a tsdown configuration that uses the TypeScript 7 declaration generator.
-The JavaScript ESLint configuration keeps TypeScript 6 as a private runtime
-dependency for typescript-eslint 8.
+Run `bun run lint` for Oxlint and Prettier checks across the API, client SDK
+and utilities. Run `bun run lint:fix` in one of those workspaces to apply fixes.
+The shared `@usex/static-analyzer/oxlint` configuration loads the security rules
+directly, without requiring ESLint or a second TypeScript compiler.
 
 The root Bun resolutions keep Prisma and the MongoDB 8 driver on BSON 8. This
 overrides Prisma's declared driver range. When changing these pins, set

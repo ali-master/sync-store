@@ -1,2 +1,2 @@
-module.exports.eslintrc = require("./eslint.config");
+module.exports.oxlint = require("./oxlint.json");
 module.exports.prettier = require("./prettierrc");

@@ -14,7 +14,6 @@ out
 
 # Cache
 .cache
-.eslintcache
 .vercel
 .wrangler
 .swc

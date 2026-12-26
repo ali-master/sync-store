@@ -1,0 +1,13 @@
+{
+  "extends": [
+    "./packages/static-analyzer/oxlint.json"
+  ],
+  "ignorePatterns": [
+    "**/contract.d.ts",
+    "**/prisma/migrations/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/coverage/**",
+    "**/.next/**"
+  ]
+}

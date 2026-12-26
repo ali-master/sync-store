@@ -13,6 +13,13 @@
       "persistent": true
     },
     "lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/.oxlintrc.json",
+        "$TURBO_ROOT$/.prettierrc.js",
+        "$TURBO_ROOT$/packages/static-analyzer/oxlint.json",
+        "$TURBO_ROOT$/packages/static-analyzer/prettierrc.js"
+      ],
       "outputs": []
     },
     "format": {
