@@ -189,6 +189,9 @@ scenario("database", async (_, call) => {
 scenario("search", async (_, call) => {
   await call("index", { text: "کتاب‌های فارسی", id: "one", facet: "book" });
   expect((await call("query", { q: "كِتاب" })).facets.book).toBe(1);
+  expect((await call("query", { q: "كِتاب فارسی" })).items[0].score).toBe(6);
+  expect((await call("query", { q: "كتا" })).items[0].score).toBe(2);
+  expect((await call("query", { q: "کتتب" })).items[0].score).toBeCloseTo(1 / 3);
   expect((await call("query", { q: "فارسی" }, { actor: "other" })).items).toHaveLength(0);
 });
 

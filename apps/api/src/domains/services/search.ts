@@ -29,9 +29,11 @@ type Row = {
 };
 const rows = (ctx: Context) => ctx.database.native.collection<Row>("service_search");
 function tokens(ctx: Context, terms: string[]) {
+  const tenant = tenantOfOwner(ctx.owner),
+    scope = partition(ctx);
   return [...new Set(terms.flatMap(grams))]
     .slice(0, 1024)
-    .map((g) => valueDigest(tenantOfOwner(ctx.owner), JSON.stringify([partition(ctx), g])));
+    .map((g) => valueDigest(tenant, JSON.stringify([scope, g])));
 }
 const input = z.strictObject({
   id: identifier,
@@ -67,6 +69,8 @@ export const search = {
     { q: "كتاب" },
     async (ctx, v) => {
       const terms = words(v.q).slice(0, 8);
+      const tenant = tenantOfOwner(ctx.owner);
+      const pairs = terms.map(grams);
       const candidates = await rows(ctx)
         .find(
           {
@@ -81,19 +85,15 @@ export const search = {
       const matches = candidates
         .slice(0, 128)
         .map((row) => {
-          const text = openValue(tenantOfOwner(ctx.owner), row.text);
-          const list = words(text),
-            set = new Set(list.flatMap(grams));
-          const score = terms.reduce(
-            (s, t) =>
-              s +
-              (list.includes(t)
-                ? 3
-                : list.some((w) => w.startsWith(t))
-                  ? 2
-                  : grams(t).filter((g) => set.has(g)).length / grams(t).length),
-            0,
-          );
+          const text = openValue(tenant, row.text);
+          const list = words(text);
+          let bigrams: Set<string> | undefined;
+          const score = terms.reduce((sum, term, i) => {
+            if (list.includes(term)) return sum + 3;
+            if (list.some((word) => word.startsWith(term))) return sum + 2;
+            const set = (bigrams ??= new Set(list.flatMap(grams)));
+            return sum + pairs[i].filter((pair) => set.has(pair)).length / pairs[i].length;
+          }, 0);
           return {
             id: row.id,
             text,
