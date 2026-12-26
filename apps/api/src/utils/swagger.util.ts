@@ -1,3 +1,4 @@
+import { addServicePaths } from "../domains/services/openapi";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { SwaggerCaseInsensitiveFilterPlugin } from "@usex/utils";
 // Constants
@@ -9,6 +10,7 @@ export function initSwagger(app: NestFastifyApplication) {
   // Enable swagger
   const config = new DocumentBuilder()
     .setTitle("Sync Store API")
+    .addBearerAuth()
     .setDescription("API for managing Sync Store operations")
     .setVersion(version)
     .addApiKey({ type: "apiKey", name: "x-api-key", in: "header" }, "api-key")
@@ -16,6 +18,7 @@ export function initSwagger(app: NestFastifyApplication) {
     .addApiKey({ type: "apiKey", name: "x-instance-id", in: "header" }, "instance-id")
     .build();
   const document = SwaggerModule.createDocument(app, config);
+  addServicePaths(document);
 
   // Serve Swagger UI
   // Note: The SwaggerCaseInsensitiveFilterPlugin is used to handle case-insensitive filtering of
