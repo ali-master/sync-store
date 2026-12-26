@@ -17,6 +17,8 @@ Service catalog mutations record start and outcome, the authenticated actor, SSO
 
 Set `AUDIT_ARCHIVE_BUCKET` to a dedicated bucket with Object Lock and default retention already enabled. Each export writes a verified segment under an owner-specific path and refuses to overwrite an existing object. Independently validate the bucket retention policy and archive regularly to detect truncation.
 
+Set `AUDIT_RETENTION_DAYS` explicitly between 1 and 3650 before exporting. This requests COMPLIANCE retention for that duration. Test with disposable storage first. Configure `AUDIT_ARCHIVE_ENDPOINT` for an S3-compatible service. Pass a durable checkpoint to `forwardAudit(client, checkpoint, deliver)` and persist the new checkpoint after delivery. Use the event digest to deduplicate SIEM retries.
+
 ## Operations
 
 Open **Dashboard → Services → Audit**. These settings apply across the project. Use `default` as the namespace. Review the JSON before submitting changes.

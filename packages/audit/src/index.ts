@@ -15,3 +15,22 @@ export function audit(options: ServerStorageOptions) {
       client.adminService<{ key: string; next: number }>(namespace, "audit", "archive", input),
   };
 }
+
+/** Forward a verified segment. Persist the returned checkpoint only after the sink acknowledges it. */
+export async function forwardAudit(
+  client: ReturnType<typeof audit>,
+  checkpoint: { seq: number; digest: string },
+  deliver: (event: Page["entries"][number]) => Promise<void>,
+) {
+  const page = await client.verify({ after: checkpoint.seq });
+  let previous = checkpoint.digest,
+    seq = checkpoint.seq;
+  for (const entry of page.entries) {
+    if (entry.previous !== previous || entry.seq !== ++seq)
+      throw new Error("Discontinuous audit log");
+    previous = entry.digest;
+  }
+  if (page.digest !== previous || page.next !== seq) throw new Error("Invalid audit checkpoint");
+  for (const entry of page.entries) await deliver(entry);
+  return { seq, digest: previous, more: page.more };
+}

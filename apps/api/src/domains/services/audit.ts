@@ -108,10 +108,14 @@ export const audit = {
     async (ctx, v) => {
       const Bucket = process.env.AUDIT_ARCHIVE_BUCKET;
       if (!Bucket) throw new ServiceUnavailableException("Configure the audit archive");
+      const days = Number(process.env.AUDIT_RETENTION_DAYS);
+      if (!Number.isSafeInteger(days) || days < 1 || days > 3650)
+        throw new ServiceUnavailableException("Set AUDIT_RETENTION_DAYS between 1 and 3650");
       const data = await segment(ctx, v.after);
       if (!data.entries.length) throw new BadRequestException("Empty segment");
       const Key = digest(ctx.owner) + "/" + v.after + "-" + data.next + "-" + data.digest + ".json";
-      const s3 = new S3Client({});
+      const endpoint = process.env.AUDIT_ARCHIVE_ENDPOINT || undefined;
+      const s3 = new S3Client({ endpoint, forcePathStyle: Boolean(endpoint) });
       try {
         await s3.send(
           new PutObjectCommand({
@@ -120,6 +124,9 @@ export const audit = {
             Body: JSON.stringify(data),
             ContentType: "application/json",
             IfNoneMatch: "*",
+            ChecksumAlgorithm: "SHA256",
+            ObjectLockMode: "COMPLIANCE",
+            ObjectLockRetainUntilDate: new Date(Date.now() + days * 86400000),
           }),
         );
       } finally {
