@@ -140,6 +140,25 @@ export class QueuesService implements OnModuleInit {
     }
     throw new ConflictException("Lease has expired or was already settled");
   }
+  async resolveFailed(owner: string, queue: string, id: string, discard: boolean) {
+    const where = {
+      _id: id,
+      owner,
+      queue: queueName(queue),
+      terminal: true,
+      availableAt: { $lte: new Date() },
+    };
+    const changed = discard
+      ? (await this.jobs.deleteOne(where)).deletedCount
+      : (
+          await this.jobs.updateOne(where, {
+            $set: { attempt: 0, terminal: false, availableAt: new Date() },
+            $unset: { lease: 1 },
+          })
+        ).modifiedCount;
+    if (!changed) throw new ConflictException("Job is not in the failed queue");
+    return { id, discarded: discard };
+  }
   async failed(owner: string, queue: string) {
     const rows = await this.jobs
       .find(
