@@ -411,6 +411,17 @@
         "typescript": "^7.1.2",
       },
     },
+    "packages/resilience": {
+      "name": "@usex/resilience",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/scheduler": {
       "name": "@usex/scheduler",
       "version": "0.1.0",
@@ -1808,6 +1819,8 @@
     "@usex/rate-limiter": ["@usex/rate-limiter@workspace:packages/rate-limiter"],
 
     "@usex/regions": ["@usex/regions@workspace:packages/regions"],
+
+    "@usex/resilience": ["@usex/resilience@workspace:packages/resilience"],
 
     "@usex/scheduler": ["@usex/scheduler@workspace:packages/scheduler"],
 

@@ -21,6 +21,7 @@
     "guides/version-control",
     "guides/governance",
     "guides/telemetry",
+    "guides/resilience",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",
