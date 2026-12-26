@@ -1,3 +1,7 @@
+import { locksService } from "./locks";
 import { cache } from "./cache";
 import type { Operation } from "./operation";
-export const services: Record<string, Record<string, Operation>> = { cache };
+export const services: Record<string, Record<string, Operation>> = {
+  locks: locksService,
+  cache,
+};
