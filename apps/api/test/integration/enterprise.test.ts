@@ -52,3 +52,26 @@ scenario("identity", async ({ database }, call) => {
     else process.env.SCIM_TOKEN = token;
   }
 });
+
+import { secretAccess } from "../../src/domains/services/secrets";
+import { installValueKeys } from "../../src/modules/db/value-cipher";
+scenario("secrets", async (ctx, call) => {
+  const rotation = { name: "test", version: 0, seconds: 120 };
+  await expect(call("rotate", rotation)).rejects.toThrow("encryption");
+  await installValueKeys(
+    { default: { active: "one", keys: { one: { keyArn: "test", wrapped: "stub" } } } },
+    async () => crypto.getRandomValues(new Uint8Array(32)),
+  );
+  try {
+    await secretAccess.put.run(ctx, { ...rotation, value: "sensitive" });
+    const lease = (await secretAccess.lease.run(ctx, { name: "test" })) as { token: string };
+    const input = { name: "test", token: lease.token };
+    await expect(secretAccess.redeem.run({ ...ctx, namespace: "other" }, input)).rejects.toThrow();
+    expect(await secretAccess.redeem.run(ctx, input)).toEqual({ version: 1, value: "sensitive" });
+    await expect(secretAccess.redeem.run(ctx, input)).rejects.toThrow();
+    expect(JSON.stringify(await call("history", { name: "test" }))).not.toContain("cipher");
+    expect((await call("accesses", { name: "test" })).length).toBe(1);
+  } finally {
+    await installValueKeys({}, async () => new Uint8Array(32));
+  }
+});

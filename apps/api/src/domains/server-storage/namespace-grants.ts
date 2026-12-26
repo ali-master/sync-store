@@ -15,6 +15,8 @@ export const dataScopes = [
   "dead-letters:write",
   "dead-letters:read",
   "flags:write",
+  "secrets:read",
+  "secrets:write",
   "flags:read",
   "scheduler:write",
   "scheduler:read",

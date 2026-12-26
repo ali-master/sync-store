@@ -1,3 +1,4 @@
+import { secretAccess } from "./secrets";
 import { ensureFlagIndexes } from "./flag-versions";
 import { ProjectBackupsService } from "../project-backups/project-backups.service";
 import { dispatchSchedule } from "./scheduler";
@@ -83,6 +84,15 @@ export class ServiceOperations {
     await evaluateAlerts(this.database);
   }
   async onModuleInit() {
+    await this.database.native
+      .collection("secret_versions")
+      .createIndex({ owner: 1, namespace: 1, name: 1, version: -1 }, { unique: true });
+    await this.database.native
+      .collection("secret_access")
+      .createIndex({ owner: 1, namespace: 1, name: 1, at: -1 });
+    await this.database.native
+      .collection("secret_leases")
+      .createIndex({ expires: 1 }, { expireAfterSeconds: 0 });
     await this.database.native.collection("service_directory").createIndex({ kind: 1, _id: 1 });
     await this.database.native
       .collection("service_alerts")
@@ -184,7 +194,10 @@ export class ServicesController {
     @Param("action") action: string,
     @Body() body: unknown,
   ) {
-    const op = lookup(service, action);
+    const op =
+      service === "secrets" && Object.hasOwn(secretAccess, action)
+        ? secretAccess[action as keyof typeof secretAccess]
+        : lookup(service, action);
     if (op.scope.startsWith("admin:")) throw new ForbiddenException();
     await this.keys.authorize(req, op.scope);
     return this.ops.execute(req, namespace, op, body);

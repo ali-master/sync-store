@@ -38,6 +38,8 @@ const storageScopes = [
   ["webhooks:write", "Webhooks · write"],
   ["scheduler:read", "Scheduler · read"],
   ["scheduler:write", "Scheduler · write"],
+  ["secrets:read", "Secrets · redeem"],
+  ["secrets:write", "Secrets · import"],
   ["flags:read", "Flags · read"],
   ["flags:write", "Flags · write"],
   ["dead-letters:read", "Dead-letters · read"],
