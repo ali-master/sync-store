@@ -50,12 +50,28 @@ export async function enqueueHooks(
 export async function deliverHook(db: Db) {
   if (!targets.length) return;
   const table = deliveries(db);
+  const due = await table
+    .find({ due: { $lte: new Date() } }, { projection: { _id: 1 } })
+    .sort({ due: 1 })
+    .limit(8)
+    .toArray();
+  await Promise.all(due.map(({ _id }) => sendDelivery(table, _id)));
+}
+async function sendDelivery(table: ReturnType<typeof deliveries>, _id: string) {
   const row = await table.findOneAndUpdate(
-    { due: { $lte: new Date() }, attempt: { $lt: 5 } },
+    { _id, due: { $lte: new Date() } },
     { $inc: { attempt: 1 }, $set: { due: new Date(Date.now() + 30000), state: "sending" } },
     { sort: { due: 1 }, returnDocument: "after" },
   );
   if (!row) return;
+  // A worker may have died during the final send. Never issue a sixth request.
+  if (row.attempt > 5) {
+    await table.updateOne(
+      { _id, attempt: row.attempt },
+      { $set: { state: "failed", attempt: 5 }, $unset: { due: 1 } },
+    );
+    return;
+  }
   const target = targets.find(
     (t) => t.name === row.namespace && JSON.stringify([t.tenant, t.project]) === row.owner,
   );
@@ -86,7 +102,7 @@ export async function deliverHook(db: Db) {
   const ok = status >= 200 && status < 300;
   const retry = !ok && row.attempt < 5;
   await table.updateOne(
-    { _id: row._id, attempt: row.attempt },
+    { _id: row._id, attempt: row.attempt, state: "sending", due: row.due },
     {
       $set: {
         status,

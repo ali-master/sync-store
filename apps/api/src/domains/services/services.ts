@@ -27,6 +27,7 @@ import {
 import { ApiKeyGuard } from "../sync-storage/guards/api-key.guard";
 import { QueuesService } from "../queues/queues.service";
 import { McpAccess } from "../mcp/mcp-access";
+import { recovery } from "./recovery";
 import { services } from "./catalog";
 import { identifier, type Operation } from "./operation";
 
@@ -52,13 +53,29 @@ export class ServiceOperations {
     private queues: QueuesService,
     private backups: ProjectBackupsService,
   ) {}
+  private delivering = false;
+  private scheduling = false;
   @Interval(500)
   async sendWebhook() {
-    await deliverHook(this.database.native);
+    if (this.delivering) return;
+    this.delivering = true;
+    try {
+      await deliverHook(this.database.native);
+    } finally {
+      this.delivering = false;
+    }
   }
   @Interval(1000)
   async schedule() {
-    await dispatchSchedule(this.database, this.queues);
+    if (this.scheduling) return;
+    this.scheduling = true;
+    try {
+      for (let count = 0; count < 32; count++) {
+        if (!(await dispatchSchedule(this.database, this.queues))) break;
+      }
+    } finally {
+      this.scheduling = false;
+    }
   }
   @Cron("5 */5 * * * *")
   async alert() {
@@ -116,7 +133,11 @@ export class ServiceOperations {
   async execute(req: StoragePrincipal, namespace: string, op: Operation, body: unknown) {
     if (!identifier.safeParse(namespace).success) throw new NotFoundException("Invalid namespace");
     if (op.read ? !req.apiKey.canRead : !req.apiKey.canWrite) throw new ForbiddenException();
-    if (op.scope.startsWith("admin:")) unrestricted(req);
+    if (op.scope.startsWith("admin:")) {
+      unrestricted(req);
+      if ((op === recovery.preview || op === recovery.restore) && !req.apiKey.canRead)
+        throw new ForbiddenException("Recovery requires read and write permissions");
+    }
     return op.run(
       {
         database: this.database,

@@ -252,8 +252,17 @@ export class McpAudit {
     const actor = req?.mcpPrincipal ?? req?.raw?.mcpPrincipal;
     if (!actor) throw new ForbiddenException("Missing MCP principal");
     return defer(() =>
-      this.control.run(actor, m.getName()!, m.getKind()!, m.getInput(), () =>
-        lastValueFrom(next.handle()),
+      this.control.run(
+        actor,
+        m.getName()!,
+        m.getKind()!,
+        {
+          arguments: m.getInput(),
+          userId: req.headers?.["x-user-id"],
+          branch: req.headers?.["x-branch"] ?? "main",
+          instanceId: req.headers?.["x-instance-id"],
+        },
+        () => lastValueFrom(next.handle()),
       ),
     );
   }

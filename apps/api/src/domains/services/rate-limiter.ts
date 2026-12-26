@@ -1,4 +1,5 @@
 import { HttpException, Injectable } from "@nestjs/common";
+import { MemoryStorageAdapter } from "@usex/nest-shield/storage";
 import { RateLimitService } from "@usex/nest-shield/services";
 import { createHash } from "node:crypto";
 import * as z from "zod";
@@ -37,8 +38,8 @@ export class ProjectLimits {
   // Only the services entry point is compatible with Nest 12. MongoDB enforces shared limits.
   private shield = new RateLimitService(
     { storage: { type: "memory" } },
-    {} as ConstructorParameters<typeof RateLimitService>[1],
-    { increment: () => {} } as ConstructorParameters<typeof RateLimitService>[2],
+    new MemoryStorageAdapter({ checkperiod: 0 }),
+    { increment() {}, decrement() {}, gauge() {}, histogram() {}, summary() {} },
   );
   constructor(@InjectDatabase() private db: Database) {}
   async check(owner: string, subjects: Partial<Record<Rule["dimension"], string>>) {

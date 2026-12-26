@@ -56,6 +56,7 @@ export async function dispatchSchedule(db: Database, queues: QueuesService) {
       { session },
     );
   });
+  return true;
 }
 export const scheduler = {
   list: operation(
