@@ -1,3 +1,4 @@
+import { languages } from "./languages";
 import { emulator } from "./emulator";
 import { infra } from "./infra";
 import { cli } from "./cli";
@@ -76,4 +77,5 @@ export const services: Record<string, Record<string, Operation>> = {
   cli: cli,
   infra: infra,
   emulator: emulator,
+  languages: languages,
 };

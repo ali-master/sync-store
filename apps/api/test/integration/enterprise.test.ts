@@ -324,3 +324,12 @@ scenario("emulator", async (ctx, call) => {
   expect((await call("validate", await call("fixture", {}))).jobs).toBe(1);
   expect(await ctx.database.native.collection("kv_entries").countDocuments()).toBe(0);
 });
+
+scenario("languages", async (_, call) => {
+  const path = (await call("contract", { name: "Call_database_list" })).path;
+  for (const language of ["python", "go", "rust", "php", "java", "csharp", "dart", "swift"]) {
+    const { source } = await call("generate", { language });
+    expect(source).toContain(path);
+    expect(source).not.toContain("/permissions/");
+  }
+});
