@@ -199,3 +199,19 @@ scenario("vector", async (_, call) => {
   expect((await call("nearest", { ...q, limit: 1, model: "v2" })).items).toHaveLength(0);
   await expect(call("nearest", { ...q, limit: 1, vector: [0, 0] })).rejects.toThrow("Zero");
 });
+
+scenario("version-control", async (_, call) => {
+  await call("branch", { branch: "release" });
+  const resources = { "flags/demo": true, "kv/theme": "dark" };
+  const { tip } = await call("commit", {
+    branch: "release",
+    resources,
+    message: "test",
+    expected: "root",
+  });
+  const pr = { branch: "release", source: tip, target: "root" };
+  expect(await call("diff", pr)).toHaveLength(2);
+  await expect(call("merge", pr)).rejects.toThrow("reviewer");
+  await call("merge", pr, { actor: "reviewer" });
+  expect((await call("checkout", { branch: "main" })).resources).toEqual(resources);
+});

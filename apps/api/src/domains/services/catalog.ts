@@ -1,3 +1,4 @@
+import { version_control } from "./version-control";
 import { vector } from "./vector";
 import { search } from "./search";
 import { database } from "./database";
@@ -56,4 +57,5 @@ export const services: Record<string, Record<string, Operation>> = {
   database: database,
   search: search,
   vector: vector,
+  "version-control": version_control,
 };
