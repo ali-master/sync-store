@@ -1,4 +1,4 @@
-import { createLocalJWKSet, jwtVerify } from "jose";
+import { createLocalJWKSet, createRemoteJWKSet, jwtVerify } from "jose";
 import { TLSSocket } from "node:tls";
 import { randomUUID } from "node:crypto";
 import { ForbiddenException, UnauthorizedException } from "@nestjs/common";
@@ -26,15 +26,26 @@ async function parent(db: Context["database"], b: Binding) {
     throw new ForbiddenException("Dedicated project key required");
   return record;
 }
-const keys = process.env.WORKLOAD_JWKS
-  ? createLocalJWKSet(JSON.parse(process.env.WORKLOAD_JWKS))
-  : undefined;
+function issuerKeys() {
+  const local = process.env.WORKLOAD_JWKS;
+  const remote = process.env.WORKLOAD_JWKS_URL;
+  if (!remote) return local ? createLocalJWKSet(JSON.parse(local)) : undefined;
+  const url = new URL(remote);
+  if (local || url.protocol !== "https:" || url.username || url.password || url.hash)
+    throw new Error("Configure exactly one trusted workload key source over HTTPS");
+  return createRemoteJWKSet(url, {
+    timeoutDuration: 3000,
+    cooldownDuration: 30000,
+    cacheMaxAge: 300000,
+  });
+}
+const keys = issuerKeys();
 export async function verifyWorkload(
   token: string,
   subject: string,
   issuer: string,
   audience: string,
-  jwks: ReturnType<typeof createLocalJWKSet>,
+  jwks: NonNullable<ReturnType<typeof issuerKeys>>,
 ) {
   await jwtVerify(token, jwks, {
     issuer,

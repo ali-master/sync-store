@@ -14,6 +14,8 @@ Supply `WORKLOAD_ISSUER`, `WORKLOAD_AUDIENCE` and `WORKLOAD_JWKS` as a pinned pu
 
 For SPIFFE use `workloadKey(bindingId)` over directly authenticated mTLS. Set `SYNC_TLS_CERT`, `SYNC_TLS_KEY` and `SYNC_CLIENT_CA` to the server chain, server private key and client trust bundle file paths. This makes the whole listener require client certificates over TLS 1.3. Use a dedicated API replica for workloads. Clients must present a certificate issued by the configured CA. The only SAN must be the configured SPIFFE URI. Proxy headers are ignored. The default HTTP listener cannot accept this mode.
 
+For issuer key rotation set `WORKLOAD_JWKS_URL` to the trusted HTTPS key set instead of `WORKLOAD_JWKS`. The verifier caches the set for five minutes and limits unknown-key refreshes to once every 30 seconds. Set the issuer and audience explicitly. Kubernetes projected tokens need a matching audience and a subject such as `system:serviceaccount:demo:app`.
+
 ## Operations
 
 Open **Dashboard → Services → Workload Identity**. These settings apply across the project. Use `default` as the namespace. Review the JSON before submitting changes.
