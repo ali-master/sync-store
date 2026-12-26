@@ -350,7 +350,10 @@ scenario("languages", async (_, call) => {
 
 scenario("frameworks", async (_, call) => {
   expect((await call("setup", { framework: "nestjs" })).server).toBe(true);
-  expect((await call("setup", { framework: "vue" })).server).toBe(false);
+  expect(await call("setup", { framework: "vue" })).toMatchObject({
+    server: false,
+    install: "bun add '@usex/vue@workspace:*' '@usex/sync-store@workspace:*'",
+  });
 });
 
 scenario("memory", async (_, call) => {

@@ -22,7 +22,7 @@ export const frameworks = {
       return {
         package: "@usex/" + v.framework,
         server,
-        install: "bun add @usex/" + v.framework + " @usex/sync-store",
+        install: "bun add '@usex/" + v.framework + "@workspace:*' '@usex/sync-store@workspace:*'",
         credential: server ? "Server key only" : "Delegated browser session",
         endpoint: "/my-app/sync-session",
       };

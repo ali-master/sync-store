@@ -56,8 +56,8 @@ export function PackageDirectory({ serverUrl }: { serverUrl: string }) {
       <CardHeader>
         <CardTitle as="h2">Enterprise packages</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Choose a service to see its server package. Use a scoped key for data and a separate
-          administrator credential for management.
+          Run the install command inside an app in this Bun workspace. Use a scoped key for data and
+          a separate administrator credential for management.
         </p>
       </CardHeader>
       <CardContent className="grid gap-5 lg:grid-cols-[minmax(14rem,1fr)_2fr]">
@@ -107,10 +107,10 @@ export function PackageDirectory({ serverUrl }: { serverUrl: string }) {
               {packageName(names)}
             </span>
             <CodeBlock
-              filename="Install"
+              filename="Workspace install"
               language="bash"
               showLineNumbers={false}
-              code={"npm install " + packageName(names)}
+              code={"bun add '" + packageName(names) + "@workspace:*'"}
             />
             {code?.name === names && code.source ? (
               <CodeBlock
