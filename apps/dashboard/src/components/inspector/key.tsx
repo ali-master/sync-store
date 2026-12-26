@@ -41,6 +41,8 @@ const storageScopes = [
   ["secrets:read", "Secrets · redeem"],
   ["secrets:write", "Secrets · import"],
   ["edge:read", "Edge · read"],
+  ["database:read", "Database · read"],
+  ["database:write", "Database · write"],
   ["flags:read", "Flags · read"],
   ["flags:write", "Flags · write"],
   ["dead-letters:read", "Dead-letters · read"],

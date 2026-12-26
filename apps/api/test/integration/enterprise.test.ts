@@ -175,3 +175,13 @@ scenario("cdc", async (ctx, call) => {
   await call("ack", { consumer, batch: pending.batch });
   expect((await call("poll", { consumer })).events).toEqual([]);
 });
+
+scenario("database", async (_, call) => {
+  const row = { id: "new", tag: "demo", version: 0, value: { stock: 2 } };
+  await call("put", row);
+  await expect(call("put", row)).rejects.toThrow();
+  const { items, next } = await call("list", { after: 0, tag: "demo" });
+  expect(items[0].value).toEqual(row.value);
+  expect((await call("list", { after: next })).items).toHaveLength(0);
+  expect((await call("count", { tag: "demo" }, { actor: "other" })).count).toBe(0);
+});

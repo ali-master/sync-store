@@ -91,6 +91,12 @@ export class ServiceOperations {
   }
   async onModuleInit() {
     await this.database.native
+      .collection("service_documents")
+      .createIndexes([
+        { key: { partition: 1, seq: 1 }, unique: true },
+        { key: { partition: 1, tag: 1, seq: 1 } },
+      ]);
+    await this.database.native
       .collection("audit_ledger")
       .createIndex({ owner: 1, seq: 1 }, { unique: true });
     await this.database.native
