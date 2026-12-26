@@ -490,6 +490,17 @@
         "typescript": "^7.1.2",
       },
     },
+    "packages/workflows": {
+      "name": "@usex/workflows",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/workload-identity": {
       "name": "@usex/workload-identity",
       "version": "0.1.0",
@@ -1733,6 +1744,8 @@
     "@usex/utils": ["@usex/utils@workspace:packages/utils"],
 
     "@usex/webhooks": ["@usex/webhooks@workspace:packages/webhooks"],
+
+    "@usex/workflows": ["@usex/workflows@workspace:packages/workflows"],
 
     "@usex/workload-identity": ["@usex/workload-identity@workspace:packages/workload-identity"],
 

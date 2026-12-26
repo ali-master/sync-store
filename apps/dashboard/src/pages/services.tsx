@@ -19,6 +19,7 @@ type Service = { name: string; actions: Action[] };
 type Params = Record<string, unknown>;
 type Draft = { action: string; params: Params };
 const hints: Record<string, string> = {
+  workflows: "Workflow namespace",
   transactions: "Transaction namespace",
   edge: "KV namespace",
   regions: "Replica set",
@@ -214,6 +215,69 @@ function Operation({
   });
   return (
     <div className="grid min-w-0 gap-4">
+      {name === "workflows" &&
+        action.action === "start" &&
+        raw === undefined &&
+        Array.isArray(values.steps) && (
+          <ol className="grid gap-2 sm:grid-cols-2">
+            {values.steps.map((step, i) => (
+              <li className="rounded-xl border p-3" key={i}>
+                <div className="text-xs text-muted-foreground">Step {i + 1}</div>
+                <Input
+                  aria-label={"Step " + (i + 1)}
+                  value={String(step?.name ?? "")}
+                  onChange={(name) =>
+                    set(
+                      "steps",
+                      (values.steps as Params[]).map((s, j) => (j === i ? { ...s, name } : s)),
+                    )
+                  }
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  aria-pressed={!!step?.approval}
+                  onClick={() =>
+                    set(
+                      "steps",
+                      (values.steps as Params[]).map((s, j) =>
+                        j === i ? { ...s, approval: !s?.approval } : s,
+                      ),
+                    )
+                  }
+                >
+                  {step?.approval ? "Requires approval" : "Worker task"}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() =>
+                    set(
+                      "steps",
+                      (values.steps as Params[]).filter((_, j) => j !== i),
+                    )
+                  }
+                >
+                  Remove
+                </Button>
+              </li>
+            ))}
+            <li>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  set("steps", [
+                    ...(values.steps as Params[]),
+                    { name: "step", approval: false, attempts: 3 },
+                  ])
+                }
+              >
+                Add step
+              </Button>
+            </li>
+          </ol>
+        )}
       <p className="text-sm">{action.description}</p>
       <code className="text-xs text-muted-foreground">
         {name === "agents" && !action.read
