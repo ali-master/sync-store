@@ -184,6 +184,17 @@
         "vite": "^8.4.6",
       },
     },
+    "packages/angular": {
+      "name": "@usex/angular",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/audit": {
       "name": "@usex/audit",
       "version": "0.1.0",
@@ -337,6 +348,17 @@
         "typescript": "^7.1.2",
       },
     },
+    "packages/fastify": {
+      "name": "@usex/fastify",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/flags": {
       "name": "@usex/flags",
       "version": "0.1.0",
@@ -361,6 +383,17 @@
     },
     "packages/governance": {
       "name": "@usex/governance",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
+    "packages/hono": {
+      "name": "@usex/hono",
       "version": "0.1.0",
       "dependencies": {
         "@usex/sync-store": "workspace:*",
@@ -437,6 +470,39 @@
         "typescript": "^7.1.2",
       },
     },
+    "packages/nestjs": {
+      "name": "@usex/nestjs",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
+    "packages/nextjs": {
+      "name": "@usex/nextjs",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
+    "packages/nuxt": {
+      "name": "@usex/nuxt",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/permissions": {
       "name": "@usex/permissions",
       "version": "0.1.0",
@@ -486,6 +552,17 @@
       "version": "0.1.0",
       "dependencies": {
         "@usex/sync-store": "^0.5.0",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
+    "packages/react-native": {
+      "name": "@usex/react-native",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
       },
       "devDependencies": {
         "@usex/tsconfig": "workspace:*",
@@ -580,6 +657,17 @@
         "typescript": "^7.1.2",
       },
     },
+    "packages/svelte": {
+      "name": "@usex/svelte",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/telemetry": {
       "name": "@usex/telemetry",
       "version": "0.1.0",
@@ -651,6 +739,17 @@
     },
     "packages/version-control": {
       "name": "@usex/version-control",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
+    "packages/vue": {
+      "name": "@usex/vue",
       "version": "0.1.0",
       "dependencies": {
         "@usex/sync-store": "workspace:*",
@@ -1866,6 +1965,8 @@
 
     "@ungap/structured-clone": ["@ungap/structured-clone@1.3.0", "", {}, "sha512-WmoN8qaIAo7WTYWbAZuG8PYEhn5fkz7dZrqTBZ7dtt//lL2Gwms1IcnQ5yHqjDfX8Ft5j4YzDM23f87zBfDe9g=="],
 
+    "@usex/angular": ["@usex/angular@workspace:packages/angular"],
+
     "@usex/api": ["@usex/api@workspace:apps/api"],
 
     "@usex/audit": ["@usex/audit@workspace:packages/audit"],
@@ -1894,11 +1995,15 @@
 
     "@usex/emulator": ["@usex/emulator@workspace:packages/emulator"],
 
+    "@usex/fastify": ["@usex/fastify@workspace:packages/fastify"],
+
     "@usex/flags": ["@usex/flags@workspace:packages/flags"],
 
     "@usex/frameworks": ["@usex/frameworks@workspace:packages/frameworks"],
 
     "@usex/governance": ["@usex/governance@workspace:packages/governance"],
+
+    "@usex/hono": ["@usex/hono@workspace:packages/hono"],
 
     "@usex/identity": ["@usex/identity@workspace:packages/identity"],
 
@@ -1914,6 +2019,12 @@
 
     "@usex/nest-shield": ["@usex/nest-shield@1.0.0", "", { "dependencies": { "@nestjs/platform-express": "^11.1.27", "@nestjs/platform-fastify": "^11.1.27", "ioredis": "^5.11.1", "memjs": "^1.3.2", "node-cache": "^5.1.2", "opossum": "^9.0.0", "rate-limiter-flexible": "^11.2.0", "uuid": "^14.0.0" }, "optionalDependencies": { "@nestjs/event-emitter": "^3.1.0", "@nestjs/schedule": "^6.1.3", "@nestjs/swagger": "^11.4.4", "@nestjs/websockets": "^11.1.27", "socket.io": "^4.8.3" }, "peerDependencies": { "@nestjs/common": "^10.0.0 || ^11.0.0", "@nestjs/core": "^10.0.0 || ^11.0.0", "reflect-metadata": "^0.1.13 || ^0.2.0", "rxjs": "^7.2.0" }, "hasInstallScript": true }, "sha512-qqk19S6w9JfHO1BUt9G3rDHM1crPsP5dkubWQG0huHjPZJRodgyU7YzWt9hR6qzSagooXkfZclr7cSPsB393yQ=="],
 
+    "@usex/nestjs": ["@usex/nestjs@workspace:packages/nestjs"],
+
+    "@usex/nextjs": ["@usex/nextjs@workspace:packages/nextjs"],
+
+    "@usex/nuxt": ["@usex/nuxt@workspace:packages/nuxt"],
+
     "@usex/permissions": ["@usex/permissions@workspace:packages/permissions"],
 
     "@usex/presence": ["@usex/presence@workspace:packages/presence"],
@@ -1925,6 +2036,8 @@
     "@usex/queues": ["@usex/queues@workspace:packages/queues"],
 
     "@usex/rate-limiter": ["@usex/rate-limiter@workspace:packages/rate-limiter"],
+
+    "@usex/react-native": ["@usex/react-native@workspace:packages/react-native"],
 
     "@usex/regions": ["@usex/regions@workspace:packages/regions"],
 
@@ -1942,6 +2055,8 @@
 
     "@usex/storage": ["@usex/storage@workspace:packages/storage"],
 
+    "@usex/svelte": ["@usex/svelte@workspace:packages/svelte"],
+
     "@usex/sync-store": ["@usex/sync-store@workspace:packages/client-sdk"],
 
     "@usex/telemetry": ["@usex/telemetry@workspace:packages/telemetry"],
@@ -1955,6 +2070,8 @@
     "@usex/vector": ["@usex/vector@workspace:packages/vector"],
 
     "@usex/version-control": ["@usex/version-control@workspace:packages/version-control"],
+
+    "@usex/vue": ["@usex/vue@workspace:packages/vue"],
 
     "@usex/webhooks": ["@usex/webhooks@workspace:packages/webhooks"],
 
