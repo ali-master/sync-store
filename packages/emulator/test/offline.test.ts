@@ -16,3 +16,14 @@ test("offline faults, one-shot failures and isolated snapshots", () => {
   expect(restored.receive("jobs")).toBe(1);
   expect(restored.update("sum", (n) => Number(n) + 1)).toBe(6);
 });
+test("restoring fixtures does not retain previous keys or share references", () => {
+  const app = createEmulator();
+  app.put("old", true);
+  const fixture = { kv: [], queues: [["new", [1]] as [string, number[]]], objects: [] };
+  app.restore(fixture);
+  fixture.queues[0][1].push(2);
+  expect(app.get("old")).toBeUndefined();
+  expect(app.receive("new")).toBe(1);
+  expect(app.receive("new")).toBeUndefined();
+  expect(() => app.failNext(-1)).toThrow();
+});

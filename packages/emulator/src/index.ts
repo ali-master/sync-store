@@ -37,7 +37,22 @@ export function createEmulator(seed: Snapshot = { kv: [], queues: [], objects: [
       offline = value;
     },
     failNext(count = 1) {
+      if (!Number.isSafeInteger(count) || count < 0) throw new RangeError("Invalid failure count");
       failures = count;
+    },
+    restore(snapshot: Snapshot) {
+      const copy = structuredClone(snapshot);
+      const nextKV = new Map(copy.kv),
+        nextQueues = new Map(copy.queues),
+        nextObjects = new Map(copy.objects);
+      if ([...nextQueues.values()].some((q) => !Array.isArray(q)))
+        throw new TypeError("Invalid queue");
+      kv.clear();
+      queues.clear();
+      objects.clear();
+      for (const [key, value] of nextKV) kv.set(key, value);
+      for (const [key, value] of nextQueues) queues.set(key, value);
+      for (const [key, value] of nextObjects) objects.set(key, value);
     },
     get(key: string) {
       check();
