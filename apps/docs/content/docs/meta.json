@@ -33,6 +33,7 @@
     "guides/rate-limiter",
     "guides/schema",
     "guides/agents",
+    "guides/storage",
     "guides/queues",
     "guides/idempotency",
     "guides/multi-tenancy",

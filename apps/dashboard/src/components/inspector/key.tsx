@@ -45,6 +45,8 @@ const storageScopes = [
   ["rate-limiter:write", "Rate-limiter · write"],
   ["schema:read", "Schema · read"],
   ["schema:write", "Schema · write"],
+  ["storage:read", "Storage · read"],
+  ["storage:write", "Storage · write"],
   ["queue:consume", "Consume queue messages"],
 ] as const;
 
