@@ -9,7 +9,7 @@ const targets = z
       tenant: z.string().nullable(),
       project: z.string(),
       name: z.string().regex(/^[\w-]{1,64}$/),
-      url: z.httpsUrl(),
+      url: z.url({ protocol: /^https$/ }),
       secret: z.string().min(32),
     }),
   )
