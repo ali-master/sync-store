@@ -19,6 +19,7 @@ type Service = { name: string; actions: Action[] };
 type Params = Record<string, unknown>;
 type Draft = { action: string; params: Params };
 const hints: Record<string, string> = {
+  "plugin-sdk": "Plugin registry",
   memory: "Agent workspace",
   languages: "Client namespace",
   governance: "Document collection",

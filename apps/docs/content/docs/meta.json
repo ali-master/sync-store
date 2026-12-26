@@ -33,6 +33,7 @@
     "guides/memory",
     "guides/mcp-gateway",
     "guides/billing",
+    "guides/plugin-sdk",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",

@@ -547,6 +547,17 @@
         "typescript": "^7.1.2",
       },
     },
+    "packages/plugin-sdk": {
+      "name": "@usex/plugin-sdk",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/presence": {
       "name": "@usex/presence",
       "version": "0.1.0",
@@ -2065,6 +2076,8 @@
     "@usex/nuxt": ["@usex/nuxt@workspace:packages/nuxt"],
 
     "@usex/permissions": ["@usex/permissions@workspace:packages/permissions"],
+
+    "@usex/plugin-sdk": ["@usex/plugin-sdk@workspace:packages/plugin-sdk"],
 
     "@usex/presence": ["@usex/presence@workspace:packages/presence"],
 
