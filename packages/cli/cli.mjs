@@ -2,6 +2,8 @@
 import { ServerStorageClient } from "@usex/sync-store/server";
 import { parseArgs } from "node:util";
 import { readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { cli } from "./dist/index.mjs";
 async function main() {
   const {
@@ -25,13 +27,14 @@ async function main() {
   if (!/^[a-zA-Z0-9_]+$/.test(values.profile)) throw Error("Invalid profile");
   if (cmd === "init")
     return writeFileSync(
-      "sync-store.json",
+      join(homedir(), ".sync-store.json"),
       JSON.stringify({ default: { serverUrl: "http://localhost:3000" } }, null, 2) + "\n",
       { flag: "wx", mode: 0o600 },
     );
   const serverUrl =
     process.env.SYNC_STORE_URL ??
-    JSON.parse(readFileSync("sync-store.json", "utf8"))[values.profile]?.serverUrl;
+    JSON.parse(readFileSync(join(homedir(), ".sync-store.json"), "utf8"))[values.profile]
+      ?.serverUrl;
   const apiKey =
     process.env["SYNC_STORE_KEY_" + values.profile.toUpperCase()] ?? process.env.SYNC_STORE_KEY;
   const options = { serverUrl, apiKey };
