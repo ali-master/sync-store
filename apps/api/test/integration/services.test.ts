@@ -71,6 +71,7 @@ describe.skipIf(!base || !database)("Project services over HTTP", () => {
         .collection(name)
         .deleteMany({ owner: { $in: [owner, JSON.stringify([other, "default"])] } });
     for (const name of [
+      "service_permissions",
       "service_locks",
       "channel_sequences",
       "service_schemas",
@@ -112,6 +113,30 @@ describe.skipIf(!base || !database)("Project services over HTTP", () => {
   const control = (path: string, body: unknown = {}, namespace = ns as string) =>
     send("admin/services/" + namespace + "/" + path, body, admin.key);
   const item = { key: "item" };
+  test("a policy change revokes and restores an active key without affecting another tenant", async () => {
+    const list = (secret = client.key) =>
+      request("/api/v1/services/" + ns + "/database/list", { after: 0 }, secret);
+    expect((await list()).ok).toBe(true);
+    const { version } = await control(
+      "permissions/save",
+      {
+        version: 0,
+        policy: { roles: [], bindings: [{ principal: client._id, roles: [] }] },
+      },
+      "default",
+    );
+    try {
+      expect((await list()).status).toBe(403);
+      expect((await list(foreign.key)).ok).toBe(true);
+    } finally {
+      await control(
+        "permissions/save",
+        { version, policy: { roles: [], bindings: [] } },
+        "default",
+      );
+    }
+    expect((await list()).ok).toBe(true);
+  });
   test("catalog exposes only validated operations and protects administrative actions", async () => {
     const groups = await send("admin/services", undefined, admin.key, "GET");
     const enterprise = pages
