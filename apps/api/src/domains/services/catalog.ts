@@ -1,3 +1,4 @@
+import { billing } from "./billing";
 import { mcp_gateway } from "./mcp-gateway";
 import { memory } from "./memory";
 import { frameworks } from "./frameworks";
@@ -84,4 +85,5 @@ export const services: Record<string, Record<string, Operation>> = {
   frameworks: frameworks,
   memory: memory,
   "mcp-gateway": mcp_gateway,
+  billing: billing,
 };

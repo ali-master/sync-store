@@ -357,3 +357,22 @@ scenario("mcp-gateway", async (ctx, call) => {
   await expect(invoke("extra")).rejects.toThrow("budget");
   await admitTool(ctx.database, "other", "agent", "safe");
 });
+
+scenario("billing", async (ctx, call) => {
+  const month = new Date().toISOString().slice(0, 7);
+  await call("subscribe", {
+    month,
+    plan: { name: "test", base: 50, perThousand: 10, included: 10, ceiling: 65 },
+  });
+  await ctx.database.native
+    .collection("operation_metrics")
+    .insertOne({
+      tenantId: "default",
+      project: ctx.project,
+      apiKeyId: "test",
+      httpRequests: 1011,
+      time: new Date(),
+    });
+  expect((await call("estimate", { month })).cents).toBe(65);
+  await expect(call("estimate", { month }, { owner: "other" })).rejects.toThrow();
+});
