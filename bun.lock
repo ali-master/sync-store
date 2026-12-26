@@ -348,6 +348,17 @@
         "typescript": "^7.1.2",
       },
     },
+    "packages/frameworks": {
+      "name": "@usex/frameworks",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/governance": {
       "name": "@usex/governance",
       "version": "0.1.0",
@@ -1884,6 +1895,8 @@
     "@usex/emulator": ["@usex/emulator@workspace:packages/emulator"],
 
     "@usex/flags": ["@usex/flags@workspace:packages/flags"],
+
+    "@usex/frameworks": ["@usex/frameworks@workspace:packages/frameworks"],
 
     "@usex/governance": ["@usex/governance@workspace:packages/governance"],
 

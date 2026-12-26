@@ -38,6 +38,7 @@ const hints: Record<string, string> = {
   recovery: "Source project ID",
 };
 const projectWide = new Set([
+  "frameworks",
   "emulator",
   "infra",
   "cli",

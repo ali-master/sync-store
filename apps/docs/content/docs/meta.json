@@ -29,6 +29,7 @@
     "guides/infra",
     "guides/emulator",
     "guides/languages",
+    "guides/frameworks",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",
