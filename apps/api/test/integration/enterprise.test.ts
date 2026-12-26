@@ -124,3 +124,12 @@ scenario("regions", async (_, call) => {
   expect((await call("merge", record)).applied).toBe(false);
   await expect(call("pull", { key: "x", peer: "external" })).rejects.toThrow();
 });
+
+import { KvService } from "../../src/domains/kv/kv.service";
+scenario("edge", async (ctx, call) => {
+  await new KvService(ctx.database).put(ctx.owner, ctx.namespace, "theme", { value: "dark" });
+  await expect(call("fetch", { key: "theme" })).rejects.toThrow();
+  await call("publish", { keys: ["theme"], fresh: 10, stale: 60 });
+  expect((await call("fetch", { key: "theme" })).value).toBe("dark");
+  await expect(call("fetch", { key: "theme" }, { namespace: "other" })).rejects.toThrow();
+});

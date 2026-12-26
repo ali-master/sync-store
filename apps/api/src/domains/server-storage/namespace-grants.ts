@@ -17,6 +17,7 @@ export const dataScopes = [
   "flags:write",
   "secrets:read",
   "secrets:write",
+  "edge:read",
   "flags:read",
   "scheduler:write",
   "scheduler:read",

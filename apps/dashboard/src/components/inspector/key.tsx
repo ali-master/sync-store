@@ -40,6 +40,7 @@ const storageScopes = [
   ["scheduler:write", "Scheduler · write"],
   ["secrets:read", "Secrets · redeem"],
   ["secrets:write", "Secrets · import"],
+  ["edge:read", "Edge · read"],
   ["flags:read", "Flags · read"],
   ["flags:write", "Flags · write"],
   ["dead-letters:read", "Dead-letters · read"],
