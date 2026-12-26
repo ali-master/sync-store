@@ -149,3 +149,15 @@ scenario("transactions", async (ctx, call) => {
     "reused",
   );
 });
+
+scenario("workflows", async (_, call) => {
+  await call("start", {
+    id: "one",
+    release: "v1",
+    steps: [{ name: "review", approval: true, attempts: 1 }],
+  });
+  const review = { id: "one", version: 1, result: "approve" };
+  await expect(call("advance", review)).rejects.toThrow("review");
+  expect((await call("advance", review, { operator: "other" })).state).toBe("completed");
+  await expect(call("advance", review, { operator: "other" })).rejects.toThrow();
+});
