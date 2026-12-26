@@ -14,6 +14,8 @@ Configure `SERVICE_CONCURRENCY` per project and data operation on each API repli
 
 Use status to inspect the serving replica. Reset only after confirming the downstream has recovered. Admin operations remain available for recovery. Existing distributed quotas remain independent of this in-memory control.
 
+The replica samples heap and CPU pressure at most four times per second. Status reports successful latency and a suggested timeout based on a moving average, clamped to 500–30000 ms. Apply a deadline only where the underlying operation supports cancellation.
+
 ## Operations
 
 Open **Dashboard → Services → Resilience**. These settings apply across the project. Use `default` as the namespace. Review the JSON before submitting changes.

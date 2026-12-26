@@ -11,7 +11,13 @@ const max = z.coerce
   .min(1)
   .max(2048)
   .parse(process.env.SERVICE_CONCURRENCY ?? 128);
-type State = { guard: OverloadService; errors: number; until: number; rejected: number };
+type State = {
+  latencyMs?: number;
+  guard: OverloadService;
+  errors: number;
+  until: number;
+  rejected: number;
+};
 const states = new Map<string, State>();
 function create(): State {
   return {
@@ -82,8 +88,12 @@ export async function protect<T>(ctx: Context, name: string, run: () => Promise<
     state.rejected++;
     throw new ServiceUnavailableException("Over capacity");
   }
+  const started = performance.now();
   try {
     const result = await run();
+    const duration = performance.now() - started;
+    state.latencyMs =
+      state.latencyMs === undefined ? duration : state.latencyMs * 0.8 + duration * 0.2;
     state.errors = 0;
     state.until = 0;
     return result;
@@ -109,6 +119,10 @@ export const resilience = {
               {
                 name,
                 ...s.guard.getStatus(),
+                latencyMs: s.latencyMs,
+                suggestedTimeoutMs: Math.ceil(
+                  Math.min(30000, Math.max(500, (s.latencyMs ?? 2500) * 4)),
+                ),
                 errors: s.errors,
                 rejected: s.rejected,
                 open: s.until > Date.now(),
