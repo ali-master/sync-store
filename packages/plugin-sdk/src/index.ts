@@ -9,8 +9,10 @@ export function pluginSdk(options: ServerStorageOptions & { namespace: string })
   const client = new ServerStorageClient(options);
   const namespace = options.namespace;
   return {
+    revoke: (input: { name: string; version: number }) =>
+      client.adminService<{ revoked: boolean }>(namespace, "plugin-sdk", "revoke", input),
     list: () =>
-      client.adminService<Pick<Widget, "name" | "version" | "widget">[]>(
+      client.adminService<(Pick<Widget, "name" | "version" | "widget"> & { revokedAt?: string })[]>(
         namespace,
         "plugin-sdk",
         "list",

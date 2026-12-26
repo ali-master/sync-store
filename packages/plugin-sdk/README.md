@@ -12,12 +12,15 @@ Install an Ed25519 public key in `PLUGIN_PUBLIC_KEY`. Sign offline using `signWi
 
 The runtime generates a WebAssembly function for up to 16 arithmetic instructions. Operands range from 0 to 63. Computation uses signed 32-bit wrapping arithmetic. No custom binary, external call, file, network, loop or memory access is accepted. A changed signing key invalidates old signatures.
 
+Use `revoke` to permanently disable a signed version. The registry retains the record and rejects further execution. Deploy a new signed version to replace it.
+
 ## Operations
 
 Open **Dashboard → Services → Plugin Sdk**. Choose the namespace before running an action. Review the JSON before submitting changes.
 
 MCP tools take `namespace` and the action fields. Grant only the tools needed by the operator.
 
+- `plugin-sdk-revoke`
 - `plugin-sdk-list`
 - `plugin-sdk-register`
 - `plugin-sdk-run` requires `plugin-sdk:read` on the backend path `/api/v1/services/{namespace}/plugin-sdk/run`.

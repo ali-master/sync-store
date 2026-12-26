@@ -13,9 +13,9 @@ const manifest = z.strictObject({
 const artifact = manifest.extend({ signature: z.string().length(88) });
 type Plugin = z.infer<typeof artifact>;
 const rows = (ctx: Context) =>
-  ctx.database.native.collection<Plugin & { _id: string; owner: string; namespace: string }>(
-    "signed_plugins",
-  );
+  ctx.database.native.collection<
+    Plugin & { _id: string; owner: string; namespace: string; revokedAt?: Date }
+  >("signed_plugins");
 const id = (ctx: Context, v: { name: string; version: number }) =>
   JSON.stringify([ctx.owner, ctx.namespace, v.name, v.version]);
 function authenticate(v: Plugin) {
@@ -108,6 +108,19 @@ export const plugin_sdk = {
       return { name: v.name, version: v.version };
     },
   ),
+  revoke: operation(
+    "admin:write",
+    "Permanently disable a signed plugin version",
+    z.strictObject({ name: identifier, version: z.int().positive() }),
+    { name: "double", version: 1 },
+    async (ctx, v) => {
+      const res = await rows(ctx).updateOne(
+        { _id: id(ctx, v), revokedAt: { $exists: false } },
+        { $set: { revokedAt: new Date() } },
+      );
+      return { revoked: res.modifiedCount === 1 };
+    },
+  ),
   list: operation(
     "admin:read",
     "Review up to 100 signed widget versions",
@@ -117,7 +130,7 @@ export const plugin_sdk = {
       rows(ctx)
         .find(
           { owner: ctx.owner, namespace: ctx.namespace },
-          { projection: { name: 1, version: 1, widget: 1, _id: 0 } },
+          { projection: { name: 1, version: 1, widget: 1, revokedAt: 1, _id: 0 } },
         )
         .limit(100)
         .toArray(),
@@ -132,7 +145,7 @@ export const plugin_sdk = {
     }),
     { name: "double", version: 1, value: 20 },
     async (ctx, v) => {
-      const row = await rows(ctx).findOne({ _id: id(ctx, v) });
+      const row = await rows(ctx).findOne({ _id: id(ctx, v), revokedAt: { $exists: false } });
       if (!row) throw new NotFoundException();
       const plugin = artifact.parse({
         name: v.name,
