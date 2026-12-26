@@ -69,7 +69,8 @@ export const mcp_gateway = {
     settings,
     sample,
     async (ctx, v) => {
-      if (ctx.via === "mcp") throw new ForbiddenException("Use an independent administrator");
+      if (ctx.via === "mcp" && ctx.actor === v.keyId)
+        throw new ForbiddenException("Use an independent administrator");
       await policies(ctx.database).replaceOne({ _id: JSON.stringify([ctx.owner, v.keyId]) }, v, {
         upsert: true,
       });
