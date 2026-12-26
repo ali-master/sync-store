@@ -338,3 +338,12 @@ scenario("frameworks", async (_, call) => {
   expect((await call("setup", { framework: "nestjs" })).server).toBe(true);
   expect((await call("setup", { framework: "vue" })).server).toBe(false);
 });
+
+scenario("memory", async (_, call) => {
+  const q = { subject: "me", kind: "short", text: "hello", embedding: [1, 0], model: "v1" };
+  const { id } = await call("remember", { ...q, seconds: 5 });
+  await call("remember", { ...q, seconds: 5 });
+  expect(await call("recall", q)).toHaveLength(1);
+  expect(await call("recall", { ...q, subject: "you" })).toHaveLength(0);
+  expect((await call("forget", { subject: "me", kind: "short", id })).deleted).toBe(true);
+});

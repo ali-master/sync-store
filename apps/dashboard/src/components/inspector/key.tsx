@@ -47,6 +47,8 @@ const storageScopes = [
   ["search:write", "Search · write"],
   ["vector:read", "Vector · read"],
   ["vector:write", "Vector · write"],
+  ["memory:read", "Memory · read"],
+  ["memory:write", "Memory · write"],
   ["flags:read", "Flags · read"],
   ["flags:write", "Flags · write"],
   ["dead-letters:read", "Dead-letters · read"],

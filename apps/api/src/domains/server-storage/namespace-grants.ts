@@ -24,6 +24,8 @@ export const dataScopes = [
   "search:write",
   "vector:read",
   "vector:write",
+  "memory:read",
+  "memory:write",
   "flags:read",
   "scheduler:write",
   "scheduler:read",
