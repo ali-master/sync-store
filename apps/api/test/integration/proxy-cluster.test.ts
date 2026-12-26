@@ -19,6 +19,7 @@ test.skipIf(!process.env.TEST_TLS_URL)(
     const request = async (url = process.env.TEST_TLS_URL!, extra = {}) => {
       const result = await fetch(url + "/api/v1/keys", {
         headers: { ...headers, ...extra },
+        redirect: "manual",
         tls: { ca },
       });
       const peer = result.headers.get("x-qa-upstream");
@@ -28,6 +29,16 @@ test.skipIf(!process.env.TEST_TLS_URL)(
     };
     try {
       expect(await request()).toBe(200);
+      if (process.env.TEST_REDIRECT_URL) {
+        const url = new URL("/api/v1/keys", process.env.TEST_REDIRECT_URL);
+        const redirect = await fetch(url, {
+          redirect: "manual",
+          headers: { "x-forwarded-proto": "https" },
+        });
+        expect(redirect.status).toBe(308);
+        expect(redirect.headers.get("location")).toBe("https://" + url.hostname + url.pathname);
+        await redirect.body?.cancel();
+      }
       expect(await request(process.env.TEST_HTTP_URL!, { "x-forwarded-proto": "https" })).toBe(403);
       for (const url of process.env.TEST_REPLICA_URLS!.split(","))
         expect(

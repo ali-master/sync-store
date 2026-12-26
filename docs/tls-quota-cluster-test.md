@@ -47,3 +47,9 @@ The local test overlay is `/tmp/sync-cluster-tls/override.yml`, used after `comp
 Hourly, daily and monthly boundaries were evaluated with controlled MongoDB date expressions and stale-window fixtures; the host clock was not changed and the test did not wait a month. Real elapsed-time cron was verified at a minute boundary. This does not certify certificate renewal, multiple proxy hops, or physical network failure behavior.
 
 Implementation references: [Fastify proxy trust](https://fastify.dev/docs/latest/Reference/Server/#trustproxy) and [MongoDB UTC date truncation](https://www.mongodb.com/docs/manual/reference/operator/aggregation/datetrunc/).
+
+## Strict hybrid TLS regression suite
+
+Run `bash scripts/check-edge.sh` against a disposable migrated replica set with the QA upstream header. Use a test CA, two APIs sharing Redis and a single transport key, and the Nginx TLS and PQ configurations. Install OpenSSL with support for X25519MLKEM768. Do not pass an installation key or a private transport key to the test process.
+
+Export `TEST_DATABASE_URL`, `TEST_TLS_URL`, `TEST_TLS_CA`, `TEST_REPLICA_URLS` and the base64 `TEST_PQ_PUBLIC_KEY`. Set `TEST_HTTP_URL` to the direct HTTP API for the forged-header rejection and `TEST_REDIRECT_URL` to the HTTP Nginx listener for the 308 check. Use origins without trailing slashes. The script checks certificate trust, TLS group negotiation, rejection of TLS 1.2 and classical-only key exchange, HTTP replay, retry history, WSS delivery and per-window quota enforcement.
