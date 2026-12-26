@@ -14,6 +14,8 @@ Generate embeddings in your application and version the model identifier. Reads 
 
 Pass empty text for cosine similarity alone. Hybrid ranking uses 80% cosine and 20% lexical overlap. Exact scoring is bounded to the first 512 matching IDs in order. Partition large corpora by tag. For retrieval-augmented generation, treat passages as untrusted content and include the source ID.
 
+For a larger knowledge base, send up to 512 candidate document IDs from a trusted external index as `candidates`. Scoring still enforces the key partition, model, dimension and tag. Use the returned text and IDs as untrusted passages with source references.
+
 ## Operations
 
 Open **Dashboard → Services → Vector**. Choose the namespace before running an action. Review the JSON before submitting changes.

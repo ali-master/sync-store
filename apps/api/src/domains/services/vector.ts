@@ -50,12 +50,16 @@ export const vector = {
   nearest: operation(
     "vector:read",
     "Retrieve passages by cosine and token overlap",
-    query.extend({ limit: z.int().min(1).max(32) }),
+    query.extend({
+      candidates: z.array(identifier).min(1).max(512).optional(),
+      limit: z.int().min(1).max(32),
+    }),
     { ...sample, limit: 5 },
     async (ctx, v) => {
       const unit = normalize(v.vector),
         terms = words(v.text);
       const filter = {
+        ...(v.candidates ? { id: { $in: v.candidates } } : {}),
         partition: partition(ctx),
         model: v.model,
         tag: v.tag,
@@ -67,7 +71,7 @@ export const vector = {
         if (hits.length === 512) break;
         const data = JSON.parse(openValue(tenantOfOwner(ctx.owner), row.json));
         const cosine = unit.reduce((sum, x, i) => sum + x * data.vector[i], 0);
-        const tokens = new Set(words(data.text));
+        const tokens = new Set(terms.length ? words(data.text) : []);
         const score = terms.length
           ? 0.8 * cosine + (0.2 * terms.filter((t) => tokens.has(t)).length) / terms.length
           : cosine;

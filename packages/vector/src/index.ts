@@ -10,7 +10,7 @@ export function vector(options: ServerStorageOptions & { namespace: string }) {
         "/services/" + encodeURIComponent(namespace) + "/vector/upsert",
         input,
       ),
-    nearest: (input: Embedding & { limit: number }) =>
+    nearest: (input: Embedding & { limit: number; candidates?: string[] }) =>
       client.request<{
         items: { id: string; text: string; score: number }[];
         scanned: number;
