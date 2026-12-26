@@ -258,3 +258,19 @@ scenario("resilience", async (ctx, call) => {
   await call("reset", { name: "demo" });
   expect(await protect(ctx, "demo", async () => 1)).toBe(1);
 });
+
+scenario("incidents", async (ctx, call) => {
+  await ctx.database.native
+    .collection("operation_metrics")
+    .insertOne({
+      tenantId: "default",
+      project: ctx.project,
+      time: new Date(),
+      httpRequests: 100,
+      httpErrors: 2,
+    });
+  expect((await call("budget", { hours: 1, target: 99 })).burn).toBe(2);
+  const v = { id: "one", stage: "resolved", version: 0, note: "Root cause" };
+  await call("update", v);
+  await expect(call("update", { ...v, version: 1 })).rejects.toThrow();
+});

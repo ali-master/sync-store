@@ -1,3 +1,4 @@
+import { incidents } from "./incidents";
 import { resilience } from "./resilience";
 import { telemetry } from "./telemetry";
 import { governance } from "./governance";
@@ -64,4 +65,5 @@ export const services: Record<string, Record<string, Operation>> = {
   governance: governance,
   telemetry: telemetry,
   resilience: resilience,
+  incidents: incidents,
 };

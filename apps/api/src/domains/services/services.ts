@@ -97,6 +97,9 @@ export class ServiceOperations {
   }
   async onModuleInit() {
     await this.database.native
+      .collection("service_incidents")
+      .createIndex({ owner: 1, id: 1, version: -1 }, { unique: true });
+    await this.database.native
       .collection("service_spans")
       .createIndexes([
         { key: { at: 1 }, expireAfterSeconds: 604800 },
