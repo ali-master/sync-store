@@ -1,3 +1,4 @@
+import { archiveExpired } from "./governance";
 import { randomUUID } from "node:crypto";
 import { appendAudit, signing } from "./audit";
 import { secretAccess } from "./secrets";
@@ -89,7 +90,13 @@ export class ServiceOperations {
   async alert() {
     await evaluateAlerts(this.database);
   }
+  @Interval(60000) async archive() {
+    await archiveExpired(this.database);
+  }
   async onModuleInit() {
+    await this.database.native
+      .collection("service_documents")
+      .createIndex({ retention: 1 }, { sparse: true });
     await this.database.native
       .collection("service_vectors")
       .createIndex({ partition: 1, model: 1, tag: 1, dimensions: 1, id: 1 });

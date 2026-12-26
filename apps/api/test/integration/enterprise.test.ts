@@ -215,3 +215,20 @@ scenario("version-control", async (_, call) => {
   await call("merge", pr, { actor: "reviewer" });
   expect((await call("checkout", { branch: "main" })).resources).toEqual(resources);
 });
+
+import { archiveExpired } from "../../src/domains/services/governance";
+import { database } from "../../src/domains/services/database";
+scenario("governance", async (ctx, call) => {
+  const row = { id: "one", tag: "personal", version: 0, value: { email: "secret@example.org" } };
+  await database.put.run(ctx, row);
+  const target = { id: "one", keyId: ctx.actor };
+  const settings = { ...target, classification: "personal", days: 0 };
+  await call("classify", { ...settings, version: 1, hold: true });
+  await archiveExpired(ctx.database);
+  await expect(database.put.run(ctx, { ...row, version: 2 })).rejects.toThrow();
+  expect(JSON.stringify(await call("inspect", target))).not.toContain("secret@");
+  await call("classify", { ...settings, version: 2, hold: false });
+  await archiveExpired(ctx.database);
+  expect((await call("inspect", target)).archived).toBe(true);
+  await call("erase", { ...target, version: 4 });
+});

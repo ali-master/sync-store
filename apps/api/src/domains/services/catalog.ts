@@ -1,3 +1,4 @@
+import { governance } from "./governance";
 import { version_control } from "./version-control";
 import { vector } from "./vector";
 import { search } from "./search";
@@ -58,4 +59,5 @@ export const services: Record<string, Record<string, Operation>> = {
   search: search,
   vector: vector,
   "version-control": version_control,
+  governance: governance,
 };

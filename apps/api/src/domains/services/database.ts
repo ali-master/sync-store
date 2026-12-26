@@ -9,7 +9,11 @@ import { encodeStorageJson } from "../server-storage/json";
 export function partition(ctx: Context) {
   return JSON.stringify([ctx.owner, ctx.namespace, ctx.actor]);
 }
-type Doc = {
+export type Doc = {
+  archived?: boolean;
+  hold?: boolean;
+  retention?: Date;
+  classification?: string;
   _id: string;
   partition: string;
   id: string;
@@ -35,6 +39,7 @@ export const database = {
     async (ctx, v) => {
       const filter = {
         partition: partition(ctx),
+        archived: { $ne: true },
         seq: { $gt: v.after },
         ...(v.tag ? { tag: v.tag } : {}),
       };
@@ -58,7 +63,7 @@ export const database = {
     { tag: "stock" },
     async (ctx, v) => ({
       count: await docs(ctx).countDocuments(
-        { partition: partition(ctx), tag: v.tag },
+        { partition: partition(ctx), archived: { $ne: true }, tag: v.tag },
         { maxTimeMS: 2000 },
       ),
     }),
@@ -77,8 +82,12 @@ export const database = {
       return inMutation(ctx.database, async () => {
         const session = mutationSession.getStore();
         await assertSchema(ctx.database, ctx.owner, ctx.namespace, v.value);
-        const existing = await docs(ctx).findOne({ _id }, { session, projection: { version: 1 } });
-        if ((existing?.version ?? 0) !== v.version) throw new ConflictException();
+        const existing = await docs(ctx).findOne(
+          { _id },
+          { session, projection: { version: 1, hold: 1, archived: 1 } },
+        );
+        if (existing?.hold || existing?.archived || (existing?.version ?? 0) !== v.version)
+          throw new ConflictException();
         const counter = await ctx.database.native
           .collection<{ _id: string; seq: number }>("document_sequences")
           .findOneAndUpdate(
@@ -88,9 +97,9 @@ export const database = {
           );
         const version = v.version + 1,
           seq = counter!.seq;
-        await docs(ctx).replaceOne(
+        await docs(ctx).updateOne(
           { _id },
-          { partition: p, id: v.id, tag: v.tag, version, seq, json },
+          { $set: { partition: p, id: v.id, tag: v.tag, version, seq, json } },
           { upsert: true, session },
         );
         return { version, seq };
