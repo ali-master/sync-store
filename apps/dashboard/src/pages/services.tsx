@@ -94,6 +94,8 @@ function Results({
   function actions(row: Params): Draft[] {
     const id = row.id ?? row._id;
     switch (name + "/" + action) {
+      case "version-control/history":
+        return [{ action: "snapshot", params: { revision: row.revision } }];
       case "identity/list":
         return typeof row.active === "boolean"
           ? [{ action: "status", params: { id, active: !row.active } }]

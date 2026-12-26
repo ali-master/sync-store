@@ -1,10 +1,27 @@
 import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store/server";
+export type Replay = { branch: string; expected: string; revision: string };
 export type Revision = { tip: string };
 export type Proposal = { branch: string; source: string; target: string };
 export function versionControl(options: ServerStorageOptions) {
   const client = new ServerStorageClient(options);
   const namespace = "default";
   return {
+    history: (input: { branch: string; before?: string }) =>
+      client.adminService<{
+        items: { revision: string; parent: string; message: string; actor: string }[];
+        next: string | null;
+      }>(namespace, "version-control", "history", input),
+    snapshot: (input: { revision: string }) =>
+      client.adminService<{ resources: Record<string, unknown> }>(
+        namespace,
+        "version-control",
+        "snapshot",
+        input,
+      ),
+    cherryPick: (input: Replay) =>
+      client.adminService<Revision>(namespace, "version-control", "cherry-pick", input),
+    revert: (input: Replay) =>
+      client.adminService<Revision>(namespace, "version-control", "revert", input),
     checkout: (input: { branch: string }) =>
       client.adminService<Revision & { resources: Record<string, unknown> }>(
         namespace,

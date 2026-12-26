@@ -12,12 +12,18 @@ Fork main, edit a complete map of resource paths such as `kv/theme` or `flags/be
 
 These are staged configurations. Merging updates main in the repository. It does not write to production KV or activate flags. Use an application deployment step to apply reviewed resources. Exclude credentials and keep each snapshot under 128 KiB.
 
+Follow `history` from a branch tip and pass `next` as `before` to continue. Read a previous snapshot by revision ID. Apply one commit with `cherryPick` or its inverse with `revert` on a working branch. Each operation requires the expected tip and preserves the original revision. Resolve conflicting paths explicitly in a new commit.
+
 ## Operations
 
 Open **Dashboard → Services → Version Control**. These settings apply across the project. Use `default` as the namespace. Review the JSON before submitting changes.
 
 MCP tools take `namespace` and the action fields. Grant only the tools needed by the operator.
 
+- `version-control-history`
+- `version-control-snapshot`
+- `version-control-cherry-pick`
+- `version-control-revert`
 - `version-control-checkout`
 - `version-control-branch`
 - `version-control-commit`
