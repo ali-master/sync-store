@@ -1,6 +1,7 @@
 import { ProjectBackupsService } from "../project-backups/project-backups.service";
 import { dispatchSchedule } from "./scheduler";
-import { Interval } from "@nestjs/schedule";
+import { evaluateAlerts } from "./alerts";
+import { Cron, Interval } from "@nestjs/schedule";
 import { deliverHook } from "./webhooks";
 import {
   Body,
@@ -59,7 +60,16 @@ export class ServiceOperations {
   async schedule() {
     await dispatchSchedule(this.database, this.queues);
   }
+  @Cron("5 */5 * * * *")
+  async alert() {
+    await evaluateAlerts(this.database);
+  }
   async onModuleInit() {
+    await this.database.native
+      .collection("service_alerts")
+      .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+    await this.database.native.collection("service_alerts").createIndex({ owner: 1, end: -1 });
+
     await this.database.native.collection("service_agents").createIndex({ owner: 1 });
     await this.database.native
       .collection("agent_approvals")
