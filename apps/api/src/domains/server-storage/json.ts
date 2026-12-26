@@ -1,6 +1,7 @@
 import { BadRequestException, PayloadTooLargeException } from "@nestjs/common";
 
-type Field = "Cache value" | "KV value" | "Durable object state" | "Queue message";
+type Field =
+  "Channel event" | "Cache value" | "KV value" | "Durable object state" | "Queue message";
 
 function validate(value: unknown, field: Field, depth: number) {
   if (depth > 64) throw new BadRequestException(`${field} exceeds 64 levels of nesting`);

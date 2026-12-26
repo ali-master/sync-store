@@ -173,7 +173,11 @@ export class ApiKeyGuard implements CanActivate {
       throw new UnauthorizedException("Invalid or inactive API key");
     }
     if (session) {
-      if (requiredScope || request.url?.includes("/client-sessions"))
+      const delegated =
+        requiredScope &&
+        ["pubsub:read", "pubsub:write"].includes(requiredScope) &&
+        request.url?.startsWith("/api/v1/services/");
+      if ((requiredScope && !delegated) || request.url?.includes("/client-sessions"))
         throw new ForbiddenException("Client sessions cannot administer or delegate credentials");
       if (
         request.headers["x-user-id"] !== session.userId ||
@@ -225,6 +229,8 @@ export class ApiKeyGuard implements CanActivate {
     // Parse restrictions
     const restrictions = this.parseRestrictions(apiKeyRecord);
     const policy = accessPolicy(apiKeyRecord);
+    if (session && requiredScope && !Object.hasOwn(policy.backendNamespaces ?? {}, requiredScope))
+      throw new ForbiddenException("Explicit namespace grant required");
     assertNamespaceGrant(policy.backendNamespaces, requiredScope, request.params?.namespace);
     if (backend)
       assertServerStoragePolicy(
