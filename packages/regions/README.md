@@ -12,6 +12,8 @@ Configure each deployment from version zero. Assign a unique local name, an expl
 
 Fence the old primary and reconcile outstanding changes before manually promoting a peer. This is asynchronous per-key replication. The allow-list constrains the export API, not what privileged callers do after receiving plaintext.
 
+For a shared MongoDB replica set only, set `SYNC_REGION` on each API and enable `automatic: true` with a named primary. Each successful write renews a 15-second database lease in the same majority transaction as the record. After expiry the next allowed writer takes ownership. An idle primary can lose its lease. External merges are disabled. Use `nearest(clients, true)` to race status probes before a write. Re-read state after a timeout. Independent databases still require an external fencing mechanism.
+
 ## Operations
 
 Open **Dashboard → Services → Regions**. Choose the namespace before running an action. Review the JSON before submitting changes.
