@@ -71,11 +71,9 @@ describe.skipIf(!base || !database)("Project services over HTTP", () => {
       "tab_policies",
       "alert_rules",
     ])
-      await db
-        .collection<{ _id: string }>(name)
-        .deleteMany({
-          _id: { $in: [owner, JSON.stringify([owner, ns]), JSON.stringify([owner, ns, "item"])] },
-        });
+      await db.collection<{ _id: string }>(name).deleteMany({
+        _id: { $in: [owner, JSON.stringify([owner, ns]), JSON.stringify([owner, ns, "item"])] },
+      });
     await mongo.close();
   });
   const request = (
@@ -111,6 +109,21 @@ describe.skipIf(!base || !database)("Project services over HTTP", () => {
   test("catalog exposes only validated operations and protects administrative actions", async () => {
     const groups = await send("admin/services", undefined, admin.key, "GET");
     expect(groups).toHaveLength(15);
+    const list = await request(
+      "/mcp",
+      { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} },
+      admin.key,
+    );
+    const message = (await list.text()).split("\n").find((line) => line.startsWith("data: "));
+    const tools = JSON.parse(message!.slice(6)).result.tools.map(
+      (tool: { name: string }) => tool.name,
+    );
+    for (const group of groups) {
+      for (const { action } of group.actions) {
+        const name = group.name + "-" + action;
+        expect(tools.includes(name)).toBe(!["agents-configure", "agents-review"].includes(name));
+      }
+    }
     expect(
       (await request("/api/v1/services/" + ns + "/tabs/configure", { enabled: false })).status,
     ).toBe(403);
@@ -158,7 +171,9 @@ describe.skipIf(!base || !database)("Project services over HTTP", () => {
     const { lease } = await send(q + "claims", {});
     await send(q + "messages/" + job.id + "/retry", { lease });
     expect(await run("dead-letters/list")).toHaveLength(1);
+    expect((await control("alerts/status")).sample.deadLetters).toBe(1);
     await run("dead-letters/redrive", { id: job.id });
+    expect((await control("alerts/status")).sample.deadLetters).toBe(0);
     expect(await run("dead-letters/list")).toHaveLength(0);
     expect((await send(q + "claims", {})).attempt).toBe(1);
     await run("scheduler/save", { name: "daily", cron: "0 9 * * *", zone: "Asia/Tehran" });
@@ -189,6 +204,37 @@ describe.skipIf(!base || !database)("Project services over HTTP", () => {
       (await request("/api/v1/" + path, { value: { stock: "wrong" } }, client.key, "PUT")).status,
     ).toBe(400);
     await send(path, { value: { stock: 2 } }, client.key, "PUT");
+  });
+  test("a delegated browser uses the signed identity and only its granted rooms", async () => {
+    const app = make(tenant);
+    app.metadata = JSON.stringify({
+      access: { backendNamespaces: { "flags:read": [ns], "pubsub:read": [ns] } },
+    });
+    const keys = mongo.db().collection<{ _id: string }>("api_keys");
+    await keys.insertOne(app);
+    try {
+      await run("flags/save", {
+        name: "session",
+        enabled: true,
+        percent: 0,
+        users: ["someone-else"],
+      });
+      const { token } = await send("client-sessions", {}, app.key);
+      expect(await run("flags/evaluate", { name: "session", user: "someone-else" }, token)).toEqual(
+        { enabled: false },
+      );
+      expect(
+        (await request("/api/v1/services/other/pubsub/read", { after: 0 }, token)).status,
+      ).toBe(403);
+      expect(
+        (await request("/api/v1/services/" + ns + "/pubsub/publish", { value: 1 }, token)).status,
+      ).toBe(403);
+      expect((await request("/api/v1/services/" + ns + "/cache/get", item, token)).status).toBe(
+        403,
+      );
+    } finally {
+      await keys.deleteOne({ _id: app._id });
+    }
   });
   test("scope checks enforce namespace grants", async () => {
     const restricted = make(tenant);
