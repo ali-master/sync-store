@@ -16,6 +16,7 @@ out
 .cache
 .eslintcache
 .vercel
+.wrangler
 .swc
 .rollup.cache
 tsconfig.tsbuildinfo

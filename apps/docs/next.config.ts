@@ -18,10 +18,8 @@ copyFileSync(
   fileURLToPath(new URL("./app/icon.svg", import.meta.url)),
 );
 const nextConfig: NextConfig = {
-  poweredByHeader: false,
-  cleanDistDir: true,
-  compress: true,
-  generateEtags: true,
+  output: process.env.CF_PAGES === "1" ? "export" : undefined,
+  images: { unoptimized: true },
   reactStrictMode: true,
 };
 

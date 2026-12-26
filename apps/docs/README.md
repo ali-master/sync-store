@@ -54,20 +54,18 @@ bun run --cwd apps/docs build
 
 ## Publish the documentation
 
-For Vercel, use `apps/docs` as the project root and enable **Include source files
-outside of the Root Directory in the Build Step** so shared assets are available.
-The checked-in [vercel.json](vercel.json) supplies the install and build commands;
-keep those instead of the automatically suggested Turbo command. Leave the output
-directory at its default.
+[Cloudflare Pages](https://developers.cloudflare.com/pages/get-started/git-integration/) builds the `sync-store-docs` project directly from `ali-master/sync-store`. Pushes to `master` publish [the documentation](https://sync-store.usestrict.dev) after the export checks pass. No deployment token is needed in GitHub.
 
-Set `SITE_URL` to the public documentation origin when building elsewhere:
+Keep the build root at the repository root so Next.js can read the shared images. Use `bash apps/docs/scripts/build-pages.sh` as the build command and `apps/docs/out` as the output directory. Set `BUN_VERSION=1.4.5`, `NODE_VERSION=24` and `SKIP_DEPENDENCY_INSTALL=1` in Pages. The script installs dependencies from the workspace lockfile and verifies the exported pages, search index and social cards.
+
+To preview the production export locally, run these commands from the repository root.
 
 ```sh
-SITE_URL=https://docs.example.com bun run --cwd apps/docs build
+bash apps/docs/scripts/build-pages.sh
+bunx wrangler pages dev apps/docs/out --port 4000
 ```
 
-This gives link previews absolute image URLs. Vercel's production domain is detected
-automatically; local development uses `http://localhost:4000`.
+Search uses the static index at `/api/search.json`. Set `SITE_URL` at build time to override the production origin in link previews. To roll back a release, select an earlier successful production deployment in Pages and revert the offending commit before the next push.
 
 ## Keep the identity consistent
 
