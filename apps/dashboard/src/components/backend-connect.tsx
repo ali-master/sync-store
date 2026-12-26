@@ -111,9 +111,13 @@ console.log(await tasks.list());`,
     title: "Flags",
     name: flagsPackage,
     symbol: "featureFlags",
-    scopes: "flags:read",
+    scopes: "flags:read for evaluation, flags:write for history",
     example: `const flags = featureFlags({ ...connection, namespace: "features" });
-console.log(await flags.enabled("new-search", "user-42"));`,
+console.log(await flags.enabled("new-search", "user-42"));
+
+// Management key only. Inspect the published revision without changing it.
+const main = await flags.checkout("main");
+console.log(main.version, await flags.audit(main.version));`,
   },
   {
     title: "Rate limits",
