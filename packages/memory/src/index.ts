@@ -22,6 +22,12 @@ export function memory(options: ServerStorageOptions & { namespace: string }) {
         "/services/" + encodeURIComponent(namespace) + "/memory/recall",
         input,
       ),
+    purge: (input: { subject: string; confirm: string }) =>
+      client.request<{ deleted: number }>(
+        "POST",
+        "/services/" + encodeURIComponent(namespace) + "/memory/purge",
+        input,
+      ),
     forget: (input: Pick<Query, "subject" | "kind"> & { id: string }) =>
       client.request<{ deleted: boolean }>(
         "POST",

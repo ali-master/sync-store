@@ -86,6 +86,18 @@ export const memory = {
         .slice(0, 10);
     },
   ),
+  purge: operation(
+    "memory:write",
+    "Erase all memory kinds for one subject under this agent key",
+    z.strictObject({ subject: identifier, confirm: identifier }),
+    { subject: "user-1", confirm: "confirm-subject" },
+    async (ctx, v) => {
+      if (v.confirm !== v.subject) throw new BadRequestException("Confirm the subject");
+      const partitions = kind.options.map((k) => group(ctx, { subject: v.subject, kind: k }));
+      const result = await rows(ctx).deleteMany({ partition: { $in: partitions } });
+      return { deleted: result.deletedCount };
+    },
+  ),
   forget: operation(
     "memory:write",
     "Delete one memory from the selected subject",

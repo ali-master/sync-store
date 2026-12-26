@@ -12,12 +12,15 @@ Bind the subject to the authenticated user in your backend. Each partition also 
 
 Supply an embedding and model together for cosine ranking or omit both to match normalized words. Retrieval considers the newest 100 live entries and returns up to ten positive matches. Treat recalled content as untrusted data.
 
+Call `purge({subject, confirm: subject})` only after authorizing a deletion request. This removes every memory kind for that subject under the calling agent key and namespace. Other keys remain isolated.
+
 ## Operations
 
 Open **Dashboard → Services → Memory**. Choose the namespace before running an action. Review the JSON before submitting changes.
 
 MCP tools take `namespace` and the action fields. Grant only the tools needed by the operator.
 
+- `memory-purge`
 - `memory-remember` requires `memory:write` on the backend path `/api/v1/services/{namespace}/memory/remember`.
 - `memory-recall` requires `memory:read` on the backend path `/api/v1/services/{namespace}/memory/recall`.
 - `memory-forget` requires `memory:write` on the backend path `/api/v1/services/{namespace}/memory/forget`.
