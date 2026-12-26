@@ -33,9 +33,9 @@
     "assets": "assets"
   },
   "scripts": {
-    "dev": "bun --bun tsup --watch",
+    "dev": "bun --bun tsdown --watch",
     "start": "bun --watch ./dist/index.js",
-    "build": "bun --bun tsup",
+    "build": "bun --bun tsdown",
     "prepublishOnly": "bun run lint && bun run test",
     "release": "bun run build",
     "postrelease": "standard-version",

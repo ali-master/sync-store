@@ -23,7 +23,7 @@
     "README.md"
   ],
   "scripts": {
-    "build": "bun --bun tsup src/index.ts --format esm,cjs --dts --clean",
+    "build": "bun --bun tsdown --config ../tsdown.config.ts",
     "test:types": "tsc --noEmit",
     "prepack": "bun run build"
   },

@@ -23,10 +23,10 @@
   "license": "Apache-2.0",
   "scripts": {
     "admin:key": "bun prisma/admin-key.ts",
-    "build": "bun run --cwd ../dashboard build && bun --bun nest build --builder swc --no-type-check",
+    "build": "bun run --cwd ../dashboard build && rimraf dist && bun --bun tsc -p tsconfig.build.json",
     "start": "bun run build && bun run start:prod",
-    "dev": "bun --bun nest start --watch --exec bun --env-file .env.local",
-    "start:debug": "bun --bun nest start --watch --exec 'bun --inspect' --env-file .env.local",
+    "dev": "bun --watch --env-file=.env.local src/main.ts",
+    "start:debug": "bun --inspect --watch --env-file=.env.local src/main.ts",
     "start:prod": "bun --tsconfig-override tsconfig.runtime.json dist/main.js",
     "test:types": "tsc --noEmit",
     "test:knip": "bun --bun knip",
@@ -108,10 +108,7 @@
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.6.0",
-    "@nestjs/cli": "^12.1.0",
-    "@nestjs/schematics": "^12.1.0",
     "@nestjs/testing": "^12.7.6",
-    "@swc/cli": "^0.8.2",
     "@types/bcrypt": "^6.0.0",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
@@ -123,11 +120,12 @@
     "@vitest/coverage-istanbul": "^5.1.2",
     "dotenv-expand": "^1000.0.0",
     "knip": "^6.58.0",
+    "rimraf": "^6.1.6",
     "socket.io-client": "4.8.4",
     "supertest": "^7.3.2",
     "tasuku": "^2.3.0",
     "tsconfig-paths": "^4.2.0",
-    "typescript": "^6.0.3",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "packageManager": "bun@1.4.5"

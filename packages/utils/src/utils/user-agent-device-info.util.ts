@@ -1,6 +1,6 @@
 import { isbot } from "isbot";
 import DeviceDetector from "node-device-detector";
-import ClientHints from "node-device-detector/client-hints";
+import ClientHints from "node-device-detector/client-hints.js";
 // Types
 import type { HeaderLike } from "./ip/types";
 
