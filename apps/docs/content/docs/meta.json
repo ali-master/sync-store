@@ -28,6 +28,7 @@
     "guides/presence",
     "guides/webhooks",
     "guides/scheduler",
+    "guides/flags",
     "guides/queues",
     "guides/idempotency",
     "guides/multi-tenancy",

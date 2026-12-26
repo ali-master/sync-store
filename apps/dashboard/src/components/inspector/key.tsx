@@ -38,6 +38,8 @@ const storageScopes = [
   ["webhooks:write", "Webhooks · write"],
   ["scheduler:read", "Scheduler · read"],
   ["scheduler:write", "Scheduler · write"],
+  ["flags:read", "Flags · read"],
+  ["flags:write", "Flags · write"],
   ["queue:consume", "Consume queue messages"],
 ] as const;
 
