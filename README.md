@@ -125,6 +125,16 @@ Runtime requirements and database setup live in the development guide. Integrati
 tests need explicitly configured, disposable test services; a passing default test
 run alone does not verify a deployed installation.
 
+TypeScript 7 compiles the API and checks every TypeScript workspace. The packages
+share a tsdown configuration that uses the TypeScript 7 declaration generator.
+The JavaScript ESLint configuration keeps TypeScript 6 as a private runtime
+dependency for typescript-eslint 8.
+
+The root Bun resolutions keep Prisma and the MongoDB 8 driver on BSON 8. This
+overrides Prisma's declared driver range. When changing these pins, set
+`TEST_DATABASE_URL` to an isolated, migrated database and run
+`bun test apps/api/test/integration/mongodb.test.ts` to verify exact Int64 writes.
+
 ## License
 
 Apache-2.0.
