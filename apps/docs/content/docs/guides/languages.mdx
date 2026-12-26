@@ -14,12 +14,15 @@ Generate code at build time for Python, Go, Rust, PHP, Java, C#, Dart or Swift. 
 
 Supply a transport function which POSTs the supplied JSON to a fixed HTTPS origin and the generated path, disables redirects, enforces a timeout, rejects non-success responses and returns the payload. On a server supply a narrowly scoped API key and instance and user IDs. On mobile route through your authenticated backend and never embed service credentials. These bindings delegate transport and do not implement offline sync.
 
+Call `routes()` for the data methods exposed to generated bindings, then use `contract({name})` for each schema. Validate transport implementations against the same namespace and server version. Admin operations are excluded.
+
 ## Operations
 
 Open **Dashboard → Services → Languages**. Choose the namespace before running an action. Review the JSON before submitting changes.
 
 MCP tools take `namespace` and the action fields. Grant only the tools needed by the operator.
 
+- `languages-routes`
 - `languages-contract`
 - `languages-generate`
 

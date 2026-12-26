@@ -57,6 +57,14 @@ async function routes(namespace: string) {
   );
 }
 export const languages = {
+  routes: operation(
+    "admin:read",
+    "List the portable data methods and their required grants",
+    z.strictObject({}),
+    {},
+    async (ctx) =>
+      (await routes(ctx.namespace)).map(({ name, path, op }) => ({ name, path, scope: op.scope })),
+  ),
   contract: operation(
     "admin:read",
     "Inspect a backend binding and its JSON schema",
