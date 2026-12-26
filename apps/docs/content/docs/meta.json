@@ -14,6 +14,7 @@
     "guides/edge",
     "guides/transactions",
     "guides/workflows",
+    "guides/cdc",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",
