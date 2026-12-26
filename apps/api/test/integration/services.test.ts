@@ -53,6 +53,9 @@ describe.skipIf(!base || !database)("Project services over HTTP", () => {
       "service_cache",
       "service_presence",
       "service_flags",
+      "flag_repositories",
+      "flag_versions",
+      "flag_values",
       "channel_events",
       "service_schedules",
       "schedule_runs",
@@ -63,7 +66,9 @@ describe.skipIf(!base || !database)("Project services over HTTP", () => {
       "service_alerts",
       "kv_entries",
     ])
-      await db.collection(name).deleteMany({ owner });
+      await db
+        .collection(name)
+        .deleteMany({ owner: { $in: [owner, JSON.stringify([other, "default"])] } });
     for (const name of [
       "service_locks",
       "channel_sequences",
@@ -185,6 +190,203 @@ describe.skipIf(!base || !database)("Project services over HTTP", () => {
     expect(await run("scheduler/history")).toHaveLength(1);
     await run("scheduler/remove", { name: "daily" });
   }, 10000);
+  test("legacy rollout, staged edits, atomic merge and restore keep immutable field audits", async () => {
+    const namespace = crypto.randomUUID();
+    const path = "services/" + namespace + "/flags/";
+    const flags = (action: string, data: unknown = {}) => send(path + action, data);
+    const old = { name: "checkout", users: ["beta"], enabled: true, percent: 0 };
+    const live = mongo.db().collection<{ _id: string }>("service_flags");
+    await live.insertOne({
+      _id: JSON.stringify([owner, namespace, old.name]),
+      owner,
+      namespace,
+      ...old,
+    });
+    const baseline = await flags("checkout", { ref: "main" });
+    expect(baseline).toMatchObject({ version: 0, items: [old] });
+    const fork = await flags("branch", {
+      branch: "release/next",
+      from: 0,
+      message: "Prepare release",
+    });
+    expect(fork.version).toBe(1);
+    expect(
+      (
+        await request("/api/v1/" + path + "branch", {
+          branch: "release/next",
+          from: 0,
+          message: "duplicate",
+        })
+      ).status,
+    ).toBe(409);
+    const staged = await flags("commit", {
+      branch: fork.branch,
+      expectedVersion: fork.version,
+      message: "Expand audience",
+      changes: [
+        { ...old, percent: 100 },
+        { ...old, name: "second", enabled: false },
+      ],
+    });
+    expect(staged.changed).toBe(2);
+    const who = { name: old.name, user: "visitor" };
+    expect((await flags("evaluate", who)).enabled).toBe(false);
+    expect((await flags("preview", { version: staged.version, ...who })).enabled).toBe(true);
+    const current = await control(
+      "flags/commit",
+      {
+        branch: "main",
+        expectedVersion: 0,
+        message: "Invite users",
+        changes: [{ ...old, users: ["vip"] }],
+      },
+      namespace,
+    );
+    const merge = await flags("merge", {
+      branch: "main",
+      expectedVersion: current.version,
+      source: fork.branch,
+      sourceVersion: staged.version,
+      message: "Go live",
+    });
+    expect((await flags("checkout", { ref: "main" })).items[0]).toEqual({
+      ...old,
+      users: ["vip"],
+      percent: 100,
+    });
+    expect((await flags("evaluate", who)).enabled).toBe(true);
+    const audit = await flags("audit", { version: merge.version });
+    expect(audit).toMatchObject({
+      actor: client._id,
+      via: "api",
+      action: "merge",
+      parent: current.version,
+      mergedFrom: staged.version,
+    });
+    expect(audit.items[0].fields).toEqual([{ field: "percent", before: 0, after: 100 }]);
+    expect(await flags("audit", { version: current.version })).toMatchObject({
+      actor: admin._id,
+      via: "admin",
+      items: [{ fields: [{ field: "users", before: ["beta"], after: ["vip"] }] }],
+    });
+    const restore = await flags("restore", {
+      branch: "main",
+      expectedVersion: merge.version,
+      from: 0,
+      message: "Rollback",
+    });
+    expect(restore.version).toBeGreaterThan(merge.version);
+    expect(await flags("checkout", { ref: 0 })).toEqual(baseline);
+    expect((await flags("checkout", { ref: merge.version })).items).toHaveLength(2);
+    expect((await flags("checkout", { ref: "main" })).items).toEqual([old]);
+    expect(await flags("audit", { version: merge.version })).toEqual(audit);
+    expect((await flags("diff", { from: restore.version, to: 0 })).total).toBe(0);
+    expect((await flags("history", { name: "second" })).items.map((c: any) => c.version)).toEqual([
+      restore.version,
+      merge.version,
+      staged.version,
+    ]);
+    const deletion = await flags("remove", { name: "checkout" });
+    expect((await flags("audit", { version: deletion.version })).items[0]).toMatchObject({
+      action: "removed",
+      fields: [
+        { field: "enabled", before: true, after: null },
+        { field: "percent", before: 0, after: null },
+        { field: "users", before: ["beta"], after: null },
+      ],
+    });
+    expect(
+      (await request("/api/v1/" + path + "checkout", { ref: merge.version }, foreign.key)).status,
+    ).toBe(404);
+  });
+  test("concurrent writers cannot clobber a head or partially merge conflicting fields", async () => {
+    const path = "services/" + crypto.randomUUID() + "/flags/";
+    const flags = (action: string, data: unknown) => send(path + action, data);
+    const flag = { name: "search", enabled: true, percent: 10, users: [] };
+    const start = await flags("save", flag);
+    const fork = await flags("branch", { branch: "staging", from: start.version, message: "Test" });
+    const commit = { branch: "main", expectedVersion: start.version, message: "Change percentage" };
+    const responses = await Promise.all(
+      [20, 30].map((percent) =>
+        request("/api/v1/" + path + "commit", { ...commit, changes: [{ ...flag, percent }] }),
+      ),
+    );
+    expect(responses.map((r) => r.status).sort()).toEqual([201, 409]);
+    const previous = await flags("checkout", { ref: "main" });
+    const staged = await flags("commit", {
+      ...commit,
+      branch: fork.branch,
+      expectedVersion: fork.version,
+      changes: [
+        { ...flag, percent: 40 },
+        { ...flag, name: "new" },
+      ],
+    });
+    const merge = {
+      ...commit,
+      expectedVersion: previous.version,
+      source: fork.branch,
+      sourceVersion: staged.version,
+    };
+    expect((await request("/api/v1/" + path + "merge", merge)).status).toBe(409);
+    expect(
+      (await request("/api/v1/" + path + "merge", { ...merge, sourceVersion: fork.version }))
+        .status,
+    ).toBe(409);
+    expect(
+      (
+        await request("/api/v1/" + path + "commit", {
+          ...commit,
+          expectedVersion: previous.version,
+          changes: [flag, flag],
+        })
+      ).status,
+    ).toBe(400);
+    expect(await flags("checkout", { ref: "main" })).toEqual(previous);
+    expect((await flags("history", {})).items).toHaveLength(5);
+    expect(await flags("list", {})).toHaveLength(1);
+  });
+  test("flag MCP commits are audited, paginated and private to management keys", async () => {
+    const namespace = crypto.randomUUID(),
+      path = "services/" + namespace + "/flags/";
+    const changes = Array.from({ length: 12 }, (_, i) => ({
+      name: "flag" + i,
+      enabled: true,
+      percent: i,
+    }));
+    const call = await request("/mcp", {
+      jsonrpc: "2.0",
+      id: 12,
+      method: "tools/call",
+      params: {
+        name: "flags-commit",
+        arguments: { namespace, branch: "main", expectedVersion: 0, message: "From MCP", changes },
+      },
+    });
+    expect(await call.text()).not.toContain('"isError":true');
+    const page = await send(path + "audit", { version: 1 });
+    expect(page).toMatchObject({ via: "mcp", actor: client._id, total: 12, next: 10 });
+    expect((await send(path + "audit", { version: 1, offset: page.next })).items).toHaveLength(2);
+    expect((await send(path + "history", { before: 1 })).items[0].version).toBe(0);
+    const reader = make(tenant);
+    reader.scopes = '["flags:read"]';
+    const keys = mongo.db().collection<{ _id: string }>("api_keys");
+    await keys.insertOne(reader);
+    try {
+      expect(
+        (await request("/api/v1/" + path + "checkout", { ref: "main" }, reader.key)).status,
+      ).toBe(403);
+      expect((await request("/api/v1/" + path + "audit", { version: 1 }, reader.key)).status).toBe(
+        403,
+      );
+      expect(
+        (await request("/api/v1/" + path + "evaluate", { name: "flag1", version: 1 }, reader.key))
+          .status,
+      ).toBe(400);
+    } finally {
+      await keys.deleteOne({ _id: reader._id });
+    }
+  });
   test("atomic budgets and versioned KV validation", async () => {
     const charge = () => run("rate-limiter/consume", { subject: "test", limit: 1, seconds: 3600 });
     expect((await Promise.all([charge(), charge()])).filter((r) => r.allowed)).toHaveLength(1);
