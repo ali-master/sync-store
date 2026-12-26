@@ -277,6 +277,17 @@
         "typescript": "^7.1.2",
       },
     },
+    "packages/permissions": {
+      "name": "@usex/permissions",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/presence": {
       "name": "@usex/presence",
       "version": "0.1.0",
@@ -1604,6 +1615,8 @@
     "@usex/locks": ["@usex/locks@workspace:packages/locks"],
 
     "@usex/nest-shield": ["@usex/nest-shield@1.0.0", "", { "dependencies": { "@nestjs/platform-express": "^11.1.27", "@nestjs/platform-fastify": "^11.1.27", "ioredis": "^5.11.1", "memjs": "^1.3.2", "node-cache": "^5.1.2", "opossum": "^9.0.0", "rate-limiter-flexible": "^11.2.0", "uuid": "^14.0.0" }, "optionalDependencies": { "@nestjs/event-emitter": "^3.1.0", "@nestjs/schedule": "^6.1.3", "@nestjs/swagger": "^11.4.4", "@nestjs/websockets": "^11.1.27", "socket.io": "^4.8.3" }, "peerDependencies": { "@nestjs/common": "^10.0.0 || ^11.0.0", "@nestjs/core": "^10.0.0 || ^11.0.0", "reflect-metadata": "^0.1.13 || ^0.2.0", "rxjs": "^7.2.0" }, "hasInstallScript": true }, "sha512-qqk19S6w9JfHO1BUt9G3rDHM1crPsP5dkubWQG0huHjPZJRodgyU7YzWt9hR6qzSagooXkfZclr7cSPsB393yQ=="],
+
+    "@usex/permissions": ["@usex/permissions@workspace:packages/permissions"],
 
     "@usex/presence": ["@usex/presence@workspace:packages/presence"],
 
