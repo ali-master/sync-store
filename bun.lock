@@ -256,6 +256,17 @@
         "@usex/sync-store": "^0.5.0",
       },
     },
+    "packages/database": {
+      "name": "@usex/database",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/durable-objects": {
       "name": "@usex/durable-objects",
       "version": "0.2.0",
@@ -1707,6 +1718,8 @@
     "@usex/collab": ["@usex/collab@workspace:packages/collab"],
 
     "@usex/dashboard": ["@usex/dashboard@workspace:apps/dashboard"],
+
+    "@usex/database": ["@usex/database@workspace:packages/database"],
 
     "@usex/docs": ["@usex/docs@workspace:apps/docs"],
 

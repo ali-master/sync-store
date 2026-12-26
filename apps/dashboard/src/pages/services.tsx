@@ -19,6 +19,7 @@ type Service = { name: string; actions: Action[] };
 type Params = Record<string, unknown>;
 type Draft = { action: string; params: Params };
 const hints: Record<string, string> = {
+  database: "Collection",
   cdc: "KV namespace",
   workflows: "Workflow namespace",
   transactions: "Transaction namespace",

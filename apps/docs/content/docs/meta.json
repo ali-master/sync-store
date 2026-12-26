@@ -15,6 +15,7 @@
     "guides/transactions",
     "guides/workflows",
     "guides/cdc",
+    "guides/database",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",
