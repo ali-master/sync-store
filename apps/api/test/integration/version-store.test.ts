@@ -53,7 +53,7 @@ test.skipIf(!process.env.TEST_DATABASE_URL)(
       expect((await repo.findByKey("branch:prototype:" + user, "__proto__"))?.value).toBe(false);
       await versions.project();
       // Simulate a crash after time-series insertion but before its acknowledgement.
-      await db.orm.version_commits.where({ id: current }).update({ projected: false });
+      await db.orm.version_commits.where({ id: current }).updateFirst({ projected: false });
       await versions.project();
       const timeline = await versions.timeline(user);
       expect(timeline.filter((row) => row._id === current)).toHaveLength(1);

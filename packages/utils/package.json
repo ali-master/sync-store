@@ -57,12 +57,12 @@
     "lint:fix": "bun --bun eslint \"src/**/*.ts\" --fix"
   },
   "dependencies": {
-    "@nestjs/common": "^12.6.3",
+    "@nestjs/common": "^12.7.6",
     "@orama/cuid2": "^2.2.3",
     "@supercharge/request-ip": "^1.2.0",
-    "@visulima/humanizer": "^4.0.0",
+    "@visulima/humanizer": "^4.0.3",
     "decimal.js": "^10.6.0",
-    "isbot": "^5.2.5",
+    "isbot": "^5.2.8",
     "kill-port": "^2.0.1",
     "nest-winston": "^2.0.0",
     "node-device-detector": "^2.2.9",
@@ -79,7 +79,7 @@
     "effect": "^4.0.6",
     "express": "^5.3.0",
     "fastify": "^5.12.7",
-    "ramda": "^0.32.0",
+    "ramda": "^0.32.0 || ^0.33.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },

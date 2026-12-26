@@ -6,60 +6,60 @@
   "roots": {
     "api_keys": {
       "model": "ApiKey",
-      "namespace": "__unbound__"
+      "namespace": "unbound"
     },
     "projects": {
       "model": "Project",
-      "namespace": "__unbound__"
+      "namespace": "unbound"
     },
     "sync_analytics": {
       "model": "SyncAnalytics",
-      "namespace": "__unbound__"
+      "namespace": "unbound"
     },
     "sync_archives": {
       "model": "SyncArchive",
-      "namespace": "__unbound__"
+      "namespace": "unbound"
     },
     "sync_audits": {
       "model": "SyncAudit",
-      "namespace": "__unbound__"
+      "namespace": "unbound"
     },
     "sync_conflicts": {
       "model": "SyncConflict",
-      "namespace": "__unbound__"
+      "namespace": "unbound"
     },
     "sync_quotas": {
       "model": "SyncQuota",
-      "namespace": "__unbound__"
+      "namespace": "unbound"
     },
     "sync_sessions": {
       "model": "SyncSession",
-      "namespace": "__unbound__"
+      "namespace": "unbound"
     },
     "sync_storage_items": {
       "model": "SyncStorageItem",
-      "namespace": "__unbound__"
+      "namespace": "unbound"
     },
     "tenants": {
       "model": "Tenant",
-      "namespace": "__unbound__"
+      "namespace": "unbound"
     },
     "version_blobs": {
       "model": "VersionBlob",
-      "namespace": "__unbound__"
+      "namespace": "unbound"
     },
     "version_branches": {
       "model": "VersionBranch",
-      "namespace": "__unbound__"
+      "namespace": "unbound"
     },
     "version_commits": {
       "model": "VersionCommit",
-      "namespace": "__unbound__"
+      "namespace": "unbound"
     }
   },
   "domain": {
     "namespaces": {
-      "__unbound__": {
+      "unbound": {
         "models": {
           "ApiKey": {
             "fields": {
@@ -1214,7 +1214,7 @@
                 },
                 "to": {
                   "model": "SyncStorageItem",
-                  "namespace": "__unbound__"
+                  "namespace": "unbound"
                 }
               }
             },
@@ -1400,7 +1400,7 @@
                 },
                 "to": {
                   "model": "SyncStorageItem",
-                  "namespace": "__unbound__"
+                  "namespace": "unbound"
                 }
               }
             },
@@ -2014,7 +2014,7 @@
                 },
                 "to": {
                   "model": "SyncAudit",
-                  "namespace": "__unbound__"
+                  "namespace": "unbound"
                 }
               },
               "conflicts": {
@@ -2029,7 +2029,7 @@
                 },
                 "to": {
                   "model": "SyncConflict",
-                  "namespace": "__unbound__"
+                  "namespace": "unbound"
                 }
               }
             },
@@ -2352,7 +2352,7 @@
   },
   "storage": {
     "namespaces": {
-      "__unbound__": {
+      "unbound": {
         "entries": {
           "collection": {
             "api_keys": {
@@ -4065,14 +4065,14 @@
             }
           }
         },
-        "id": "__unbound__",
+        "id": "unbound",
         "kind": "mongo-database"
       }
     },
-    "storageHash": "ecee63166725467bfcf90ba55b61d27cd47da9636d735020a2d3226e5bbc8837"
+    "storageHash": "5ec0bce6e40ae8ee2ced546fbcf5521be9b3e4f4e589b3c3652e4d3adb98f86e"
   },
   "execution": {
-    "executionHash": "ea3c9d5e5012678e6ebf298d3e70c0dd4e6118d2b1cf794a13b053b70473d069",
+    "executionHash": "360cc3a93d0d4d34f016bb92aa7d730584b3a322fdd6300d35c31b6e30523885",
     "mutations": {
       "defaults": [
         {
@@ -4083,7 +4083,7 @@
           "ref": {
             "entry": "api_keys",
             "field": "createdAt",
-            "namespace": "__unbound__"
+            "namespace": "unbound"
           }
         },
         {
@@ -4094,7 +4094,7 @@
           "ref": {
             "entry": "api_keys",
             "field": "lastQuotaResetAt",
-            "namespace": "__unbound__"
+            "namespace": "unbound"
           }
         },
         {
@@ -4109,7 +4109,7 @@
           "ref": {
             "entry": "api_keys",
             "field": "updatedAt",
-            "namespace": "__unbound__"
+            "namespace": "unbound"
           }
         },
         {
@@ -4120,7 +4120,7 @@
           "ref": {
             "entry": "projects",
             "field": "createdAt",
-            "namespace": "__unbound__"
+            "namespace": "unbound"
           }
         },
         {
@@ -4131,7 +4131,7 @@
           "ref": {
             "entry": "sync_analytics",
             "field": "createdAt",
-            "namespace": "__unbound__"
+            "namespace": "unbound"
           }
         },
         {
@@ -4142,7 +4142,7 @@
           "ref": {
             "entry": "sync_archives",
             "field": "archivedAt",
-            "namespace": "__unbound__"
+            "namespace": "unbound"
           }
         },
         {
@@ -4153,7 +4153,7 @@
           "ref": {
             "entry": "sync_audits",
             "field": "createdAt",
-            "namespace": "__unbound__"
+            "namespace": "unbound"
           }
         },
         {
@@ -4164,7 +4164,7 @@
           "ref": {
             "entry": "sync_conflicts",
             "field": "createdAt",
-            "namespace": "__unbound__"
+            "namespace": "unbound"
           }
         },
         {
@@ -4175,7 +4175,7 @@
           "ref": {
             "entry": "sync_quotas",
             "field": "createdAt",
-            "namespace": "__unbound__"
+            "namespace": "unbound"
           }
         },
         {
@@ -4186,7 +4186,7 @@
           "ref": {
             "entry": "sync_quotas",
             "field": "lastResetAt",
-            "namespace": "__unbound__"
+            "namespace": "unbound"
           }
         },
         {
@@ -4201,7 +4201,7 @@
           "ref": {
             "entry": "sync_quotas",
             "field": "updatedAt",
-            "namespace": "__unbound__"
+            "namespace": "unbound"
           }
         },
         {
@@ -4212,7 +4212,7 @@
           "ref": {
             "entry": "sync_sessions",
             "field": "connectedAt",
-            "namespace": "__unbound__"
+            "namespace": "unbound"
           }
         },
         {
@@ -4223,7 +4223,7 @@
           "ref": {
             "entry": "sync_sessions",
             "field": "lastActivity",
-            "namespace": "__unbound__"
+            "namespace": "unbound"
           }
         },
         {
@@ -4234,7 +4234,7 @@
           "ref": {
             "entry": "sync_storage_items",
             "field": "lastModified",
-            "namespace": "__unbound__"
+            "namespace": "unbound"
           }
         },
         {
@@ -4245,7 +4245,7 @@
           "ref": {
             "entry": "tenants",
             "field": "createdAt",
-            "namespace": "__unbound__"
+            "namespace": "unbound"
           }
         }
       ]

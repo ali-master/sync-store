@@ -1,11 +1,12 @@
 import { loader } from "fumadocs-core/source";
-import { openapiPlugin, createOpenAPI } from "fumadocs-openapi/server";
-import { docs } from "@root/.source/server";
+import { defineDocs } from "fumadocs-mdx/macro";
+import { createOpenAPI } from "fumadocs-openapi/server";
+
+const docs = defineDocs({ dir: "content/docs", docs: { async: false } });
+export const openapi = createOpenAPI();
 
 export const source = loader({
   baseUrl: "/docs",
   source: docs.toFumadocsSource(),
-  plugins: [openapiPlugin()],
+  plugins: [openapi.loaderPlugin()],
 });
-
-export const openapi = createOpenAPI();

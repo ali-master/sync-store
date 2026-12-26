@@ -110,7 +110,7 @@ export class AdminService {
     if (await this.tenant(actor)) throw new ForbiddenException("Platform administrator required");
     if (typeof body?.isActive !== "boolean")
       throw new BadRequestException("isActive must be boolean");
-    const result = await this.db.orm.tenants.where({ id }).update({ isActive: body.isActive });
+    const result = await this.db.orm.tenants.where({ id }).updateFirst({ isActive: body.isActive });
     if (!result) throw new NotFoundException("Tenant not found");
     await this.audit(actor, "admin.tenant.update", id);
     return result;
@@ -345,7 +345,7 @@ export class AdminService {
       throw new BadRequestException("Project binding is immutable; create a new API key");
     const updated = await this.db.orm.api_keys
       .where({ id, ...(settings.metadata ? { metadata: previous.metadata ?? null } : {}) })
-      .update({ ...settings, updatedAt: new Date() });
+      .updateFirst({ ...settings, updatedAt: new Date() });
     if (!updated) throw new ConflictException("API key policy changed; reload before saving");
     await this.audit(actor, "admin.key.update", id);
     return { updated: true };
@@ -473,7 +473,7 @@ export class AdminService {
     const quota = await this.db.orm.sync_quotas.where({ id }).first();
     if (!quota) throw new NotFoundException("Quota not found");
     requireTenantUser(quota.userId, await this.tenant(actor));
-    await this.db.orm.sync_quotas.where({ id }).update({ ...data, updatedAt: new Date() });
+    await this.db.orm.sync_quotas.where({ id }).updateFirst({ ...data, updatedAt: new Date() });
     await this.audit(actor, "admin.quota.update", id);
     return { updated: true };
   }

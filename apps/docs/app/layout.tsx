@@ -21,7 +21,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     <html lang="en" className={`${inter.className} ${mono.variable}`} suppressHydrationWarning>
       <body className="flex flex-col min-h-screen">
         <RootProvider
-          search={{ SearchDialog: StaticSearch, preload: false }}
+          search={{ SearchDialog: StaticSearch }}
           theme={{
             enableColorScheme: true,
             enabled: true,

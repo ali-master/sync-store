@@ -87,11 +87,11 @@
     "socket.io-client": "^4.8.4"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "@types/react": "^19.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@usex/tsconfig": "workspace:*",
     "react": "^19.3.1",
-    "release-it": "^21.1.3",
+    "release-it": "^21.3.0",
     "tsup": "^9.0.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"

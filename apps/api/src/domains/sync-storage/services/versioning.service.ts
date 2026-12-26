@@ -248,7 +248,7 @@ export class VersioningService implements OnModuleInit {
           parent: commit.parent,
           message: commit.message,
         });
-        await this.db.orm.version_commits.where({ id: commit.id }).update({ projected: true });
+        await this.db.orm.version_commits.where({ id: commit.id }).updateFirst({ projected: true });
       }
     } catch {
       this.logger.warn("Commit timeline projection deferred; authoritative commits retained");

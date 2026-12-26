@@ -15,20 +15,30 @@ type Signature = { _id: string; storageHash?: string; profileHash?: string };
 
 // Read only the identity, which can share a collection with large migration receipts.
 async function previousStage(db: Db) {
-  const metadata = db.collection<Signature>("_prisma_migrations");
-  const marker = await metadata.findOne(
-    { _id: "app" },
-    { projection: { storageHash: 1, profileHash: 1 } },
-  );
+  const legacyMetadata = db.collection<Signature>("_prisma_migrations");
+  const signatures = db.collection<Signature>("prisma_signatures");
+  const options = { projection: { storageHash: 1, profileHash: 1 } };
+  const current = await signatures.findOne({ _id: "app" }, options);
+  const marker = current ?? (await legacyMetadata.findOne({ _id: "app" }, options));
+  // Prisma drops the old collection after copying its metadata.
+  if (
+    !current &&
+    (await legacyMetadata.findOne(
+      { _id: { $ne: "app" }, $nor: [{ type: "ledger", space: "app", edgeId: { $exists: true } }] },
+      { projection: { _id: 1 } },
+    ))
+  )
+    throw new Error("Unrecognized records in _prisma_migrations. Inspect them before upgrading.");
   if (!marker) {
-    const names = Object.keys(contract.storage.namespaces.__unbound__.entries.collection);
+    const names = Object.keys(contract.storage.namespaces.unbound.entries.collection);
     const managedCollection = await db
       .listCollections({ name: { $in: names } }, { nameOnly: true })
       .hasNext();
-    const receipt = await metadata.findOne(
-      { type: "ledger", space: "app" },
-      { projection: { _id: 1 } },
-    );
+    const receipt =
+      (await db
+        .collection("prisma_ledger")
+        .findOne({ space: "app" }, { projection: { _id: 1 } })) ??
+      (await legacyMetadata.findOne({ type: "ledger", space: "app" }, { projection: { _id: 1 } }));
     if (managedCollection || receipt)
       throw new Error(
         "Unsigned database contains Sync Store collections or migration receipts. Inspect the database and verify the matching historical stage before adoption (see the deployment guide).",
@@ -44,13 +54,14 @@ async function previousStage(db: Db) {
   if (old) {
     if (marker.profileHash !== legacyProfile)
       throw new Error("Unrecognized legacy Prisma profile. Refusing to replace its signature.");
-    return old;
+    return { old, previewHash: old.storageHash };
   }
   const snapshot = Bun.file(resolve(apiRoot, "prisma/migrations/snapshots", hash, "contract.json"));
   if (!(await snapshot.exists())) throw new Error("Unknown Prisma storage signature: " + hash);
   const known = await snapshot.json();
   if (known.storage.storageHash !== hash || known.profileHash !== marker.profileHash)
     throw new Error("Prisma profile or storage signature differs from its checked-in snapshot.");
+  return { old: undefined, previewHash: current ? undefined : hash };
 }
 
 async function deploy() {
@@ -116,7 +127,7 @@ async function deploy() {
         throw error;
       }
     }
-    const old = await previousStage(db);
+    const { old, previewHash } = (await previousStage(db)) ?? {};
     if (old) {
       // A stage name can move if a migration bundle is edited. Bind the verified signature to the reviewed hash.
       const bundle = JSON.parse(
@@ -133,7 +144,14 @@ async function deploy() {
       );
       if (!values.show) await prisma("db", "sign", old.storageHash, "--no-advance-ref");
     }
-    const preview = values.show ? ["--show", ...(old ? ["--from", old.storageHash] : [])] : [];
+    if (values.show && previewHash) {
+      // Prisma dry runs require upgraded metadata. Validate the route without writing.
+      console.log("Preview from historical stage " + previewHash);
+      await import("./check-migration-path");
+      await prisma("migration", "graph", "--space", "app");
+      return;
+    }
+    const preview = values.show ? ["--dry-run"] : [];
     await prisma("db", "migrate", "--to", "@contract", "--no-advance-ref", ...preview);
     if (!values.show) await prisma("db", "verify");
   } finally {

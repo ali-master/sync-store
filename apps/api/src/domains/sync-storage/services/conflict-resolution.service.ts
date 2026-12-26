@@ -343,7 +343,7 @@ export class ConflictResolutionService {
     const result = await this.resolve(existingItem, updateData, strategy);
 
     // Update conflict record
-    await db.orm.sync_conflicts.where({ id: conflictId, userId }).update({
+    await db.orm.sync_conflicts.where({ id: conflictId, userId }).updateFirst({
       status: result.needsManualResolution
         ? SyncConflictStatus.PENDING
         : SyncConflictStatus.RESOLVED,

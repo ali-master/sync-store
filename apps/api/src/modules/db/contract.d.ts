@@ -17,9 +17,9 @@ import type {
 } from '@prisma/orm-mongo/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'ecee63166725467bfcf90ba55b61d27cd47da9636d735020a2d3226e5bbc8837'>;
+  StorageHashBase<'5ec0bce6e40ae8ee2ced546fbcf5521be9b3e4f4e589b3c3652e4d3adb98f86e'>;
 export type ExecutionHash =
-  ExecutionHashBase<'ea3c9d5e5012678e6ebf298d3e70c0dd4e6118d2b1cf794a13b053b70473d069'>;
+  ExecutionHashBase<'360cc3a93d0d4d34f016bb92aa7d730584b3a322fdd6300d35c31b6e30523885'>;
 export type ProfileHash =
   ProfileHashBase<'67feb08173c52ded68d78fc12ab21d028c4bb9a0b90d162f518e67a8bad4c589'>;
 
@@ -47,261 +47,261 @@ export type FieldInputTypes = FieldTypesFromDomain<
 
 export namespace Models {
   export type unbound_ApiKey = {
-    alertThresholds: FieldOutputTypes['__unbound__']['ApiKey']['alertThresholds'];
-    allowedMethods: FieldOutputTypes['__unbound__']['ApiKey']['allowedMethods'];
-    allowedUserAgents: FieldOutputTypes['__unbound__']['ApiKey']['allowedUserAgents'];
-    avgResponseTimeMs: FieldOutputTypes['__unbound__']['ApiKey']['avgResponseTimeMs'];
-    blockedUserAgents: FieldOutputTypes['__unbound__']['ApiKey']['blockedUserAgents'];
-    canRead: FieldOutputTypes['__unbound__']['ApiKey']['canRead'];
-    canWrite: FieldOutputTypes['__unbound__']['ApiKey']['canWrite'];
-    countryRestrictions: FieldOutputTypes['__unbound__']['ApiKey']['countryRestrictions'];
-    createdAt: FieldOutputTypes['__unbound__']['ApiKey']['createdAt'];
-    currentDailyUsage: FieldOutputTypes['__unbound__']['ApiKey']['currentDailyUsage'];
-    currentHourUsage: FieldOutputTypes['__unbound__']['ApiKey']['currentHourUsage'];
-    currentMinuteUsage: FieldOutputTypes['__unbound__']['ApiKey']['currentMinuteUsage'];
-    currentMonthlyUsage: FieldOutputTypes['__unbound__']['ApiKey']['currentMonthlyUsage'];
-    dailyQuota: FieldOutputTypes['__unbound__']['ApiKey']['dailyQuota'];
-    description: FieldOutputTypes['__unbound__']['ApiKey']['description'];
-    enableAnalytics: FieldOutputTypes['__unbound__']['ApiKey']['enableAnalytics'];
-    expiresAt: FieldOutputTypes['__unbound__']['ApiKey']['expiresAt'];
-    failedCalls: FieldOutputTypes['__unbound__']['ApiKey']['failedCalls'];
-    hourQuota: FieldOutputTypes['__unbound__']['ApiKey']['hourQuota'];
-    id: FieldOutputTypes['__unbound__']['ApiKey']['id'];
-    ipRestrictions: FieldOutputTypes['__unbound__']['ApiKey']['ipRestrictions'];
-    isActive: FieldOutputTypes['__unbound__']['ApiKey']['isActive'];
-    key: FieldOutputTypes['__unbound__']['ApiKey']['key'];
-    lastFailedAt: FieldOutputTypes['__unbound__']['ApiKey']['lastFailedAt'];
-    lastFailureReason: FieldOutputTypes['__unbound__']['ApiKey']['lastFailureReason'];
-    lastQuotaResetAt: FieldOutputTypes['__unbound__']['ApiKey']['lastQuotaResetAt'];
-    lastSecurityViolation: FieldOutputTypes['__unbound__']['ApiKey']['lastSecurityViolation'];
-    lastUsedAt: FieldOutputTypes['__unbound__']['ApiKey']['lastUsedAt'];
-    metadata: FieldOutputTypes['__unbound__']['ApiKey']['metadata'];
-    minuteQuota: FieldOutputTypes['__unbound__']['ApiKey']['minuteQuota'];
-    monthlyQuota: FieldOutputTypes['__unbound__']['ApiKey']['monthlyQuota'];
-    name: FieldOutputTypes['__unbound__']['ApiKey']['name'];
-    originRestrictions: FieldOutputTypes['__unbound__']['ApiKey']['originRestrictions'];
-    p95ResponseTimeMs: FieldOutputTypes['__unbound__']['ApiKey']['p95ResponseTimeMs'];
-    p99ResponseTimeMs: FieldOutputTypes['__unbound__']['ApiKey']['p99ResponseTimeMs'];
-    quotaWindow_day: FieldOutputTypes['__unbound__']['ApiKey']['quotaWindow_day'];
-    quotaWindow_hour: FieldOutputTypes['__unbound__']['ApiKey']['quotaWindow_hour'];
-    quotaWindow_minute: FieldOutputTypes['__unbound__']['ApiKey']['quotaWindow_minute'];
-    quotaWindow_month: FieldOutputTypes['__unbound__']['ApiKey']['quotaWindow_month'];
-    rateLimitPerSecond: FieldOutputTypes['__unbound__']['ApiKey']['rateLimitPerSecond'];
-    requireHttps: FieldOutputTypes['__unbound__']['ApiKey']['requireHttps'];
-    restrictionMode: FieldOutputTypes['__unbound__']['ApiKey']['restrictionMode'];
-    scopes: FieldOutputTypes['__unbound__']['ApiKey']['scopes'];
-    securityViolations: FieldOutputTypes['__unbound__']['ApiKey']['securityViolations'];
-    successfulCalls: FieldOutputTypes['__unbound__']['ApiKey']['successfulCalls'];
-    tenantId: FieldOutputTypes['__unbound__']['ApiKey']['tenantId'];
-    totalCalls: FieldOutputTypes['__unbound__']['ApiKey']['totalCalls'];
-    updatedAt: FieldOutputTypes['__unbound__']['ApiKey']['updatedAt'];
-    webhookEvents: FieldOutputTypes['__unbound__']['ApiKey']['webhookEvents'];
-    webhookUrl: FieldOutputTypes['__unbound__']['ApiKey']['webhookUrl'];
-    websiteOrigins: FieldOutputTypes['__unbound__']['ApiKey']['websiteOrigins'];
+    alertThresholds: FieldOutputTypes['unbound']['ApiKey']['alertThresholds'];
+    allowedMethods: FieldOutputTypes['unbound']['ApiKey']['allowedMethods'];
+    allowedUserAgents: FieldOutputTypes['unbound']['ApiKey']['allowedUserAgents'];
+    avgResponseTimeMs: FieldOutputTypes['unbound']['ApiKey']['avgResponseTimeMs'];
+    blockedUserAgents: FieldOutputTypes['unbound']['ApiKey']['blockedUserAgents'];
+    canRead: FieldOutputTypes['unbound']['ApiKey']['canRead'];
+    canWrite: FieldOutputTypes['unbound']['ApiKey']['canWrite'];
+    countryRestrictions: FieldOutputTypes['unbound']['ApiKey']['countryRestrictions'];
+    createdAt: FieldOutputTypes['unbound']['ApiKey']['createdAt'];
+    currentDailyUsage: FieldOutputTypes['unbound']['ApiKey']['currentDailyUsage'];
+    currentHourUsage: FieldOutputTypes['unbound']['ApiKey']['currentHourUsage'];
+    currentMinuteUsage: FieldOutputTypes['unbound']['ApiKey']['currentMinuteUsage'];
+    currentMonthlyUsage: FieldOutputTypes['unbound']['ApiKey']['currentMonthlyUsage'];
+    dailyQuota: FieldOutputTypes['unbound']['ApiKey']['dailyQuota'];
+    description: FieldOutputTypes['unbound']['ApiKey']['description'];
+    enableAnalytics: FieldOutputTypes['unbound']['ApiKey']['enableAnalytics'];
+    expiresAt: FieldOutputTypes['unbound']['ApiKey']['expiresAt'];
+    failedCalls: FieldOutputTypes['unbound']['ApiKey']['failedCalls'];
+    hourQuota: FieldOutputTypes['unbound']['ApiKey']['hourQuota'];
+    id: FieldOutputTypes['unbound']['ApiKey']['id'];
+    ipRestrictions: FieldOutputTypes['unbound']['ApiKey']['ipRestrictions'];
+    isActive: FieldOutputTypes['unbound']['ApiKey']['isActive'];
+    key: FieldOutputTypes['unbound']['ApiKey']['key'];
+    lastFailedAt: FieldOutputTypes['unbound']['ApiKey']['lastFailedAt'];
+    lastFailureReason: FieldOutputTypes['unbound']['ApiKey']['lastFailureReason'];
+    lastQuotaResetAt: FieldOutputTypes['unbound']['ApiKey']['lastQuotaResetAt'];
+    lastSecurityViolation: FieldOutputTypes['unbound']['ApiKey']['lastSecurityViolation'];
+    lastUsedAt: FieldOutputTypes['unbound']['ApiKey']['lastUsedAt'];
+    metadata: FieldOutputTypes['unbound']['ApiKey']['metadata'];
+    minuteQuota: FieldOutputTypes['unbound']['ApiKey']['minuteQuota'];
+    monthlyQuota: FieldOutputTypes['unbound']['ApiKey']['monthlyQuota'];
+    name: FieldOutputTypes['unbound']['ApiKey']['name'];
+    originRestrictions: FieldOutputTypes['unbound']['ApiKey']['originRestrictions'];
+    p95ResponseTimeMs: FieldOutputTypes['unbound']['ApiKey']['p95ResponseTimeMs'];
+    p99ResponseTimeMs: FieldOutputTypes['unbound']['ApiKey']['p99ResponseTimeMs'];
+    quotaWindow_day: FieldOutputTypes['unbound']['ApiKey']['quotaWindow_day'];
+    quotaWindow_hour: FieldOutputTypes['unbound']['ApiKey']['quotaWindow_hour'];
+    quotaWindow_minute: FieldOutputTypes['unbound']['ApiKey']['quotaWindow_minute'];
+    quotaWindow_month: FieldOutputTypes['unbound']['ApiKey']['quotaWindow_month'];
+    rateLimitPerSecond: FieldOutputTypes['unbound']['ApiKey']['rateLimitPerSecond'];
+    requireHttps: FieldOutputTypes['unbound']['ApiKey']['requireHttps'];
+    restrictionMode: FieldOutputTypes['unbound']['ApiKey']['restrictionMode'];
+    scopes: FieldOutputTypes['unbound']['ApiKey']['scopes'];
+    securityViolations: FieldOutputTypes['unbound']['ApiKey']['securityViolations'];
+    successfulCalls: FieldOutputTypes['unbound']['ApiKey']['successfulCalls'];
+    tenantId: FieldOutputTypes['unbound']['ApiKey']['tenantId'];
+    totalCalls: FieldOutputTypes['unbound']['ApiKey']['totalCalls'];
+    updatedAt: FieldOutputTypes['unbound']['ApiKey']['updatedAt'];
+    webhookEvents: FieldOutputTypes['unbound']['ApiKey']['webhookEvents'];
+    webhookUrl: FieldOutputTypes['unbound']['ApiKey']['webhookUrl'];
+    websiteOrigins: FieldOutputTypes['unbound']['ApiKey']['websiteOrigins'];
     readonly [RelationKeys]?: never;
   };
   export type unbound_Project = {
-    createdAt: FieldOutputTypes['__unbound__']['Project']['createdAt'];
-    id: FieldOutputTypes['__unbound__']['Project']['id'];
-    name: FieldOutputTypes['__unbound__']['Project']['name'];
-    tenantId: FieldOutputTypes['__unbound__']['Project']['tenantId'];
+    createdAt: FieldOutputTypes['unbound']['Project']['createdAt'];
+    id: FieldOutputTypes['unbound']['Project']['id'];
+    name: FieldOutputTypes['unbound']['Project']['name'];
+    tenantId: FieldOutputTypes['unbound']['Project']['tenantId'];
     readonly [RelationKeys]?: never;
   };
   export type unbound_SyncAnalytics = {
-    activeSessions: FieldOutputTypes['__unbound__']['SyncAnalytics']['activeSessions'];
-    autoResolutionRate: FieldOutputTypes['__unbound__']['SyncAnalytics']['autoResolutionRate'];
-    avgItemSizeBytes: FieldOutputTypes['__unbound__']['SyncAnalytics']['avgItemSizeBytes'];
-    avgResponseTimeMs: FieldOutputTypes['__unbound__']['SyncAnalytics']['avgResponseTimeMs'];
-    avgSessionDurationMs: FieldOutputTypes['__unbound__']['SyncAnalytics']['avgSessionDurationMs'];
-    conflictsGenerated: FieldOutputTypes['__unbound__']['SyncAnalytics']['conflictsGenerated'];
-    conflictsResolved: FieldOutputTypes['__unbound__']['SyncAnalytics']['conflictsResolved'];
-    createdAt: FieldOutputTypes['__unbound__']['SyncAnalytics']['createdAt'];
-    dataHotspots: FieldOutputTypes['__unbound__']['SyncAnalytics']['dataHotspots'];
-    date: FieldOutputTypes['__unbound__']['SyncAnalytics']['date'];
-    deleteOperations: FieldOutputTypes['__unbound__']['SyncAnalytics']['deleteOperations'];
-    errorRate: FieldOutputTypes['__unbound__']['SyncAnalytics']['errorRate'];
-    id: FieldOutputTypes['__unbound__']['SyncAnalytics']['id'];
-    itemCount: FieldOutputTypes['__unbound__']['SyncAnalytics']['itemCount'];
-    p50ResponseTimeMs: FieldOutputTypes['__unbound__']['SyncAnalytics']['p50ResponseTimeMs'];
-    p90ResponseTimeMs: FieldOutputTypes['__unbound__']['SyncAnalytics']['p90ResponseTimeMs'];
-    p99ResponseTimeMs: FieldOutputTypes['__unbound__']['SyncAnalytics']['p99ResponseTimeMs'];
-    peakConcurrentSessions: FieldOutputTypes['__unbound__']['SyncAnalytics']['peakConcurrentSessions'];
-    performanceBottlenecks: FieldOutputTypes['__unbound__']['SyncAnalytics']['performanceBottlenecks'];
-    readOperations: FieldOutputTypes['__unbound__']['SyncAnalytics']['readOperations'];
-    storageUsedBytes: FieldOutputTypes['__unbound__']['SyncAnalytics']['storageUsedBytes'];
-    syncOperations: FieldOutputTypes['__unbound__']['SyncAnalytics']['syncOperations'];
-    timeoutRate: FieldOutputTypes['__unbound__']['SyncAnalytics']['timeoutRate'];
-    totalOperations: FieldOutputTypes['__unbound__']['SyncAnalytics']['totalOperations'];
-    userBehaviorPatterns: FieldOutputTypes['__unbound__']['SyncAnalytics']['userBehaviorPatterns'];
-    userId: FieldOutputTypes['__unbound__']['SyncAnalytics']['userId'];
-    writeOperations: FieldOutputTypes['__unbound__']['SyncAnalytics']['writeOperations'];
+    activeSessions: FieldOutputTypes['unbound']['SyncAnalytics']['activeSessions'];
+    autoResolutionRate: FieldOutputTypes['unbound']['SyncAnalytics']['autoResolutionRate'];
+    avgItemSizeBytes: FieldOutputTypes['unbound']['SyncAnalytics']['avgItemSizeBytes'];
+    avgResponseTimeMs: FieldOutputTypes['unbound']['SyncAnalytics']['avgResponseTimeMs'];
+    avgSessionDurationMs: FieldOutputTypes['unbound']['SyncAnalytics']['avgSessionDurationMs'];
+    conflictsGenerated: FieldOutputTypes['unbound']['SyncAnalytics']['conflictsGenerated'];
+    conflictsResolved: FieldOutputTypes['unbound']['SyncAnalytics']['conflictsResolved'];
+    createdAt: FieldOutputTypes['unbound']['SyncAnalytics']['createdAt'];
+    dataHotspots: FieldOutputTypes['unbound']['SyncAnalytics']['dataHotspots'];
+    date: FieldOutputTypes['unbound']['SyncAnalytics']['date'];
+    deleteOperations: FieldOutputTypes['unbound']['SyncAnalytics']['deleteOperations'];
+    errorRate: FieldOutputTypes['unbound']['SyncAnalytics']['errorRate'];
+    id: FieldOutputTypes['unbound']['SyncAnalytics']['id'];
+    itemCount: FieldOutputTypes['unbound']['SyncAnalytics']['itemCount'];
+    p50ResponseTimeMs: FieldOutputTypes['unbound']['SyncAnalytics']['p50ResponseTimeMs'];
+    p90ResponseTimeMs: FieldOutputTypes['unbound']['SyncAnalytics']['p90ResponseTimeMs'];
+    p99ResponseTimeMs: FieldOutputTypes['unbound']['SyncAnalytics']['p99ResponseTimeMs'];
+    peakConcurrentSessions: FieldOutputTypes['unbound']['SyncAnalytics']['peakConcurrentSessions'];
+    performanceBottlenecks: FieldOutputTypes['unbound']['SyncAnalytics']['performanceBottlenecks'];
+    readOperations: FieldOutputTypes['unbound']['SyncAnalytics']['readOperations'];
+    storageUsedBytes: FieldOutputTypes['unbound']['SyncAnalytics']['storageUsedBytes'];
+    syncOperations: FieldOutputTypes['unbound']['SyncAnalytics']['syncOperations'];
+    timeoutRate: FieldOutputTypes['unbound']['SyncAnalytics']['timeoutRate'];
+    totalOperations: FieldOutputTypes['unbound']['SyncAnalytics']['totalOperations'];
+    userBehaviorPatterns: FieldOutputTypes['unbound']['SyncAnalytics']['userBehaviorPatterns'];
+    userId: FieldOutputTypes['unbound']['SyncAnalytics']['userId'];
+    writeOperations: FieldOutputTypes['unbound']['SyncAnalytics']['writeOperations'];
     readonly [RelationKeys]?: never;
   };
   export type unbound_SyncArchive = {
-    archiveReason: FieldOutputTypes['__unbound__']['SyncArchive']['archiveReason'];
-    archivedAt: FieldOutputTypes['__unbound__']['SyncArchive']['archivedAt'];
-    compressedSize: FieldOutputTypes['__unbound__']['SyncArchive']['compressedSize'];
-    compressionRatio: FieldOutputTypes['__unbound__']['SyncArchive']['compressionRatio'];
-    expiresAt: FieldOutputTypes['__unbound__']['SyncArchive']['expiresAt'];
-    id: FieldOutputTypes['__unbound__']['SyncArchive']['id'];
-    key: FieldOutputTypes['__unbound__']['SyncArchive']['key'];
-    lastRetrievedAt: FieldOutputTypes['__unbound__']['SyncArchive']['lastRetrievedAt'];
-    metadata: FieldOutputTypes['__unbound__']['SyncArchive']['metadata'];
-    originalCreatedAt: FieldOutputTypes['__unbound__']['SyncArchive']['originalCreatedAt'];
-    originalItemId: FieldOutputTypes['__unbound__']['SyncArchive']['originalItemId'];
-    originalSize: FieldOutputTypes['__unbound__']['SyncArchive']['originalSize'];
-    retrievalCount: FieldOutputTypes['__unbound__']['SyncArchive']['retrievalCount'];
-    userId: FieldOutputTypes['__unbound__']['SyncArchive']['userId'];
-    value: FieldOutputTypes['__unbound__']['SyncArchive']['value'];
+    archiveReason: FieldOutputTypes['unbound']['SyncArchive']['archiveReason'];
+    archivedAt: FieldOutputTypes['unbound']['SyncArchive']['archivedAt'];
+    compressedSize: FieldOutputTypes['unbound']['SyncArchive']['compressedSize'];
+    compressionRatio: FieldOutputTypes['unbound']['SyncArchive']['compressionRatio'];
+    expiresAt: FieldOutputTypes['unbound']['SyncArchive']['expiresAt'];
+    id: FieldOutputTypes['unbound']['SyncArchive']['id'];
+    key: FieldOutputTypes['unbound']['SyncArchive']['key'];
+    lastRetrievedAt: FieldOutputTypes['unbound']['SyncArchive']['lastRetrievedAt'];
+    metadata: FieldOutputTypes['unbound']['SyncArchive']['metadata'];
+    originalCreatedAt: FieldOutputTypes['unbound']['SyncArchive']['originalCreatedAt'];
+    originalItemId: FieldOutputTypes['unbound']['SyncArchive']['originalItemId'];
+    originalSize: FieldOutputTypes['unbound']['SyncArchive']['originalSize'];
+    retrievalCount: FieldOutputTypes['unbound']['SyncArchive']['retrievalCount'];
+    userId: FieldOutputTypes['unbound']['SyncArchive']['userId'];
+    value: FieldOutputTypes['unbound']['SyncArchive']['value'];
     readonly [RelationKeys]?: never;
   };
   export type unbound_SyncAudit = {
-    action: FieldOutputTypes['__unbound__']['SyncAudit']['action'];
-    changeSize: FieldOutputTypes['__unbound__']['SyncAudit']['changeSize'];
-    country: FieldOutputTypes['__unbound__']['SyncAudit']['country'];
-    createdAt: FieldOutputTypes['__unbound__']['SyncAudit']['createdAt'];
-    executionTimeMs: FieldOutputTypes['__unbound__']['SyncAudit']['executionTimeMs'];
-    id: FieldOutputTypes['__unbound__']['SyncAudit']['id'];
-    instanceId: FieldOutputTypes['__unbound__']['SyncAudit']['instanceId'];
-    ipAddress: FieldOutputTypes['__unbound__']['SyncAudit']['ipAddress'];
-    itemId: FieldOutputTypes['__unbound__']['SyncAudit']['itemId'];
-    memoryUsageMb: FieldOutputTypes['__unbound__']['SyncAudit']['memoryUsageMb'];
-    metadata: FieldOutputTypes['__unbound__']['SyncAudit']['metadata'];
-    networkLatencyMs: FieldOutputTypes['__unbound__']['SyncAudit']['networkLatencyMs'];
-    newValue: FieldOutputTypes['__unbound__']['SyncAudit']['newValue'];
-    oldValue: FieldOutputTypes['__unbound__']['SyncAudit']['oldValue'];
-    sessionId: FieldOutputTypes['__unbound__']['SyncAudit']['sessionId'];
-    tags: FieldOutputTypes['__unbound__']['SyncAudit']['tags'];
-    userAgent: FieldOutputTypes['__unbound__']['SyncAudit']['userAgent'];
-    userId: FieldOutputTypes['__unbound__']['SyncAudit']['userId'];
+    action: FieldOutputTypes['unbound']['SyncAudit']['action'];
+    changeSize: FieldOutputTypes['unbound']['SyncAudit']['changeSize'];
+    country: FieldOutputTypes['unbound']['SyncAudit']['country'];
+    createdAt: FieldOutputTypes['unbound']['SyncAudit']['createdAt'];
+    executionTimeMs: FieldOutputTypes['unbound']['SyncAudit']['executionTimeMs'];
+    id: FieldOutputTypes['unbound']['SyncAudit']['id'];
+    instanceId: FieldOutputTypes['unbound']['SyncAudit']['instanceId'];
+    ipAddress: FieldOutputTypes['unbound']['SyncAudit']['ipAddress'];
+    itemId: FieldOutputTypes['unbound']['SyncAudit']['itemId'];
+    memoryUsageMb: FieldOutputTypes['unbound']['SyncAudit']['memoryUsageMb'];
+    metadata: FieldOutputTypes['unbound']['SyncAudit']['metadata'];
+    networkLatencyMs: FieldOutputTypes['unbound']['SyncAudit']['networkLatencyMs'];
+    newValue: FieldOutputTypes['unbound']['SyncAudit']['newValue'];
+    oldValue: FieldOutputTypes['unbound']['SyncAudit']['oldValue'];
+    sessionId: FieldOutputTypes['unbound']['SyncAudit']['sessionId'];
+    tags: FieldOutputTypes['unbound']['SyncAudit']['tags'];
+    userAgent: FieldOutputTypes['unbound']['SyncAudit']['userAgent'];
+    userId: FieldOutputTypes['unbound']['SyncAudit']['userId'];
     item: unbound_SyncStorageItem | null;
     readonly [RelationKeys]?: 'item';
   };
   export type unbound_SyncConflict = {
-    aiModel: FieldOutputTypes['__unbound__']['SyncConflict']['aiModel'];
-    confidence: FieldOutputTypes['__unbound__']['SyncConflict']['confidence'];
-    conflictType: FieldOutputTypes['__unbound__']['SyncConflict']['conflictType'];
-    conflictingValue: FieldOutputTypes['__unbound__']['SyncConflict']['conflictingValue'];
-    createdAt: FieldOutputTypes['__unbound__']['SyncConflict']['createdAt'];
-    humanReviewed: FieldOutputTypes['__unbound__']['SyncConflict']['humanReviewed'];
-    id: FieldOutputTypes['__unbound__']['SyncConflict']['id'];
-    itemId: FieldOutputTypes['__unbound__']['SyncConflict']['itemId'];
-    originalValue: FieldOutputTypes['__unbound__']['SyncConflict']['originalValue'];
-    resolutionReason: FieldOutputTypes['__unbound__']['SyncConflict']['resolutionReason'];
-    resolutionStrategy: FieldOutputTypes['__unbound__']['SyncConflict']['resolutionStrategy'];
-    resolvedAt: FieldOutputTypes['__unbound__']['SyncConflict']['resolvedAt'];
-    resolvedValue: FieldOutputTypes['__unbound__']['SyncConflict']['resolvedValue'];
-    status: FieldOutputTypes['__unbound__']['SyncConflict']['status'];
-    userId: FieldOutputTypes['__unbound__']['SyncConflict']['userId'];
+    aiModel: FieldOutputTypes['unbound']['SyncConflict']['aiModel'];
+    confidence: FieldOutputTypes['unbound']['SyncConflict']['confidence'];
+    conflictType: FieldOutputTypes['unbound']['SyncConflict']['conflictType'];
+    conflictingValue: FieldOutputTypes['unbound']['SyncConflict']['conflictingValue'];
+    createdAt: FieldOutputTypes['unbound']['SyncConflict']['createdAt'];
+    humanReviewed: FieldOutputTypes['unbound']['SyncConflict']['humanReviewed'];
+    id: FieldOutputTypes['unbound']['SyncConflict']['id'];
+    itemId: FieldOutputTypes['unbound']['SyncConflict']['itemId'];
+    originalValue: FieldOutputTypes['unbound']['SyncConflict']['originalValue'];
+    resolutionReason: FieldOutputTypes['unbound']['SyncConflict']['resolutionReason'];
+    resolutionStrategy: FieldOutputTypes['unbound']['SyncConflict']['resolutionStrategy'];
+    resolvedAt: FieldOutputTypes['unbound']['SyncConflict']['resolvedAt'];
+    resolvedValue: FieldOutputTypes['unbound']['SyncConflict']['resolvedValue'];
+    status: FieldOutputTypes['unbound']['SyncConflict']['status'];
+    userId: FieldOutputTypes['unbound']['SyncConflict']['userId'];
     item: unbound_SyncStorageItem;
     readonly [RelationKeys]?: 'item';
   };
   export type unbound_SyncQuota = {
-    aiResolutionEnabled: FieldOutputTypes['__unbound__']['SyncQuota']['aiResolutionEnabled'];
-    compressionEnabled: FieldOutputTypes['__unbound__']['SyncQuota']['compressionEnabled'];
-    createdAt: FieldOutputTypes['__unbound__']['SyncQuota']['createdAt'];
-    currentDailyRequests: FieldOutputTypes['__unbound__']['SyncQuota']['currentDailyRequests'];
-    currentHourRequests: FieldOutputTypes['__unbound__']['SyncQuota']['currentHourRequests'];
-    currentItems: FieldOutputTypes['__unbound__']['SyncQuota']['currentItems'];
-    currentMinuteRequests: FieldOutputTypes['__unbound__']['SyncQuota']['currentMinuteRequests'];
-    currentStorageBytes: FieldOutputTypes['__unbound__']['SyncQuota']['currentStorageBytes'];
-    encryptionEnabled: FieldOutputTypes['__unbound__']['SyncQuota']['encryptionEnabled'];
-    id: FieldOutputTypes['__unbound__']['SyncQuota']['id'];
-    lastResetAt: FieldOutputTypes['__unbound__']['SyncQuota']['lastResetAt'];
-    maxAuditRetentionDays: FieldOutputTypes['__unbound__']['SyncQuota']['maxAuditRetentionDays'];
-    maxConflictsPerHour: FieldOutputTypes['__unbound__']['SyncQuota']['maxConflictsPerHour'];
-    maxInstancesPerUser: FieldOutputTypes['__unbound__']['SyncQuota']['maxInstancesPerUser'];
-    maxItems: FieldOutputTypes['__unbound__']['SyncQuota']['maxItems'];
-    maxStorageBytes: FieldOutputTypes['__unbound__']['SyncQuota']['maxStorageBytes'];
-    priorityQueueEnabled: FieldOutputTypes['__unbound__']['SyncQuota']['priorityQueueEnabled'];
-    requestsPerDay: FieldOutputTypes['__unbound__']['SyncQuota']['requestsPerDay'];
-    requestsPerHour: FieldOutputTypes['__unbound__']['SyncQuota']['requestsPerHour'];
-    requestsPerMinute: FieldOutputTypes['__unbound__']['SyncQuota']['requestsPerMinute'];
-    updatedAt: FieldOutputTypes['__unbound__']['SyncQuota']['updatedAt'];
-    userId: FieldOutputTypes['__unbound__']['SyncQuota']['userId'];
+    aiResolutionEnabled: FieldOutputTypes['unbound']['SyncQuota']['aiResolutionEnabled'];
+    compressionEnabled: FieldOutputTypes['unbound']['SyncQuota']['compressionEnabled'];
+    createdAt: FieldOutputTypes['unbound']['SyncQuota']['createdAt'];
+    currentDailyRequests: FieldOutputTypes['unbound']['SyncQuota']['currentDailyRequests'];
+    currentHourRequests: FieldOutputTypes['unbound']['SyncQuota']['currentHourRequests'];
+    currentItems: FieldOutputTypes['unbound']['SyncQuota']['currentItems'];
+    currentMinuteRequests: FieldOutputTypes['unbound']['SyncQuota']['currentMinuteRequests'];
+    currentStorageBytes: FieldOutputTypes['unbound']['SyncQuota']['currentStorageBytes'];
+    encryptionEnabled: FieldOutputTypes['unbound']['SyncQuota']['encryptionEnabled'];
+    id: FieldOutputTypes['unbound']['SyncQuota']['id'];
+    lastResetAt: FieldOutputTypes['unbound']['SyncQuota']['lastResetAt'];
+    maxAuditRetentionDays: FieldOutputTypes['unbound']['SyncQuota']['maxAuditRetentionDays'];
+    maxConflictsPerHour: FieldOutputTypes['unbound']['SyncQuota']['maxConflictsPerHour'];
+    maxInstancesPerUser: FieldOutputTypes['unbound']['SyncQuota']['maxInstancesPerUser'];
+    maxItems: FieldOutputTypes['unbound']['SyncQuota']['maxItems'];
+    maxStorageBytes: FieldOutputTypes['unbound']['SyncQuota']['maxStorageBytes'];
+    priorityQueueEnabled: FieldOutputTypes['unbound']['SyncQuota']['priorityQueueEnabled'];
+    requestsPerDay: FieldOutputTypes['unbound']['SyncQuota']['requestsPerDay'];
+    requestsPerHour: FieldOutputTypes['unbound']['SyncQuota']['requestsPerHour'];
+    requestsPerMinute: FieldOutputTypes['unbound']['SyncQuota']['requestsPerMinute'];
+    updatedAt: FieldOutputTypes['unbound']['SyncQuota']['updatedAt'];
+    userId: FieldOutputTypes['unbound']['SyncQuota']['userId'];
     readonly [RelationKeys]?: never;
   };
   export type unbound_SyncSession = {
-    city: FieldOutputTypes['__unbound__']['SyncSession']['city'];
-    connectedAt: FieldOutputTypes['__unbound__']['SyncSession']['connectedAt'];
-    connectionType: FieldOutputTypes['__unbound__']['SyncSession']['connectionType'];
-    country: FieldOutputTypes['__unbound__']['SyncSession']['country'];
-    device: FieldOutputTypes['__unbound__']['SyncSession']['device'];
-    disconnectedAt: FieldOutputTypes['__unbound__']['SyncSession']['disconnectedAt'];
-    features: FieldOutputTypes['__unbound__']['SyncSession']['features'];
-    id: FieldOutputTypes['__unbound__']['SyncSession']['id'];
-    instanceId: FieldOutputTypes['__unbound__']['SyncSession']['instanceId'];
-    ipAddress: FieldOutputTypes['__unbound__']['SyncSession']['ipAddress'];
-    lastActivity: FieldOutputTypes['__unbound__']['SyncSession']['lastActivity'];
-    latencyMs: FieldOutputTypes['__unbound__']['SyncSession']['latencyMs'];
-    packetsReceived: FieldOutputTypes['__unbound__']['SyncSession']['packetsReceived'];
-    packetsSent: FieldOutputTypes['__unbound__']['SyncSession']['packetsSent'];
-    socketId: FieldOutputTypes['__unbound__']['SyncSession']['socketId'];
-    userAgent: FieldOutputTypes['__unbound__']['SyncSession']['userAgent'];
-    userId: FieldOutputTypes['__unbound__']['SyncSession']['userId'];
+    city: FieldOutputTypes['unbound']['SyncSession']['city'];
+    connectedAt: FieldOutputTypes['unbound']['SyncSession']['connectedAt'];
+    connectionType: FieldOutputTypes['unbound']['SyncSession']['connectionType'];
+    country: FieldOutputTypes['unbound']['SyncSession']['country'];
+    device: FieldOutputTypes['unbound']['SyncSession']['device'];
+    disconnectedAt: FieldOutputTypes['unbound']['SyncSession']['disconnectedAt'];
+    features: FieldOutputTypes['unbound']['SyncSession']['features'];
+    id: FieldOutputTypes['unbound']['SyncSession']['id'];
+    instanceId: FieldOutputTypes['unbound']['SyncSession']['instanceId'];
+    ipAddress: FieldOutputTypes['unbound']['SyncSession']['ipAddress'];
+    lastActivity: FieldOutputTypes['unbound']['SyncSession']['lastActivity'];
+    latencyMs: FieldOutputTypes['unbound']['SyncSession']['latencyMs'];
+    packetsReceived: FieldOutputTypes['unbound']['SyncSession']['packetsReceived'];
+    packetsSent: FieldOutputTypes['unbound']['SyncSession']['packetsSent'];
+    socketId: FieldOutputTypes['unbound']['SyncSession']['socketId'];
+    userAgent: FieldOutputTypes['unbound']['SyncSession']['userAgent'];
+    userId: FieldOutputTypes['unbound']['SyncSession']['userId'];
     readonly [RelationKeys]?: never;
   };
   export type unbound_SyncStorageItem = {
-    compressionType: FieldOutputTypes['__unbound__']['SyncStorageItem']['compressionType'];
-    encryptionType: FieldOutputTypes['__unbound__']['SyncStorageItem']['encryptionType'];
-    id: FieldOutputTypes['__unbound__']['SyncStorageItem']['id'];
-    instanceId: FieldOutputTypes['__unbound__']['SyncStorageItem']['instanceId'];
-    isDeleted: FieldOutputTypes['__unbound__']['SyncStorageItem']['isDeleted'];
-    key: FieldOutputTypes['__unbound__']['SyncStorageItem']['key'];
-    lastModified: FieldOutputTypes['__unbound__']['SyncStorageItem']['lastModified'];
-    leaseToken: FieldOutputTypes['__unbound__']['SyncStorageItem']['leaseToken'];
-    leaseUntil: FieldOutputTypes['__unbound__']['SyncStorageItem']['leaseUntil'];
-    metadata: FieldOutputTypes['__unbound__']['SyncStorageItem']['metadata'];
-    outbox: FieldOutputTypes['__unbound__']['SyncStorageItem']['outbox'];
-    priority: FieldOutputTypes['__unbound__']['SyncStorageItem']['priority'];
-    size: FieldOutputTypes['__unbound__']['SyncStorageItem']['size'];
-    tags: FieldOutputTypes['__unbound__']['SyncStorageItem']['tags'];
-    timestamp: FieldOutputTypes['__unbound__']['SyncStorageItem']['timestamp'];
-    ttl: FieldOutputTypes['__unbound__']['SyncStorageItem']['ttl'];
-    userId: FieldOutputTypes['__unbound__']['SyncStorageItem']['userId'];
-    value: FieldOutputTypes['__unbound__']['SyncStorageItem']['value'];
-    version: FieldOutputTypes['__unbound__']['SyncStorageItem']['version'];
+    compressionType: FieldOutputTypes['unbound']['SyncStorageItem']['compressionType'];
+    encryptionType: FieldOutputTypes['unbound']['SyncStorageItem']['encryptionType'];
+    id: FieldOutputTypes['unbound']['SyncStorageItem']['id'];
+    instanceId: FieldOutputTypes['unbound']['SyncStorageItem']['instanceId'];
+    isDeleted: FieldOutputTypes['unbound']['SyncStorageItem']['isDeleted'];
+    key: FieldOutputTypes['unbound']['SyncStorageItem']['key'];
+    lastModified: FieldOutputTypes['unbound']['SyncStorageItem']['lastModified'];
+    leaseToken: FieldOutputTypes['unbound']['SyncStorageItem']['leaseToken'];
+    leaseUntil: FieldOutputTypes['unbound']['SyncStorageItem']['leaseUntil'];
+    metadata: FieldOutputTypes['unbound']['SyncStorageItem']['metadata'];
+    outbox: FieldOutputTypes['unbound']['SyncStorageItem']['outbox'];
+    priority: FieldOutputTypes['unbound']['SyncStorageItem']['priority'];
+    size: FieldOutputTypes['unbound']['SyncStorageItem']['size'];
+    tags: FieldOutputTypes['unbound']['SyncStorageItem']['tags'];
+    timestamp: FieldOutputTypes['unbound']['SyncStorageItem']['timestamp'];
+    ttl: FieldOutputTypes['unbound']['SyncStorageItem']['ttl'];
+    userId: FieldOutputTypes['unbound']['SyncStorageItem']['userId'];
+    value: FieldOutputTypes['unbound']['SyncStorageItem']['value'];
+    version: FieldOutputTypes['unbound']['SyncStorageItem']['version'];
     audits: unbound_SyncAudit[];
     conflicts: unbound_SyncConflict[];
     readonly [RelationKeys]?: 'audits' | 'conflicts';
   };
   export type unbound_Tenant = {
-    createdAt: FieldOutputTypes['__unbound__']['Tenant']['createdAt'];
-    id: FieldOutputTypes['__unbound__']['Tenant']['id'];
-    isActive: FieldOutputTypes['__unbound__']['Tenant']['isActive'];
-    name: FieldOutputTypes['__unbound__']['Tenant']['name'];
+    createdAt: FieldOutputTypes['unbound']['Tenant']['createdAt'];
+    id: FieldOutputTypes['unbound']['Tenant']['id'];
+    isActive: FieldOutputTypes['unbound']['Tenant']['isActive'];
+    name: FieldOutputTypes['unbound']['Tenant']['name'];
     readonly [RelationKeys]?: never;
   };
   export type unbound_VersionBlob = {
-    id: FieldOutputTypes['__unbound__']['VersionBlob']['id'];
-    metadata: FieldOutputTypes['__unbound__']['VersionBlob']['metadata'];
-    owner: FieldOutputTypes['__unbound__']['VersionBlob']['owner'];
-    value: FieldOutputTypes['__unbound__']['VersionBlob']['value'];
+    id: FieldOutputTypes['unbound']['VersionBlob']['id'];
+    metadata: FieldOutputTypes['unbound']['VersionBlob']['metadata'];
+    owner: FieldOutputTypes['unbound']['VersionBlob']['owner'];
+    value: FieldOutputTypes['unbound']['VersionBlob']['value'];
     readonly [RelationKeys]?: never;
   };
   export type unbound_VersionBranch = {
-    createdAt: FieldOutputTypes['__unbound__']['VersionBranch']['createdAt'];
-    head: FieldOutputTypes['__unbound__']['VersionBranch']['head'];
-    id: FieldOutputTypes['__unbound__']['VersionBranch']['id'];
-    name: FieldOutputTypes['__unbound__']['VersionBranch']['name'];
-    owner: FieldOutputTypes['__unbound__']['VersionBranch']['owner'];
+    createdAt: FieldOutputTypes['unbound']['VersionBranch']['createdAt'];
+    head: FieldOutputTypes['unbound']['VersionBranch']['head'];
+    id: FieldOutputTypes['unbound']['VersionBranch']['id'];
+    name: FieldOutputTypes['unbound']['VersionBranch']['name'];
+    owner: FieldOutputTypes['unbound']['VersionBranch']['owner'];
     readonly [RelationKeys]?: never;
   };
   export type unbound_VersionCommit = {
-    branch: FieldOutputTypes['__unbound__']['VersionCommit']['branch'];
-    createdAt: FieldOutputTypes['__unbound__']['VersionCommit']['createdAt'];
-    id: FieldOutputTypes['__unbound__']['VersionCommit']['id'];
-    message: FieldOutputTypes['__unbound__']['VersionCommit']['message'];
-    owner: FieldOutputTypes['__unbound__']['VersionCommit']['owner'];
-    parent: FieldOutputTypes['__unbound__']['VersionCommit']['parent'];
-    projected: FieldOutputTypes['__unbound__']['VersionCommit']['projected'];
-    tree: FieldOutputTypes['__unbound__']['VersionCommit']['tree'];
+    branch: FieldOutputTypes['unbound']['VersionCommit']['branch'];
+    createdAt: FieldOutputTypes['unbound']['VersionCommit']['createdAt'];
+    id: FieldOutputTypes['unbound']['VersionCommit']['id'];
+    message: FieldOutputTypes['unbound']['VersionCommit']['message'];
+    owner: FieldOutputTypes['unbound']['VersionCommit']['owner'];
+    parent: FieldOutputTypes['unbound']['VersionCommit']['parent'];
+    projected: FieldOutputTypes['unbound']['VersionCommit']['projected'];
+    tree: FieldOutputTypes['unbound']['VersionCommit']['tree'];
     readonly [RelationKeys]?: never;
   };
 }
 
 export declare const models: {
-  __unbound__: {
+  unbound: {
     ApiKey: Models.unbound_ApiKey;
     Project: Models.unbound_Project;
     SyncAnalytics: Models.unbound_SyncAnalytics;
@@ -323,8 +323,8 @@ export type TypeMaps = MongoTypeMaps<CodecTypes, FieldOutputTypes, FieldInputTyp
 type ContractBase = Omit<
   ContractType<{
     readonly namespaces: {
-      readonly __unbound__: {
-        readonly id: '__unbound__';
+      readonly unbound: {
+        readonly id: 'unbound';
         readonly kind: 'mongo-database';
         readonly entries: {
           readonly collection: {
@@ -1178,59 +1178,53 @@ type ContractBase = Omit<
   readonly target: 'mongo';
   readonly targetFamily: 'mongo';
   readonly roots: {
-    readonly api_keys: {
-      readonly namespace: '__unbound__' & NamespaceId;
-      readonly model: 'ApiKey';
-    };
-    readonly projects: {
-      readonly namespace: '__unbound__' & NamespaceId;
-      readonly model: 'Project';
-    };
+    readonly api_keys: { readonly namespace: 'unbound' & NamespaceId; readonly model: 'ApiKey' };
+    readonly projects: { readonly namespace: 'unbound' & NamespaceId; readonly model: 'Project' };
     readonly sync_analytics: {
-      readonly namespace: '__unbound__' & NamespaceId;
+      readonly namespace: 'unbound' & NamespaceId;
       readonly model: 'SyncAnalytics';
     };
     readonly sync_archives: {
-      readonly namespace: '__unbound__' & NamespaceId;
+      readonly namespace: 'unbound' & NamespaceId;
       readonly model: 'SyncArchive';
     };
     readonly sync_audits: {
-      readonly namespace: '__unbound__' & NamespaceId;
+      readonly namespace: 'unbound' & NamespaceId;
       readonly model: 'SyncAudit';
     };
     readonly sync_conflicts: {
-      readonly namespace: '__unbound__' & NamespaceId;
+      readonly namespace: 'unbound' & NamespaceId;
       readonly model: 'SyncConflict';
     };
     readonly sync_quotas: {
-      readonly namespace: '__unbound__' & NamespaceId;
+      readonly namespace: 'unbound' & NamespaceId;
       readonly model: 'SyncQuota';
     };
     readonly sync_sessions: {
-      readonly namespace: '__unbound__' & NamespaceId;
+      readonly namespace: 'unbound' & NamespaceId;
       readonly model: 'SyncSession';
     };
     readonly sync_storage_items: {
-      readonly namespace: '__unbound__' & NamespaceId;
+      readonly namespace: 'unbound' & NamespaceId;
       readonly model: 'SyncStorageItem';
     };
-    readonly tenants: { readonly namespace: '__unbound__' & NamespaceId; readonly model: 'Tenant' };
+    readonly tenants: { readonly namespace: 'unbound' & NamespaceId; readonly model: 'Tenant' };
     readonly version_blobs: {
-      readonly namespace: '__unbound__' & NamespaceId;
+      readonly namespace: 'unbound' & NamespaceId;
       readonly model: 'VersionBlob';
     };
     readonly version_branches: {
-      readonly namespace: '__unbound__' & NamespaceId;
+      readonly namespace: 'unbound' & NamespaceId;
       readonly model: 'VersionBranch';
     };
     readonly version_commits: {
-      readonly namespace: '__unbound__' & NamespaceId;
+      readonly namespace: 'unbound' & NamespaceId;
       readonly model: 'VersionCommit';
     };
   };
   readonly domain: {
     readonly namespaces: {
-      readonly __unbound__: {
+      readonly unbound: {
         readonly models: {
           readonly ApiKey: {
             readonly fields: {
@@ -1835,7 +1829,7 @@ type ContractBase = Omit<
             readonly relations: {
               readonly item: {
                 readonly to: {
-                  readonly namespace: '__unbound__' & NamespaceId;
+                  readonly namespace: 'unbound' & NamespaceId;
                   readonly model: 'SyncStorageItem';
                 };
                 readonly cardinality: 'N:1';
@@ -1936,7 +1930,7 @@ type ContractBase = Omit<
             readonly relations: {
               readonly item: {
                 readonly to: {
-                  readonly namespace: '__unbound__' & NamespaceId;
+                  readonly namespace: 'unbound' & NamespaceId;
                   readonly model: 'SyncStorageItem';
                 };
                 readonly cardinality: 'N:1';
@@ -2265,7 +2259,7 @@ type ContractBase = Omit<
             readonly relations: {
               readonly audits: {
                 readonly to: {
-                  readonly namespace: '__unbound__' & NamespaceId;
+                  readonly namespace: 'unbound' & NamespaceId;
                   readonly model: 'SyncAudit';
                 };
                 readonly cardinality: '1:N';
@@ -2276,7 +2270,7 @@ type ContractBase = Omit<
               };
               readonly conflicts: {
                 readonly to: {
-                  readonly namespace: '__unbound__' & NamespaceId;
+                  readonly namespace: 'unbound' & NamespaceId;
                   readonly model: 'SyncConflict';
                 };
                 readonly cardinality: '1:N';
@@ -2471,7 +2465,7 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'api_keys';
             readonly field: 'createdAt';
-            readonly namespace: '__unbound__';
+            readonly namespace: 'unbound';
           };
         },
         {
@@ -2479,7 +2473,7 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'api_keys';
             readonly field: 'lastQuotaResetAt';
-            readonly namespace: '__unbound__';
+            readonly namespace: 'unbound';
           };
         },
         {
@@ -2488,7 +2482,7 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'api_keys';
             readonly field: 'updatedAt';
-            readonly namespace: '__unbound__';
+            readonly namespace: 'unbound';
           };
         },
         {
@@ -2496,7 +2490,7 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'projects';
             readonly field: 'createdAt';
-            readonly namespace: '__unbound__';
+            readonly namespace: 'unbound';
           };
         },
         {
@@ -2504,7 +2498,7 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'sync_analytics';
             readonly field: 'createdAt';
-            readonly namespace: '__unbound__';
+            readonly namespace: 'unbound';
           };
         },
         {
@@ -2512,7 +2506,7 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'sync_archives';
             readonly field: 'archivedAt';
-            readonly namespace: '__unbound__';
+            readonly namespace: 'unbound';
           };
         },
         {
@@ -2520,7 +2514,7 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'sync_audits';
             readonly field: 'createdAt';
-            readonly namespace: '__unbound__';
+            readonly namespace: 'unbound';
           };
         },
         {
@@ -2528,7 +2522,7 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'sync_conflicts';
             readonly field: 'createdAt';
-            readonly namespace: '__unbound__';
+            readonly namespace: 'unbound';
           };
         },
         {
@@ -2536,7 +2530,7 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'sync_quotas';
             readonly field: 'createdAt';
-            readonly namespace: '__unbound__';
+            readonly namespace: 'unbound';
           };
         },
         {
@@ -2544,7 +2538,7 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'sync_quotas';
             readonly field: 'lastResetAt';
-            readonly namespace: '__unbound__';
+            readonly namespace: 'unbound';
           };
         },
         {
@@ -2553,7 +2547,7 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'sync_quotas';
             readonly field: 'updatedAt';
-            readonly namespace: '__unbound__';
+            readonly namespace: 'unbound';
           };
         },
         {
@@ -2561,7 +2555,7 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'sync_sessions';
             readonly field: 'connectedAt';
-            readonly namespace: '__unbound__';
+            readonly namespace: 'unbound';
           };
         },
         {
@@ -2569,7 +2563,7 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'sync_sessions';
             readonly field: 'lastActivity';
-            readonly namespace: '__unbound__';
+            readonly namespace: 'unbound';
           };
         },
         {
@@ -2577,7 +2571,7 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'sync_storage_items';
             readonly field: 'lastModified';
-            readonly namespace: '__unbound__';
+            readonly namespace: 'unbound';
           };
         },
         {
@@ -2585,7 +2579,7 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'tenants';
             readonly field: 'createdAt';
-            readonly namespace: '__unbound__';
+            readonly namespace: 'unbound';
           };
         },
       ];

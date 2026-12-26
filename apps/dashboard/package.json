@@ -10,29 +10,29 @@
     "test:types": "bun --bun tsc --noEmit"
   },
   "dependencies": {
-    "@floating-ui/dom": "^1.8.0",
-    "@fontsource-variable/geist": "^5.3.0",
+    "@floating-ui/dom": "^1.8.1",
+    "@fontsource-variable/geist": "^6.0.0",
     "@tailwindcss/vite": "^4.3.5",
-    "@tanstack/react-query": "^5.108.4",
-    "@tanstack/react-router": "^1.170.46",
-    "@tanstack/react-virtual": "^3.14.32",
+    "@tanstack/react-query": "^5.108.10",
+    "@tanstack/react-router": "^1.172.1",
+    "@tanstack/react-virtual": "^3.15.4",
     "@usex/sync-store": "workspace:*",
     "clsx": "^2.1.1",
-    "lucide-react": "^1.87.0",
-    "motion": "^14.14.0",
+    "lucide-react": "^1.96.0",
+    "motion": "^15.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "shadcn": "^4.24.0",
-    "shiki": "^4.6.0",
+    "shadcn": "^4.24.1",
+    "shiki": "^4.8.2",
     "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react-swc": "^4.3.3",
     "typescript": "^6.0.3",
-    "vite": "^8.4.1"
+    "vite": "^8.4.6"
   },
   "packageManager": "bun@1.4.5"
 }
