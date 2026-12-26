@@ -1,3 +1,4 @@
+import { ProjectLimits } from "../../services/rate-limiter";
 import { inMutation, mutationSession } from "../repositories/mutation-context";
 import { assertNamespaceGrant } from "../../server-storage/namespace-grants";
 import { assertServerStoragePolicy, isServerStorageScope } from "../../server-storage/access";
@@ -56,6 +57,7 @@ export class ApiKeyGuard implements CanActivate {
     private readonly database: Database,
     private readonly reflector: Reflector = new Reflector(),
     @Optional() private readonly operations?: OperationsService,
+    @Optional() private readonly limits?: ProjectLimits,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -301,6 +303,19 @@ export class ApiKeyGuard implements CanActivate {
     };
     if (!requiredScope || backend) (request as any).metricsIdentity = dimensions;
     try {
+      if (meter && (requiredScope !== "admin" || (request as any).transport === "mcp")) {
+        await this.limits?.check(
+          JSON.stringify([apiKeyRecord.tenantId ?? null, policy.projectId]),
+          {
+            project: policy.projectId,
+            key: apiKeyRecord.id,
+            user: scopedUser,
+            ip: request.ip,
+            namespace: request.params?.namespace,
+            tool: (request as any).mcpName,
+          },
+        );
+      }
       if (meter) {
         const charge = () => this.consumeQuota(apiKeyRecord.id, apiKeyRecord.key);
         if (previous || JSON.parse(apiKeyRecord.metadata || "{}").tracksKeyRotation) {

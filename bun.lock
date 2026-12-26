@@ -339,6 +339,18 @@
         "typescript": "^6.0.3",
       },
     },
+    "packages/rate-limiter": {
+      "name": "@usex/rate-limiter",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "^0.5.0",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "tsup": "^9.0.0",
+        "typescript": "^6.0.3",
+      },
+    },
     "packages/queues": {
       "name": "@usex/queues",
       "version": "0.1.0",
@@ -1884,6 +1896,7 @@
     "@usex/webhooks": ["@usex/webhooks@workspace:packages/webhooks"],
     "@usex/scheduler": ["@usex/scheduler@workspace:packages/scheduler"],
     "@usex/flags": ["@usex/flags@workspace:packages/flags"],
+    "@usex/rate-limiter": ["@usex/rate-limiter@workspace:packages/rate-limiter"],
     "@usex/queues": ["@usex/queues@workspace:packages/queues"],
 
     "@usex/static-analyzer": ["@usex/static-analyzer@workspace:packages/static-analyzer"],

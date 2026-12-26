@@ -1,3 +1,4 @@
+import { limits } from "./rate-limiter";
 import { deadLetters } from "./dead-letters";
 import { flags } from "./flags";
 import { scheduler } from "./scheduler";
@@ -9,6 +10,7 @@ import { locksService } from "./locks";
 import { cache } from "./cache";
 import type { Operation } from "./operation";
 export const services: Record<string, Record<string, Operation>> = {
+  "rate-limiter": limits,
   "dead-letters": deadLetters,
   flags: flags,
   scheduler: scheduler,

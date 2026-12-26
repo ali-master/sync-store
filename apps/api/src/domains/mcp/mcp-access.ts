@@ -203,6 +203,7 @@ export class McpAccess {
       userId,
       target.branch ?? header(http, "x-branch") ?? "main",
     );
+    request.mcpName = ctx.name;
     await this.keys.authorize(request, operation.scope, credential(http));
     // Let the HTTP metrics hook attribute this request to the key, as it does for REST.
     http.metricsIdentity ??= request.metricsIdentity;

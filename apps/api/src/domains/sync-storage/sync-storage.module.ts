@@ -1,3 +1,4 @@
+import { ProjectLimits } from "../services/rate-limiter";
 import { VersioningService } from "./services/versioning.service";
 import { VersioningController } from "./controllers/versioning.controller";
 import { Module } from "@nestjs/common";
@@ -19,6 +20,7 @@ import { ApiKeyMetricsInterceptor } from "./interceptors/api-key-metrics.interce
   imports: [CqrsModule],
   controllers: [SyncStorageController, ConflictResolutionController, VersioningController],
   providers: [
+    ProjectLimits,
     VersioningService,
     SyncStorageGateway,
     SyncStorageService,
@@ -32,6 +34,7 @@ import { ApiKeyMetricsInterceptor } from "./interceptors/api-key-metrics.interce
     OutboxService,
   ],
   exports: [
+    ProjectLimits,
     VersioningService,
     SyncStorageRepository,
     SyncStorageService,
