@@ -62,6 +62,27 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("MongoDB 9 / Prisma 8 integratio
     })().then(() => done(), done);
   });
 
+  test("Prisma writes Int64 timestamps that the shared MongoDB driver can read exactly", async () => {
+    const timestamp = 9_007_199_254_740_993n;
+    const id = crypto.randomUUID();
+    await db.orm.sync_storage_items.create({
+      id,
+      userId,
+      instanceId,
+      key: "int64-compatibility",
+      value: "true",
+      version: 1,
+      timestamp,
+      isDeleted: false,
+      priority: 1,
+      size: 4,
+    });
+    const item = await db.native
+      .collection<{ _id: string; timestamp: bigint }>("sync_storage_items")
+      .findOne({ _id: id }, { useBigInt64: true });
+    expect(item?.timestamp).toBe(timestamp);
+  });
+
   test("preserves falsy JSON values and literal key prefixes", async () => {
     for (const [index, value] of [false, 0, "", null].entries()) {
       await repository.upsert({
