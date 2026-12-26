@@ -137,3 +137,26 @@ test("the pinned backend client sends only encrypted envelopes and fails closed 
     relay.mockRestore();
   }
 });
+
+test("administrator credentials can only target explicit service operations", async () => {
+  const client = new ServerStorageClient(options);
+  const relay = spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
+    expect(String(url)).toBe(
+      "https://api.example.test/api/v1/admin/services/default/permissions/show",
+    );
+    expect(new Headers(init?.headers).get("authorization")).toBe("Bearer " + secret);
+    expect(new Headers(init?.headers).has("x-api-key")).toBe(false);
+    return Response.json({ payload: { version: 0 } });
+  });
+  try {
+    await expect(
+      client.request("POST", "/admin/services/default/permissions/show", {}),
+    ).rejects.toThrow();
+    for (const path of ["..", "a/b", "a?token", "%2f"])
+      await expect(client.adminService(path, "permissions", "show", {})).rejects.toThrow();
+    expect(await client.adminService("default", "permissions", "show", {})).toEqual({ version: 0 });
+    expect(relay).toHaveBeenCalledTimes(1);
+  } finally {
+    relay.mockRestore();
+  }
+});

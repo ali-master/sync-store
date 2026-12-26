@@ -63,16 +63,48 @@ export class ServerStorageClient {
     body?: unknown,
     idempotencyKey?: string,
   ): Promise<T> {
+    return this.#send(method, path, body, idempotencyKey, false);
+  }
+
+  /** Send a privileged operation only to an exact catalog route. */
+  async adminService<T>(
+    namespace: string,
+    service: string,
+    action: string,
+    body: unknown,
+  ): Promise<T> {
+    if (
+      ![namespace, service, action].every(
+        (part) => typeof part === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(part),
+      )
+    )
+      throw new TypeError("Invalid service path");
+    return this.#send(
+      "POST",
+      "/admin/services/" + namespace + "/" + service + "/" + action,
+      body,
+      undefined,
+      true,
+    );
+  }
+
+  async #send<T>(
+    method: string,
+    path: string,
+    body: unknown,
+    idempotencyKey: string | undefined,
+    admin: boolean,
+  ): Promise<T> {
     const url = new URL(this.base + path);
     if (
-      !/^\/(?:services|kv|queues|durable-objects)\//.test(path) ||
+      (!admin && !/^\/(?:services|kv|queues|durable-objects)\//.test(path)) ||
       url.href !== this.base + path ||
       url.hash
     )
       throw new TypeError("Invalid backend storage path");
     if (body !== undefined) assertJson(body);
     const headers: Record<string, string> = {
-      "x-api-key": this.#apiKey,
+      ...(admin ? { authorization: "Bearer " + this.#apiKey } : { "x-api-key": this.#apiKey }),
       "x-user-id": "server-storage",
       "x-instance-id": this.instanceId,
       accept: "application/json",
