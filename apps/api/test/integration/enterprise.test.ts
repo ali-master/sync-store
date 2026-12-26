@@ -245,3 +245,16 @@ scenario("telemetry", async (ctx, call) => {
   expect(JSON.stringify(spans)).not.toContain("secret");
   expect(await call("trace", { traceId: spans[0].traceId }, { owner: "other" })).toHaveLength(0);
 });
+
+import { protect } from "../../src/domains/services/resilience";
+scenario("resilience", async (ctx, call) => {
+  for (let n = 0; n < 5; n++)
+    await expect(
+      protect(ctx, "demo", async () => {
+        throw new Error("dependency");
+      }),
+    ).rejects.toThrow("dependency");
+  await expect(protect(ctx, "demo", async () => 1)).rejects.toThrow("Circuit");
+  await call("reset", { name: "demo" });
+  expect(await protect(ctx, "demo", async () => 1)).toBe(1);
+});

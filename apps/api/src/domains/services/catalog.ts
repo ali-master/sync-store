@@ -1,3 +1,4 @@
+import { resilience } from "./resilience";
 import { telemetry } from "./telemetry";
 import { governance } from "./governance";
 import { version_control } from "./version-control";
@@ -62,4 +63,5 @@ export const services: Record<string, Record<string, Operation>> = {
   "version-control": version_control,
   governance: governance,
   telemetry: telemetry,
+  resilience: resilience,
 };

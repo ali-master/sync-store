@@ -1,3 +1,4 @@
+import { protect } from "./resilience";
 import { observed } from "./telemetry";
 import { archiveExpired } from "./governance";
 import { randomUUID } from "node:crypto";
@@ -211,7 +212,12 @@ export class ServiceOperations {
       tenant: req.apiKey.tenantId ?? null,
     };
     const name = names.get(op) ?? op.scope;
-    const run = () => observed(ctx, name, () => op.run(ctx, body));
+    const run = () =>
+      observed(ctx, name, () =>
+        op.scope.startsWith("admin:")
+          ? op.run(ctx, body)
+          : protect(ctx, name, () => op.run(ctx, body)),
+      );
     if (!signing || op.read) return run();
     const id = randomUUID();
     await appendAudit(ctx, name, "started", id);
