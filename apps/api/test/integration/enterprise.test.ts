@@ -303,3 +303,8 @@ scenario("backup", async (ctx, call) => {
     else process.env.PROJECT_BACKUP_SECRET = saved;
   }
 });
+
+scenario("cli", async (_, call) => {
+  expect((await call("describe", { service: "backup", action: "capture" })).read).toBe(false);
+  await expect(call("describe", { service: "constructor", action: "prototype" })).rejects.toThrow();
+});
