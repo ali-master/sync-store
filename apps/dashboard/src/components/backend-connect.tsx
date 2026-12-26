@@ -66,8 +66,8 @@ console.log(await cache.get("popular"));`,
     name: locksPackage,
     symbol: "createLock",
     scopes: "locks:write",
-    example: `const locks = createLock({ ...connection, namespace: "invoices" });
-await locks.runExclusive("invoice-42", async ({ fence }) => {
+    example: `const locks = createLock({ ...connection, namespace: "reports" });
+await locks.runExclusive("report-42", async ({ fence }) => {
   // Pass the fence to the protected writer to reject stale holders.
   console.log(fence);
 });`,
@@ -125,7 +125,7 @@ console.log(main.version, await flags.audit(main.version));`,
     name: ratelimiterPackage,
     symbol: "rateLimiter",
     scopes: "rate-limiter:write",
-    example: `const limit = rateLimiter({ ...connection, namespace: "billing" });
+    example: `const limit = rateLimiter({ ...connection, namespace: "reports" });
 const budget = await limit.consume("customer-42", 10, 60);
 if (!budget.allowed) throw new Error("Too many requests");`,
   },

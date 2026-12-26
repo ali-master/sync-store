@@ -12,7 +12,7 @@ function locks(ctx: Context) {
 function address(ctx: Context, name: string) {
   return JSON.stringify([ctx.owner, ctx.namespace, name]);
 }
-const sample = { key: "invoice-42" };
+const sample = { key: "report-42" };
 export const locksService = {
   inspect: operation(
     "locks:read",
