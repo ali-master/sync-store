@@ -1,3 +1,4 @@
+import { ProjectBackupsService } from "../project-backups/project-backups.service";
 import { dispatchSchedule } from "./scheduler";
 import { Interval } from "@nestjs/schedule";
 import { deliverHook } from "./webhooks";
@@ -48,6 +49,7 @@ export class ServiceOperations {
   constructor(
     @InjectDatabase() private database: Database,
     private queues: QueuesService,
+    private backups: ProjectBackupsService,
   ) {}
   @Interval(500)
   async sendWebhook() {
@@ -109,6 +111,7 @@ export class ServiceOperations {
       {
         database: this.database,
         queues: this.queues,
+        backups: this.backups,
         owner: serverStorageOwner(req),
         namespace,
         actor: req.apiKey.id,

@@ -99,10 +99,31 @@ export class ProjectBackupsService implements OnModuleInit {
     ]);
   }
 
-  async export(scope: Scope, project: string) {
+  async historical(scope: Scope, project: string, at: Date) {
+    if (!Number.isFinite(+at) || +at >= Date.now() || at.getUTCMilliseconds() || +at < 0)
+      throw new BadRequestException("Use a past whole UTC second");
+    try {
+      const { archive, summary } = await this.export(scope, project, at);
+      const id = randomUUID(),
+        expiresAt = new Date(Date.now() + lifetime);
+      await this.previews.insertOne({
+        _id: id,
+        ...scope,
+        archive,
+        expiresAt,
+        target: randomUUID(),
+      });
+      return { id, expiresAt, ...summary };
+    } catch (error) {
+      if ([239, 246, 50, 286].includes((error as { code?: number }).code ?? 0))
+        throw new BadRequestException("Snapshot unavailable at the requested time");
+      throw error;
+    }
+  }
+  async export(scope: Scope, project: string, at?: Date) {
     if (typeof project !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(project))
       throw new BadRequestException("Invalid project");
-    const data = await inMutation(this.db, async () => {
+    const collect = async () => {
       const session = mutationSession.getStore();
       if (
         project !== "default" &&
@@ -115,7 +136,7 @@ export class ProjectBackupsService implements OnModuleInit {
       const data: Archive = {
         tenant: scope.tenant,
         project,
-        createdAt: new Date(),
+        createdAt: at ?? new Date(),
         sync: [],
         branches: [],
         kv: [],
@@ -148,9 +169,23 @@ export class ProjectBackupsService implements OnModuleInit {
         bytes = 0;
       // MongoDB sessions require serial operations within a transaction.
       for (const [kind, collection, filter, fields] of sources) {
-        const cursor = this.db.native
-          .collection(collection)
-          .find(filter, { session, projection: { ...fields, _id: 0 }, promoteLongs: false });
+        const cursor = at
+          ? this.db.native.runCursorCommand(
+              {
+                find: collection,
+                filter,
+                projection: { ...fields, _id: 0 },
+                readConcern: {
+                  level: "snapshot",
+                  atClusterTime: new BSON.Timestamp({ t: Math.floor(+at / 1000), i: 0 }),
+                },
+                maxTimeMS: 12000,
+              },
+              { promoteLongs: false },
+            )
+          : this.db.native
+              .collection(collection)
+              .find(filter, { session, projection: { ...fields, _id: 0 }, promoteLongs: false });
         for await (const row of cursor) {
           if (++rows > rowLimit || (bytes += BSON.calculateObjectSize(row)) > archiveLimit)
             throw new PayloadTooLargeException("Project exceeds 4096 records or 8 MiB");
@@ -166,7 +201,8 @@ export class ProjectBackupsService implements OnModuleInit {
         }
       }
       return data;
-    });
+    };
+    const data = at ? await collect() : await inMutation(this.db, collect);
     return { archive: sealArchive(data), summary: summary(data) };
   }
 

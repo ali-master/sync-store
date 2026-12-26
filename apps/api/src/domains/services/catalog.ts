@@ -1,3 +1,4 @@
+import { recovery } from "./recovery";
 import { storage } from "./storage";
 import { agents } from "./agents";
 import { schema } from "./schema";
@@ -13,6 +14,7 @@ import { locksService } from "./locks";
 import { cache } from "./cache";
 import type { Operation } from "./operation";
 export const services: Record<string, Record<string, Operation>> = {
+  recovery: recovery,
   storage: storage,
   agents: agents,
   schema: schema,

@@ -11,6 +11,7 @@ export const ttl = z
   .min(1)
   .max(86400 * 30);
 export type Context = {
+  backups: import("../project-backups/project-backups.service").ProjectBackupsService;
   database: Database;
   queues: QueuesService;
   owner: string;
