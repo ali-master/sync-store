@@ -20,6 +20,7 @@
     "guides/vector",
     "guides/version-control",
     "guides/governance",
+    "guides/telemetry",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",
