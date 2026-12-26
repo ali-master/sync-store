@@ -15,7 +15,7 @@ const ctx = {
   owner: JSON.stringify(["local", "default"]),
   namespace: "demo",
   actor: "sample",
-  database: { native: { collection: () => ({ find: () => cursor }) } },
+  database: { native: { collection: () => ({ find: () => cursor, updateOne: async () => {} }) } },
 } as unknown as Context;
 
 async function measure(name: string, count: number, run: () => Promise<unknown>) {
