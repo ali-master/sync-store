@@ -395,3 +395,26 @@ scenario("plugin-sdk", async (_, call) => {
     else process.env.PLUGIN_PUBLIC_KEY = original;
   }
 });
+
+scenario("experiments", async (_, call) => {
+  const setup = {
+    name: "test",
+    variants: ["a", "b"],
+    segment: "beta",
+    rollout: 100,
+    minSamples: 10,
+    maxFailureRate: 0,
+  };
+  await call("launch", setup);
+  const subject = { name: "test", segment: "beta", subject: "first" };
+  const first = await call("assign", subject);
+  expect(await call("assign", subject)).toEqual(first);
+  let active = true;
+  for (let i = 0; i < 60 && active; i++) {
+    const input = { ...subject, subject: "u" + i };
+    await call("assign", input);
+    active = (await call("record", { ...input, outcome: "failed" })).active;
+  }
+  expect(active).toBe(false);
+  expect(await call("assign", subject)).toEqual({ variant: "a", enrolled: false });
+});

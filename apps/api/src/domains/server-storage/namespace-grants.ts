@@ -27,6 +27,7 @@ export const dataScopes = [
   "memory:read",
   "memory:write",
   "plugin-sdk:read",
+  "experiments:write",
   "flags:read",
   "scheduler:write",
   "scheduler:read",
