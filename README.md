@@ -154,3 +154,33 @@ This is a breaking SDK API change: replace `new RemoteStorage(config)` and
 `await SyncStore(options)` browser factory with `await SyncStore.connect(options)`.
 Use `SyncStoreConfig` for configuration types. The old class and factory are no
 longer exported. React hooks are in `/react` and transport utilities in `/advanced`.
+
+## Release packages
+
+[Release npm packages](.github/workflows/release-packages.yml) runs on pushes to
+`master`. Each public library is compared with its last reachable stable tag
+(`sdk-v*` for the SDK and `<folder>-v*` for the others). Changes outside those
+package directories do not trigger publication. For a shared build change,
+update the affected packages explicitly.
+
+The workflow increments the patch version unless the manifest already specifies
+a higher stable version. It checks types, runs any package tests, builds and
+installs the packed libraries in a clean consumer. Node and Bun check both module
+formats. An unchanged SDK comes from npm. A changed SDK ships before its dependents.
+
+After verification, the workflow commits the selected versions and Bun lockfile,
+publishes the tested archives with provenance and creates a GitHub Release per
+package with its own commit list. The API keeps its GitHub Latest designation.
+
+### Maintainer setup and recovery
+
+- Restrict the GitHub environment `npm-production` to the `master` branch.
+  The publishing job needs permission to push version commits and create tags.
+- For each package, authorize the trusted publisher for `ali-master/sync-store`,
+  workflow `release-packages.yml`, environment `npm-production`. Run
+  `node scripts/release/trust.mjs --dry-run` to preview, then
+  `node scripts/release/trust.mjs` as an npm maintainer with 2FA. Supply package
+  names as arguments to configure a subset. No stored npm token is required.
+- To resume after a failed run, start **Release npm packages** manually on
+  `master`. A committed version without its tag is reused. A matching npm archive
+  is skipped. If the integrity differs, investigate before releasing a new version.
