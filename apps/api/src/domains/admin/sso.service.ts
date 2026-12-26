@@ -1,3 +1,4 @@
+import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
 import { assertDirectory } from "../services/identity";
 import {
   ForbiddenException,
@@ -57,6 +58,8 @@ export function ssoConfig(env: Record<string, string | undefined> = effectiveEnv
     throw new Error(
       "SSO requires an issuer, a client ID, a redirect URI (or a public API URL) and allowed email addresses or domains",
     );
+  if (enabled && (!secureEndpoint(config.issuer) || config.issuer.includes("?")))
+    throw new Error("SSO requires an HTTPS issuer without a query string");
   if (!Number.isFinite(minutes) || minutes < 1 || minutes > 1440)
     throw new Error("SSO_SESSION_MINUTES must be between 1 and 1440");
   return { ...config, enabled };
@@ -87,28 +90,23 @@ export function ssoAllowed(email: string, config: Pick<SsoConfig, "emails" | "do
   );
 }
 
-/**
- * Validate the ID token claims and return the signed-in email address.
- * ponytail: the signature is not checked because the token arrives directly from the token
- * endpoint over TLS (OpenID Connect Core §3.1.3.7). Verify against the provider's JWKS if the
- * token is ever accepted from the browser.
- */
+function secureEndpoint(value: unknown): boolean {
+  if (typeof value !== "string" || !URL.canParse(value)) return false;
+  const url = new URL(value);
+  return url.protocol === "https:" && !url.username && !url.password && !url.hash;
+}
+
+/** Enforce dashboard identity constraints after the issuer signature has been verified. */
 export function ssoIdentity(
-  idToken: unknown,
+  claims: JWTPayload,
   expected: { issuer: string; clientId: string; nonce: string },
   now = Date.now(),
 ): string {
-  let claims: Record<string, any>;
-  try {
-    claims = JSON.parse(Buffer.from(String(idToken).split(".")[1], "base64url").toString());
-  } catch {
-    throw new UnauthorizedException("The identity provider returned an invalid ID token");
-  }
   const audiences = [claims.aud].flat();
   if (
     claims.iss !== expected.issuer ||
     !audiences.includes(expected.clientId) ||
-    (audiences.length > 1 && claims.azp !== expected.clientId) ||
+    ((audiences.length > 1 || claims.azp !== undefined) && claims.azp !== expected.clientId) ||
     typeof claims.exp !== "number" ||
     claims.exp * 1000 <= now ||
     claims.nonce !== expected.nonce
@@ -169,6 +167,7 @@ interface ProviderMetadata {
   issuer: string;
   authorization_endpoint: string;
   token_endpoint: string;
+  keys: ReturnType<typeof createRemoteJWKSet>;
 }
 
 /** OpenID Connect authorization-code sign-in for the dashboard, with PKCE, state and nonce. */
@@ -201,19 +200,23 @@ export class SsoService {
     const { issuer } = this.config;
     if (this.discovery?.issuer === issuer) return this.discovery.metadata;
     const metadata = fetch(issuer + "/.well-known/openid-configuration", {
+      redirect: "error",
       signal: AbortSignal.timeout(10_000),
     })
       .then(async (response) => {
-        const document = (await response.json()) as ProviderMetadata;
+        const document = (await response.json()) as Omit<ProviderMetadata, "keys"> & {
+          jwks_uri: string;
+        };
         if (
           !response.ok ||
           typeof document.issuer !== "string" ||
           withoutTrailingSlash(document.issuer) !== issuer ||
-          !document.authorization_endpoint ||
-          !document.token_endpoint
+          ![document.authorization_endpoint, document.token_endpoint, document.jwks_uri].every(
+            secureEndpoint,
+          )
         )
           throw new Error("SSO discovery document does not match the configured issuer");
-        return document;
+        return { ...document, keys: createRemoteJWKSet(new URL(document.jwks_uri)) };
       })
       .catch((error) => {
         if (this.discovery?.metadata === metadata) this.discovery = undefined;
@@ -280,6 +283,7 @@ export class SsoService {
     const { clientId, clientSecret } = this.config;
     const response = await fetch(metadata.token_endpoint, {
       method: "POST",
+      redirect: "error",
       signal: AbortSignal.timeout(10_000),
       headers: {
         "content-type": "application/x-www-form-urlencoded",
@@ -305,7 +309,32 @@ export class SsoService {
     const tokens = (await response.json().catch(() => ({}))) as { id_token?: unknown };
     if (!response.ok)
       throw new UnauthorizedException("The identity provider rejected the authorization code");
-    const email = ssoIdentity(tokens.id_token, {
+    let claims: JWTPayload;
+    try {
+      if (typeof tokens.id_token !== "string") throw new Error();
+      const verified = await jwtVerify(tokens.id_token, metadata.keys, {
+        issuer: metadata.issuer,
+        audience: clientId,
+        requiredClaims: ["sub", "iat", "exp"],
+        algorithms: [
+          "RS256",
+          "RS384",
+          "RS512",
+          "PS256",
+          "PS384",
+          "PS512",
+          "ES256",
+          "ES384",
+          "ES512",
+          "EdDSA",
+          "Ed25519",
+        ],
+      });
+      claims = verified.payload;
+    } catch {
+      throw new UnauthorizedException("The identity provider returned an invalid ID token");
+    }
+    const email = ssoIdentity(claims, {
       issuer: metadata.issuer,
       clientId,
       nonce: pending.nonce,
@@ -322,7 +351,8 @@ export class SsoService {
   async session(token: string | undefined) {
     this.requireEnabled();
     if (!token) throw new UnauthorizedException("No SSO sign-in is waiting. Sign in again.");
-    return { token, ...(await this.authenticate(token)) };
+    const { email, expiresAt } = await this.authenticate(token);
+    return { token, email, expiresAt };
   }
 
   /** Recheck the secret and the allow-list on every request made with an SSO session. */

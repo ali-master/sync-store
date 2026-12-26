@@ -1,3 +1,4 @@
+import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import "reflect-metadata";
 import { afterEach, expect, test } from "bun:test";
 import {
@@ -18,8 +19,6 @@ const env = {
   SSO_ALLOWED_DOMAINS: "Example.com",
   SSO_ALLOWED_EMAILS: "owner@partner.dev",
 };
-const idToken = (claims: object) =>
-  "header." + Buffer.from(JSON.stringify(claims)).toString("base64url") + ".signature";
 const claims = (overrides: object = {}) => ({
   iss: "https://id.example/",
   aud: "console",
@@ -57,16 +56,13 @@ test("only allow-listed addresses and exact domains may sign in", async () => {
 });
 
 test("ID token claims must match the issuer, client, nonce, expiry and a verified email", async () => {
-  expect(ssoIdentity(idToken(claims()), expected, 1000)).toBe("ada@example.com");
-  expect(ssoIdentity(idToken(claims({ aud: ["console"] })), expected, 1000)).toBe(
-    "ada@example.com",
-  );
-  expect(ssoIdentity(idToken(claims({ email_verified: "true" })), expected, 1000)).toBe(
-    "ada@example.com",
-  );
+  expect(ssoIdentity(claims(), expected, 1000)).toBe("ada@example.com");
+  expect(ssoIdentity(claims({ aud: ["console"] }), expected, 1000)).toBe("ada@example.com");
+  expect(ssoIdentity(claims({ email_verified: "true" }), expected, 1000)).toBe("ada@example.com");
   for (const bad of [
     { iss: "https://evil.example/" },
     { aud: "another-client" },
+    { azp: "another-client" },
     { aud: ["console", "other"] },
     { nonce: "replayed" },
     { exp: 1 },
@@ -80,9 +76,7 @@ test("ID token claims must match the issuer, client, nonce, expiry and a verifie
     { email_verified: 1 },
     { email_verified: "yes" },
   ])
-    expect(() => ssoIdentity(idToken(claims(bad)), expected, 1000)).toThrow();
-  expect(() => ssoIdentity("not-a-token", expected, 1000)).toThrow("invalid ID token");
-  expect(() => ssoIdentity(undefined, expected, 1000)).toThrow("invalid ID token");
+    expect(() => ssoIdentity(claims(bad), expected, 1000)).toThrow();
 });
 
 test("sessions expire, resist tampering and do not survive administrator key rotation", async () => {
@@ -102,7 +96,8 @@ test("sessions expire, resist tampering and do not survive administrator key rot
 });
 
 /** Model the provider's discovery and token endpoints and the stored administrator. */
-function fixture(tokenClaims: (nonce: string) => object) {
+function fixture(tokenClaims: (nonce: string) => object, forged = false) {
+  const keys = generateKeyPair("ES256");
   Object.assign(process.env, env);
   const admin = { id: "sync-store-bootstrap-admin", key: "ss_admin_secret", isActive: true };
   const audits: string[] = [];
@@ -115,18 +110,33 @@ function fixture(tokenClaims: (nonce: string) => object) {
       return Response.json({
         issuer: "https://id.example/",
         authorization_endpoint: "https://id.example/authorize",
+        jwks_uri: "https://id.example/keys",
         token_endpoint: "https://id.example/token",
       });
-    return Response.json({ id_token: idToken(tokenClaims(nonce)) });
+    const { publicKey, privateKey } = await keys;
+    if (url.endsWith("/keys")) return Response.json({ keys: [await exportJWK(publicKey)] });
+    const id_token = await new SignJWT({ ...tokenClaims(nonce) })
+      .setProtectedHeader({ alg: "ES256" })
+      .setIssuedAt()
+      .setSubject("tester")
+      .sign(forged ? (await generateKeyPair("ES256")).privateKey : privateKey);
+    return Response.json({ id_token });
   }) as typeof fetch;
+  const directory = { active: true };
   const service = new SsoService(
-    { orm: { api_keys: { where: () => ({ first: async () => admin }) } } } as any,
+    {
+      native: {
+        collection: () => ({ findOne: async () => (directory.active ? { active: true } : null) }),
+      },
+      orm: { api_keys: { where: () => ({ first: async () => admin }) } },
+    } as any,
     {
       audit: async (_: string, action: string, target: string) => audits.push(action + target),
     } as any,
   );
   return {
     service,
+    directory,
     admin,
     audits,
     requests,
@@ -154,14 +164,14 @@ test("a full sign-in uses PKCE, issues an administrator session and audits the p
   );
 
   const session = await f.service.complete(query, state);
-  const exchange = f.requests.at(-1)!;
+  const exchange = f.requests.find((r) => r.url.endsWith("/token"))!;
   expect(exchange.url).toBe("https://id.example/token");
   expect(String(exchange.init!.body)).toContain("code_verifier=");
   expect((exchange.init!.headers as any).authorization).toStartWith("Basic ");
   expect(f.audits).toEqual(["admin.sso.loginada@example.com"]);
   expect(JSON.stringify(session)).not.toContain(f.admin.key);
 
-  expect(await f.service.session(session.token)).toMatchObject({ email: "ada@example.com" });
+  expect(await f.service.session(session.token)).toEqual(session);
   await expect(f.service.session(undefined)).rejects.toThrow("Sign in again");
 
   // The guard swaps the session for the stored administrator credential, server-side only.
@@ -211,4 +221,35 @@ test("SSO endpoints do not exist until a provider is configured", async () => {
   expect(service.status()).toEqual({ enabled: false, name: "SSO" });
   await expect(service.begin()).rejects.toThrow("not configured");
   await expect(service.authenticate("ss_sso.a.b")).rejects.toThrow("not configured");
+});
+
+test("an invalid issuer signature cannot open a dashboard session", async () => {
+  expect(() => ssoConfig({ ...env, SSO_ISSUER: "http://id.example" })).toThrow("HTTPS");
+  const f = fixture((nonce) => claims({ nonce, exp: Date.now() / 1000 + 60 }), true);
+  const { url, state } = await f.begin();
+  await expect(
+    f.service.complete({ code: "code", state: url.searchParams.get("state")! }, state),
+  ).rejects.toThrow("invalid ID token");
+  expect(f.audits).toHaveLength(0);
+});
+
+test("directory deactivation revokes existing SSO sessions", async () => {
+  const original = process.env.SCIM_TOKEN;
+  try {
+    process.env.SCIM_TOKEN = "test-only".repeat(4);
+    const f = fixture((nonce) => claims({ nonce, exp: Date.now() / 1000 + 60 }));
+    const { url, state } = await f.begin();
+    const session = await f.service.complete(
+      { code: "code", state: url.searchParams.get("state")! },
+      state,
+    );
+    expect(await f.service.session(session.token)).toEqual(session);
+    f.directory.active = false;
+    await expect(f.service.authenticate(session.token)).rejects.toThrow(
+      "Directory membership required",
+    );
+  } finally {
+    if (original === undefined) delete process.env.SCIM_TOKEN;
+    else process.env.SCIM_TOKEN = original;
+  }
 });

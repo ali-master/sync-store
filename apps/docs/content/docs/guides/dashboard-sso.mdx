@@ -32,6 +32,8 @@ Request the `openid`, `email` and `profile` scopes. Note the issuer URL, the cli
 | Keycloak | `https://<host>/realms/<realm>`  |
 | Auth0    | `https://<tenant>.auth0.com`     |
 
+Use HTTPS for the issuer, authorization endpoint, token endpoint and `jwks_uri`. Discovery and code exchange reject redirects. Configure an asymmetric signing key (RS, PS, ES or EdDSA). The API verifies signatures using the issuer’s cached public keys and requires `sub`, `iat` and `exp`.
+
 The issuer must serve `/.well-known/openid-configuration`, and its ID token must contain both:
 
 - an `email` claim, and
