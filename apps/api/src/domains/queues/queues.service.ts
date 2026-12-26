@@ -58,7 +58,12 @@ export class QueuesService implements OnModuleInit {
   async onModuleInit() {
     await this.jobs.createIndex({ owner: 1, queue: 1, terminal: 1, availableAt: 1, _id: 1 });
   }
-  async send(owner: string, queue: string, body: unknown) {
+  async send(
+    owner: string,
+    queue: string,
+    body: unknown,
+    session?: import("mongodb").ClientSession,
+  ) {
     const { value, delaySeconds, maxAttempts } = object(body, [
       "value",
       "delaySeconds",
@@ -77,7 +82,7 @@ export class QueuesService implements OnModuleInit {
       availableAt,
       terminal: false,
     };
-    await this.jobs.insertOne(job);
+    await this.jobs.insertOne(job, { session });
     return { id: job._id, availableAt };
   }
 

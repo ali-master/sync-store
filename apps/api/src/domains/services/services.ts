@@ -1,3 +1,4 @@
+import { dispatchSchedule } from "./scheduler";
 import { Interval } from "@nestjs/schedule";
 import { deliverHook } from "./webhooks";
 import {
@@ -52,7 +53,22 @@ export class ServiceOperations {
   async sendWebhook() {
     await deliverHook(this.database.native);
   }
+  @Interval(1000)
+  async schedule() {
+    await dispatchSchedule(this.database, this.queues);
+  }
   async onModuleInit() {
+    await this.database.native.collection("service_schedules").createIndex({ next: 1 });
+    await this.database.native
+      .collection("service_schedules")
+      .createIndex({ owner: 1, namespace: 1, next: 1 });
+    await this.database.native
+      .collection("schedule_runs")
+      .createIndex({ owner: 1, namespace: 1, at: -1 });
+    await this.database.native
+      .collection("schedule_runs")
+      .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
     const hooks = this.database.native.collection("webhook_deliveries");
     await hooks.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
     await hooks.createIndex({ due: 1 }, { sparse: true });

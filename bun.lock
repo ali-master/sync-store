@@ -315,6 +315,18 @@
         "typescript": "^6.0.3",
       },
     },
+    "packages/scheduler": {
+      "name": "@usex/scheduler",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "^0.5.0",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "tsup": "^9.0.0",
+        "typescript": "^6.0.3",
+      },
+    },
     "packages/queues": {
       "name": "@usex/queues",
       "version": "0.1.0",
@@ -1858,6 +1870,7 @@
     "@usex/pubsub": ["@usex/pubsub@workspace:packages/pubsub"],
 
     "@usex/webhooks": ["@usex/webhooks@workspace:packages/webhooks"],
+    "@usex/scheduler": ["@usex/scheduler@workspace:packages/scheduler"],
     "@usex/queues": ["@usex/queues@workspace:packages/queues"],
 
     "@usex/static-analyzer": ["@usex/static-analyzer@workspace:packages/static-analyzer"],
