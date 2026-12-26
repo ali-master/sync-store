@@ -1,0 +1,41 @@
+{
+  "name": "@usex/incidents",
+  "version": "0.1.0",
+  "description": "Incident management",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ali-master/sync-store.git",
+    "directory": "packages/incidents"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "bun --bun tsdown --config ../tsdown.config.ts",
+    "test:types": "tsc --noEmit",
+    "prepack": "bun run build"
+  },
+  "dependencies": {
+    "@usex/sync-store": "workspace:*"
+  },
+  "devDependencies": {
+    "@usex/tsconfig": "workspace:*",
+    "typescript": "^7.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "packageManager": "bun@1.4.5"
+}

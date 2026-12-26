@@ -22,6 +22,7 @@
     "guides/governance",
     "guides/telemetry",
     "guides/resilience",
+    "guides/incidents",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",

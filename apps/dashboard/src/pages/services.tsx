@@ -37,6 +37,7 @@ const hints: Record<string, string> = {
   recovery: "Source project ID",
 };
 const projectWide = new Set([
+  "incidents",
   "resilience",
   "telemetry",
   "version-control",
