@@ -125,13 +125,10 @@ export async function connectSharedTabs(
   function request(method: Message["method"], key = "", value?: unknown) {
     const id = ++sequence;
     return new Promise<unknown>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("Shared tab request timed out")), 30000);
-      pending.set(id, { resolve, reject });
-      try {
-        port.postMessage({ id, method, key, value });
-      } catch (error) {
-        reject(error);
-      }
+      const timer = setTimeout(
+        () => pending.get(id)?.reject(new Error("Shared tab request timed out")),
+        30000,
+      );
       const cleanup = () => {
         clearTimeout(timer);
         pending.delete(id);
@@ -146,7 +143,13 @@ export async function connectSharedTabs(
           reject(error);
         },
       });
-    }).finally(() => pending.delete(id));
+      try {
+        port.postMessage({ id, method, key, value });
+      } catch (error) {
+        cleanup();
+        reject(error);
+      }
+    });
   }
   try {
     await request("join", cacheScope);
