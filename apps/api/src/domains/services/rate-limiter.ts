@@ -1,3 +1,4 @@
+import { metrics } from "../metrics/metrics.service";
 import { HttpException, Injectable } from "@nestjs/common";
 import { MemoryStorageAdapter } from "@usex/nest-shield/storage";
 import { RateLimitService } from "@usex/nest-shield/services";
@@ -39,7 +40,15 @@ export class ProjectLimits {
   private shield = new RateLimitService(
     { storage: { type: "memory" } },
     new MemoryStorageAdapter({ checkperiod: 0 }),
-    { increment() {}, decrement() {}, gauge() {}, histogram() {}, summary() {} },
+    {
+      increment(name) {
+        metrics.shieldChecks.inc({ result: name });
+      },
+      decrement() {},
+      gauge() {},
+      histogram() {},
+      summary() {},
+    },
   );
   constructor(@InjectDatabase() private db: Database) {}
   async check(owner: string, subjects: Partial<Record<Rule["dimension"], string>>) {

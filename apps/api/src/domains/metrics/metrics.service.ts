@@ -155,6 +155,11 @@ export class MetricsService {
     "Short-lived client session tokens issued.",
   );
 
+  readonly shieldChecks = this.counter(
+    "shield_ip_checks_total",
+    "Nest Shield per-process IP limiter outcomes.",
+    ["result"],
+  );
   readonly quotaAdmissions = this.counter(
     "quota_admissions_total",
     "Operations admitted and charged to an API key's quota.",

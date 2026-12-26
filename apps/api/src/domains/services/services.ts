@@ -87,6 +87,9 @@ export class ServiceOperations {
       .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
     await this.database.native.collection("service_alerts").createIndex({ owner: 1, end: -1 });
 
+    await this.database.native
+      .collection("queue_jobs")
+      .createIndex({ owner: 1, availableAt: 1 }, { partialFilterExpression: { terminal: true } });
     await this.database.native.collection("service_agents").createIndex({ owner: 1 });
     await this.database.native
       .collection("agent_approvals")
