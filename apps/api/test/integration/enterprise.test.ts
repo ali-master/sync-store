@@ -260,17 +260,23 @@ scenario("resilience", async (ctx, call) => {
 });
 
 scenario("incidents", async (ctx, call) => {
-  await ctx.database.native
-    .collection("operation_metrics")
-    .insertOne({
-      tenantId: "default",
-      project: ctx.project,
-      time: new Date(),
-      httpRequests: 100,
-      httpErrors: 2,
-    });
+  await ctx.database.native.collection("operation_metrics").insertOne({
+    tenantId: "default",
+    project: ctx.project,
+    time: new Date(),
+    httpRequests: 100,
+    httpErrors: 2,
+  });
   expect((await call("budget", { hours: 1, target: 99 })).burn).toBe(2);
   const v = { id: "one", stage: "resolved", version: 0, note: "Root cause" };
   await call("update", v);
   await expect(call("update", { ...v, version: 1 })).rejects.toThrow();
+});
+
+scenario("chaos", async (_, call) => {
+  const scenario = { fault: "network", outageMs: 600, latencyMs: 1, timeoutMs: 500, attempts: 3 };
+  const result = await call("simulate", scenario);
+  expect(result.recovered).toBe(true);
+  expect(result.attempts.map((v: any) => v.applied)).toEqual([1, 1]);
+  await expect(call("simulate", { ...scenario, host: "production" })).rejects.toThrow();
 });
