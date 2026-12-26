@@ -1,3 +1,4 @@
+import { transactions } from "./transactions";
 import { edge } from "./edge";
 import { regions } from "./regions";
 import { audit } from "./audit";
@@ -44,4 +45,5 @@ export const services: Record<string, Record<string, Operation>> = {
   audit: audit,
   regions: regions,
   edge: edge,
+  transactions: transactions,
 };

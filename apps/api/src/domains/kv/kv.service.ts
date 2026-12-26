@@ -73,7 +73,13 @@ export class KvService {
     return { entries: keys.map((key) => found.get(key) ?? null) };
   }
 
-  async put(owner: string, namespace: string, key: string, body: unknown) {
+  async put(
+    owner: string,
+    namespace: string,
+    key: string,
+    body: unknown,
+    session?: import("mongodb").ClientSession,
+  ) {
     const _id = documentId(owner, namespace, key);
     const { json, expiresAt } = kvWrite(body);
     await assertSchema(this.db, owner, namespace, JSON.parse(json));
@@ -84,7 +90,7 @@ export class KvService {
         $set: { json: sealValue(tenantOfOwner(owner), json), expiresAt: expiry },
         $setOnInsert: { owner, namespace, key },
       },
-      { upsert: true },
+      { upsert: true, session },
     );
     return metadata({ key, expiresAt: expiry });
   }

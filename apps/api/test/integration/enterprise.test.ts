@@ -133,3 +133,19 @@ scenario("edge", async (ctx, call) => {
   expect((await call("fetch", { key: "theme" })).value).toBe("dark");
   await expect(call("fetch", { key: "theme" }, { namespace: "other" })).rejects.toThrow();
 });
+
+import { QueuesService } from "../../src/domains/queues/queues.service";
+scenario("transactions", async (ctx, call) => {
+  const queues = new QueuesService(ctx.database);
+  const payload = { id: "tx", entries: [{ key: "x", value: 7 }], message: "m", event: "e" };
+  await expect(
+    call("commit", { ...payload, event: "e".repeat(17000) }, { queues }),
+  ).rejects.toThrow();
+  expect(await ctx.database.native.collection("kv_entries").countDocuments()).toBe(0);
+  const first = await call("commit", payload, { queues });
+  expect((await call("commit", payload, { queues })).job).toBe(first.job);
+  expect(await ctx.database.native.collection("queue_jobs").countDocuments()).toBe(1);
+  await expect(call("commit", { ...payload, message: "changed" }, { queues })).rejects.toThrow(
+    "reused",
+  );
+});
