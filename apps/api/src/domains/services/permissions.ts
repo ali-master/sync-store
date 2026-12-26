@@ -24,7 +24,7 @@ const rule = z.strictObject({
   device: fingerprint.optional(),
 });
 const principal = z.string().regex(/^[A-Za-z0-9:_-]{1,160}$/);
-const policy = z.strictObject({
+export const policy = z.strictObject({
   roles: z
     .array(
       z.strictObject({

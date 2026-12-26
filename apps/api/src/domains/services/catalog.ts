@@ -1,3 +1,4 @@
+import { infra } from "./infra";
 import { cli } from "./cli";
 import { backup } from "./backup";
 import { chaos } from "./chaos";
@@ -72,4 +73,5 @@ export const services: Record<string, Record<string, Operation>> = {
   chaos: chaos,
   backup: backup,
   cli: cli,
+  infra: infra,
 };

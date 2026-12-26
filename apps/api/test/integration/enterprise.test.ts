@@ -308,3 +308,14 @@ scenario("cli", async (_, call) => {
   expect((await call("describe", { service: "backup", action: "capture" })).read).toBe(false);
   await expect(call("describe", { service: "constructor", action: "prototype" })).rejects.toThrow();
 });
+
+scenario("infra", async (_, call) => {
+  const policy = { roles: [], bindings: [{ principal: "disabled", roles: [] }] };
+  const { digest } = await call("plan", { policy });
+  await expect(call("apply", { digest, policy: { ...policy, bindings: [] } })).rejects.toThrow(
+    "changed",
+  );
+  await call("apply", { digest, policy });
+  await expect(call("apply", { digest, policy })).rejects.toThrow("changed");
+  expect((await call("plan", { policy })).changed).toEqual([]);
+});
