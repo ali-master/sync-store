@@ -4,8 +4,8 @@ const description =
   "Real-time synchronized storage for connected apps. Built with Bun and TypeScript.";
 const siteUrl =
   process.env.SITE_URL ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  (process.env.NODE_ENV === "production"
+    ? "https://sync-store.usestrict.dev"
     : "http://localhost:4000");
 const image = {
   url: "/brand/social-preview.png",

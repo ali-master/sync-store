@@ -108,7 +108,7 @@ Changing cache identity can strand pending writes in the old namespace. Do not s
 
 ## Docs and branding
 
-Set `SITE_URL` to the documentation origin **before building**. On Vercel, `VERCEL_PROJECT_PRODUCTION_URL` is used if SITE_URL is absent. Local fallback is `http://localhost:4000`.
+Production builds use `https://sync-store.usestrict.dev` for link previews. Set `SITE_URL` before building to use a different documentation origin. Local development defaults to `http://localhost:4000`.
 
 Brand files come from the root `assets/` directory. The docs configuration copies logo/social preview assets and generates the SVG favicon on dev/build. Do not edit generated copies.
 

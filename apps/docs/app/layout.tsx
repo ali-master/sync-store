@@ -1,3 +1,4 @@
+import { StaticSearch } from "@root/components/static-search";
 import { RootProvider } from "fumadocs-ui/provider/next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 // Types
@@ -20,6 +21,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     <html lang="en" className={`${inter.className} ${mono.variable}`} suppressHydrationWarning>
       <body className="flex flex-col min-h-screen">
         <RootProvider
+          search={{ SearchDialog: StaticSearch, preload: false }}
           theme={{
             enableColorScheme: true,
             enabled: true,
