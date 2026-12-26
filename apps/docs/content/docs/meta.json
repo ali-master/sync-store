@@ -31,6 +31,7 @@
     "guides/languages",
     "guides/frameworks",
     "guides/memory",
+    "guides/mcp-gateway",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",

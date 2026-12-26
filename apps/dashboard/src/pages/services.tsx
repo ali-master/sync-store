@@ -39,6 +39,7 @@ const hints: Record<string, string> = {
   recovery: "Source project ID",
 };
 const projectWide = new Set([
+  "mcp-gateway",
   "frameworks",
   "emulator",
   "infra",

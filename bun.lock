@@ -470,6 +470,17 @@
         "typescript": "^7.1.2",
       },
     },
+    "packages/mcp-gateway": {
+      "name": "@usex/mcp-gateway",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/memory": {
       "name": "@usex/memory",
       "version": "0.1.0",
@@ -2027,6 +2038,8 @@
     "@usex/languages": ["@usex/languages@workspace:packages/languages"],
 
     "@usex/locks": ["@usex/locks@workspace:packages/locks"],
+
+    "@usex/mcp-gateway": ["@usex/mcp-gateway@workspace:packages/mcp-gateway"],
 
     "@usex/memory": ["@usex/memory@workspace:packages/memory"],
 
