@@ -1,3 +1,4 @@
+import { TabPolicy } from "../services/tabs";
 import { ServicesController, ServiceConsole, ServiceOperations } from "../services/services";
 import { ProjectBackupsController } from "../project-backups/project-backups.controller";
 import { McpControl, McpAudit, McpConsole, primitives } from "./control";
@@ -24,7 +25,7 @@ import { ToonInterceptor } from "./toon.interceptor";
     QueuesModule,
     DurableObjectsModule,
   ],
-  controllers: [McpConsole, ServicesController, ServiceConsole],
+  controllers: [TabPolicy, McpConsole, ServicesController, ServiceConsole],
   providers: [
     McpAccess,
     ServiceOperations,

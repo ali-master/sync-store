@@ -1,3 +1,4 @@
+export { connectSharedTabs, serveSharedTabs } from "./shared-tabs";
 export { SyncStore } from "./remote-storage";
 export type {
   SyncStoreConfig,
