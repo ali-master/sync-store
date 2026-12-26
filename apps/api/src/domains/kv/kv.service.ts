@@ -1,3 +1,4 @@
+import { assertSchema } from "../services/schema";
 import { openValue, sealValue, tenantOfOwner } from "../../modules/db/value-cipher";
 import { Injectable, NotFoundException, PayloadTooLargeException } from "@nestjs/common";
 import { Database, InjectDatabase } from "../../modules/db";
@@ -75,6 +76,7 @@ export class KvService {
   async put(owner: string, namespace: string, key: string, body: unknown) {
     const _id = documentId(owner, namespace, key);
     const { json, expiresAt } = kvWrite(body);
+    await assertSchema(this.db, owner, namespace, JSON.parse(json));
     const expiry = expiresAt ?? noExpiry;
     await this.entries.updateOne(
       { _id },

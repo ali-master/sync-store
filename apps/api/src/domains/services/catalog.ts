@@ -1,3 +1,4 @@
+import { schema } from "./schema";
 import { limits } from "./rate-limiter";
 import { deadLetters } from "./dead-letters";
 import { flags } from "./flags";
@@ -10,6 +11,7 @@ import { locksService } from "./locks";
 import { cache } from "./cache";
 import type { Operation } from "./operation";
 export const services: Record<string, Record<string, Operation>> = {
+  schema: schema,
   "rate-limiter": limits,
   "dead-letters": deadLetters,
   flags: flags,
