@@ -244,20 +244,22 @@ export function ConsoleShell({
 
         {/* Every page uses the full width of the content area; only prose keeps a reading width. */}
         <div className="w-full min-w-0 flex-1 space-y-6 px-4 py-6 sm:px-8 sm:py-8">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="min-w-0">
-              <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-              <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted-foreground">
-                {descriptions[section]}
-              </p>
+          {section !== "flags" && (
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="min-w-0">
+                <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+                <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted-foreground">
+                  {descriptions[section]}
+                </p>
+              </div>
+              {["storage", "keys"].includes(section) && (
+                <Button variant="primary" disabled={busy} onClick={onNewRecord}>
+                  <Plus className="size-4" />
+                  {section === "keys" ? "Create API key" : "Add item"}
+                </Button>
+              )}
             </div>
-            {["storage", "keys"].includes(section) && (
-              <Button variant="primary" disabled={busy} onClick={onNewRecord}>
-                <Plus className="size-4" />
-                {section === "keys" ? "Create API key" : "Add item"}
-              </Button>
-            )}
-          </div>
+          )}
           {scopedView && (
             <DataScopeBar
               key={JSON.stringify(dataScope)}

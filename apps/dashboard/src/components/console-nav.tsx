@@ -8,6 +8,7 @@ import {
   ListTree,
   Gauge,
   GitBranch,
+  Flag,
   History,
   Info,
   KeyRound,
@@ -49,6 +50,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
     items: [
       { id: "storage", title: "Data explorer", icon: Database },
       { id: "queues", title: "Queues", icon: Layers },
+      { id: "flags", title: "Feature flags", icon: Flag },
       { id: "services", title: "Services", icon: Layers },
       { id: "mcp", title: "MCP activity", icon: ListTree },
       { id: "kv", title: "Key-value storage", icon: ListTree },

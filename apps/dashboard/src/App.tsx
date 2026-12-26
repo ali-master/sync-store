@@ -74,6 +74,7 @@ export default function App({ section }: { section: string }) {
         "usage",
         "changes",
         "versioning",
+        "flags",
         "services",
         "mcp",
         "kv",
@@ -95,6 +96,8 @@ export default function App({ section }: { section: string }) {
   const busy = mutation.isPending;
   const error = actionError || overviewQuery.error?.message || recordsQuery.error?.message || "";
   const refresh = () => {
+    if (section === "flags" || section === "services")
+      void queryClient.invalidateQueries({ queryKey: ["flag-versions", sessionId] });
     void queryClient.invalidateQueries({ queryKey: ["console", sessionId] });
   };
 
@@ -184,8 +187,8 @@ export default function App({ section }: { section: string }) {
         )}
         {section === "connect" ? (
           <ConnectApp />
-        ) : section === "services" ? (
-          <ServicesPage />
+        ) : section === "services" || section === "flags" ? (
+          <ServicesPage key={section} flagsOnly={section === "flags"} />
         ) : section === "mcp" ? (
           <McpPage />
         ) : section === "queues" || section === "kv" || section === "durable-objects" ? (

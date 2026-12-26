@@ -59,6 +59,7 @@ const sections = [
   "overview",
   "storage",
   "services",
+  "flags",
   "mcp",
   "kv",
   "queues",
