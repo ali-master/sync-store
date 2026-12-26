@@ -1,0 +1,68 @@
+---
+title: Enterprise services
+description: Choose a service, check deployment requirements and understand what each package covers.
+---
+
+Start in **Dashboard → Services**. Choose a project and namespace, then inspect the required scope before running an action. **Connect** lists package names and examples. Each guide links the API operations to their MCP tool names. Configure MCP access separately in **Dashboard → MCP**.
+
+These packages depend on the matching workspace SDK. Use a workspace dependency until the corresponding versions are available in your registry. Build with `bun run build`. Test in an isolated project before enabling writes. Keep administrator keys on trusted servers. Browser integrations should use delegated sessions.
+
+## 1. Access and trust
+
+| Guide                                               | What it covers                                                 | Deployment boundary                                                                               |
+| --------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| [Permissions](/docs/guides/permissions)             | Inherited roles, conditional rules and policy simulation       | Project rules narrow existing grants. Keep a separate recovery administrator.                     |
+| [Identity](/docs/guides/identity)                   | SCIM user and group provisioning with SSO deactivation         | Directory is installation-wide. SAML requires an OIDC broker.                                     |
+| [Secrets](/docs/guides/secrets)                     | Encrypted versions and single-use leases                       | Scheduled rotation runs on lease requests. External credentials need a separate rotation process. |
+| [Workload identity](/docs/guides/workload-identity) | Short-lived OIDC tokens and SPIFFE identities over direct mTLS | Provision trusted issuers and keys. Use Bun 1.5.0 for the tested mTLS listener.                   |
+| [Audit](/docs/guides/audit)                         | Signed service mutation history and export                     | Configure signing, retain an external checkpoint and provision archive retention separately.      |
+
+## 2. Distribution and execution
+
+| Guide                                     | What it covers                                          | Deployment boundary                                                        |
+| ----------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [Regions](/docs/guides/regions)           | Asynchronous replication of regional records            | A caller replicates each key and coordinates promotion.                    |
+| [Edge](/docs/guides/edge)                 | Selective KV publication and cache refresh              | Deploy the worker and bind its cache. Publish only public data.            |
+| [Transactions](/docs/guides/transactions) | Atomic KV, queue and channel writes with retry receipts | Requires a MongoDB replica set. Deduplicate external effects in consumers. |
+| [Workflows](/docs/guides/workflows)       | Durable steps, approval and retry state                 | A worker executes and acknowledges tasks.                                  |
+| [Change streams](/docs/guides/cdc)        | KV changes, replay and consumer checkpoints             | Supply the destination adapter and keep checkpoints within oplog history.  |
+
+## 3. Data and revisions
+
+| Guide                                           | What it covers                                               | Deployment boundary                                                       |
+| ----------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| [Database](/docs/guides/database)               | Key-isolated documents, schemas, tags and cursor reads       | Watch uses polling. Multiple updates to one document can coalesce.        |
+| [Search](/docs/guides/search)                   | Normalized text matching, facets and highlighting            | Ranking examines up to 128 candidates. Reindex after search key rotation. |
+| [Vector](/docs/guides/vector)                   | Cosine ranking with model and tag filters                    | Up to 512 candidates. Partition large corpora before querying.            |
+| [Version control](/docs/guides/version-control) | Immutable snapshots, review, merging, cherry-pick and revert | Deploy approved snapshots separately to activate production changes.      |
+| [Governance](/docs/guides/governance)           | Masked document inspection, holds, retention and erasure     | Classification is heuristic. Archival stays in the database.              |
+
+## 4. Operations and recovery
+
+| Guide                                 | What it covers                                                             | Deployment boundary                                                                      |
+| ------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [Telemetry](/docs/guides/telemetry)   | Service spans and sampled local traces                                     | Register an OpenTelemetry provider for external export.                                  |
+| [Resilience](/docs/guides/resilience) | Nest Shield admission control and circuit breakers                         | Concurrency and breaker state are per replica.                                           |
+| [Incidents](/docs/guides/incidents)   | Availability, error budgets and incident timelines                         | External paging and public status publishing require integration.                        |
+| [Chaos](/docs/guides/chaos)           | Repeatable virtual-time failure scenarios                                  | The model simulates retries without injecting failures into infrastructure.              |
+| [Backup](/docs/guides/backup)         | Deduplicated encrypted project snapshots, verification and staged recovery | Schedule captures externally. Keep independent offsite backups of the database and keys. |
+
+## 5. Developer tools
+
+| Guide                                 | What it covers                                              | Deployment boundary                                               |
+| ------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------- |
+| [CLI](/docs/guides/cli)               | Profiles, command discovery and service execution           | Supply credentials through the environment.                       |
+| [Infrastructure](/docs/guides/infra)  | YAML plans, drift checks and reviewed apply                 | The manifest manages permissions only.                            |
+| [Emulator](/docs/guides/emulator)     | Local KV, queue and object fixtures with simulated failures | Run real API tests for concurrency, authorization and durability. |
+| [Languages](/docs/guides/languages)   | Service method generation for eight languages               | Applications provide authenticated HTTP transport.                |
+| [Frameworks](/docs/guides/frameworks) | Four server session adapters and five reactive integrations | Applications authenticate users and manage store lifecycle.       |
+
+## 6. Agents and product services
+
+| Guide                                   | What it covers                                             | Deployment boundary                                                                |
+| --------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [Memory](/docs/guides/memory)           | Scoped memory, expiry and semantic retrieval               | Supply consistent embeddings and model IDs.                                        |
+| [MCP gateway](/docs/guides/mcp-gateway) | Local tool discovery, input checks and budgets             | Local routes only. Keep explicit tool grants and approvals in place.               |
+| [Billing](/docs/guides/billing)         | Monthly estimates and draft invoice parameters             | Reconcile against an authoritative meter before charging. No payment is submitted. |
+| [Plugin SDK](/docs/guides/plugin-sdk)   | Signed arithmetic programs compiled to WebAssembly         | Only the bounded instruction set is accepted.                                      |
+| [Experiments](/docs/guides/experiments) | Segmented assignment, conversion rates and failure cutoffs | Evaluate statistical significance separately.                                      |
