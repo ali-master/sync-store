@@ -1,3 +1,4 @@
+import { ensureFlagIndexes } from "./flag-versions";
 import { ProjectBackupsService } from "../project-backups/project-backups.service";
 import { dispatchSchedule } from "./scheduler";
 import { evaluateAlerts } from "./alerts";
@@ -103,6 +104,7 @@ export class ServiceOperations {
       .collection("limit_counts")
       .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
+    await ensureFlagIndexes(this.database.native);
     await this.database.native.collection("service_flags").createIndex({ owner: 1, namespace: 1 });
 
     await this.database.native.collection("service_schedules").createIndex({ next: 1 });
@@ -133,7 +135,13 @@ export class ServiceOperations {
     await cache.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
     await cache.createIndex({ owner: 1, namespace: 1, expiresAt: 1 });
   }
-  async execute(req: StoragePrincipal, namespace: string, op: Operation, body: unknown) {
+  async execute(
+    req: StoragePrincipal & { auditOperator?: string },
+    namespace: string,
+    op: Operation,
+    body: unknown,
+    via: "api" | "admin" | "mcp" = "api",
+  ) {
     if (!identifier.safeParse(namespace).success) throw new NotFoundException("Invalid namespace");
     if (op.read ? !req.apiKey.canRead : !req.apiKey.canWrite) throw new ForbiddenException();
     if (op.scope.startsWith("admin:")) {
@@ -149,6 +157,8 @@ export class ServiceOperations {
         owner: serverStorageOwner(req),
         namespace,
         actor: req.apiKey.id,
+        via,
+        operator: req.auditOperator,
         subject: (req as StoragePrincipal & { clientSession?: { userId: string } }).clientSession
           ?.userId,
         project: req.access.projectId,
@@ -208,7 +218,7 @@ export class ServiceConsole {
     @Body() body: unknown,
   ) {
     unrestricted(req);
-    return this.ops.execute(req, namespace, lookup(service, action), body);
+    return this.ops.execute(req, namespace, lookup(service, action), body, "admin");
   }
 }
 
@@ -237,7 +247,7 @@ for (const [service, group] of Object.entries(services)) {
         namespace,
         path: "services/" + namespace + "/" + service + "/" + action,
       });
-      return this.ops.execute(req, namespace, op, body);
+      return this.ops.execute(req, namespace, op, body, "mcp");
     };
     Object.defineProperty(ServicesMcp.prototype, name, { value: method, configurable: true });
     Tool({

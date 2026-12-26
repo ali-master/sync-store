@@ -18,6 +18,8 @@ export type Context = {
   namespace: string;
   subject?: string;
   actor: string;
+  via?: "api" | "admin" | "mcp";
+  operator?: string;
   tenant: string | null;
   project: string;
 };
