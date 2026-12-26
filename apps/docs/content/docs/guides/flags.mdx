@@ -3,7 +3,16 @@ title: Versioned feature flags
 description: Preview rollouts, commit changes on branches, merge and audit every flag revision.
 ---
 
-Install `@usex/flags` with a matching Sync Store SDK and API. Open **Services → Flags** in the dashboard and select a namespace. A repository belongs to one tenant, project and namespace. Only `main` supplies live evaluations. Switching branches or inspecting a commit in a tab does not change application traffic.
+Install `@usex/flags` with a matching Sync Store SDK and API. Open **Feature flags** at `/dashboard/flags` and select a namespace. The same controls are available under **Services → Flags**. A repository belongs to one tenant, project and namespace. Only `main` supplies live evaluations. Switching branches or inspecting a commit in a tab does not change application traffic.
+
+## Review a rollout in the dashboard
+
+![Feature flags dashboard with three branches, a merge, rollout percentages and commit history](/screenshots/feature-flags.png)
+
+1. Choose **New branch** to start from the displayed revision. Select **New flag** or open a flag by name. Each square in the preview represents one percentage point of the configured rollout. The switch and slider take effect when you commit.
+2. Use **Test a user** to evaluate the saved revision for a user ID. Select **Compare with main** to review differences before merging. The comparison shows the two snapshots. The merge preserves independent edits on `main` and stops on conflicting changes.
+3. Pick a node in **Branch graph** or a message in **Commit history** to inspect a read-only snapshot. **View audit** shows who changed each field and its previous and new values. The history icon beside a flag filters the log by its name across branches.
+4. Choose **Back to branch** to leave the snapshot. **Restore to** replaces the entire selected branch with the snapshot in a new revision. Check the target branch and the changes before confirming.
 
 ## Evaluate a live flag
 
