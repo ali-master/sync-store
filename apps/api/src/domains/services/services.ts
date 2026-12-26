@@ -1,3 +1,5 @@
+import { Interval } from "@nestjs/schedule";
+import { deliverHook } from "./webhooks";
 import {
   Body,
   Controller,
@@ -46,7 +48,16 @@ export class ServiceOperations {
     @InjectDatabase() private database: Database,
     private queues: QueuesService,
   ) {}
+  @Interval(500)
+  async sendWebhook() {
+    await deliverHook(this.database.native);
+  }
   async onModuleInit() {
+    const hooks = this.database.native.collection("webhook_deliveries");
+    await hooks.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+    await hooks.createIndex({ due: 1 }, { sparse: true });
+    await hooks.createIndex({ owner: 1, namespace: 1, expiresAt: -1 });
+
     const members = this.database.native.collection("service_presence");
     await members.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
     await members.createIndex({ owner: 1, namespace: 1, expiresAt: -1 });

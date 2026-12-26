@@ -7,6 +7,8 @@ export const dataScopes = [
   "durable-objects:write",
   "queue:send",
   "queue:consume",
+  "webhooks:write",
+  "webhooks:read",
   "presence:write",
   "presence:read",
   "pubsub:write",

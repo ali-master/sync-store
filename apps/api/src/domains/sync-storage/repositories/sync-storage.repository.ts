@@ -1,4 +1,5 @@
 import { openFields, openValue, protectedCopy, sealValue } from "../../../modules/db/value-cipher";
+import { enqueueHooks } from "../../services/webhooks";
 import { advanceFeed, ensureFeedIndex, checkpoint, readChanges, feedReader } from "./change-feed";
 import { appendCommit, groupingCommit } from "./version-store";
 import { setting } from "../../settings/settings.store";
@@ -332,6 +333,13 @@ export class SyncStorageRepository {
         },
         { upsert: true, session: mutationSession.getStore() },
       );
+    await enqueueHooks(
+      this.database.native,
+      mutationSession.getStore(),
+      storageTenant(document.userId),
+      storageProject(document.userId),
+      { id: document._id + ":" + document.version, key: document.key, action },
+    );
     if (!groupingCommit.getStore())
       await appendCommit(
         this.database,
