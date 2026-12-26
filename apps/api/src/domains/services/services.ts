@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { appendAudit, signing } from "./audit";
 import { secretAccess } from "./secrets";
 import { ensureFlagIndexes } from "./flag-versions";
 import { ProjectBackupsService } from "../project-backups/project-backups.service";
@@ -32,6 +34,10 @@ import { McpAccess } from "../mcp/mcp-access";
 import { recovery } from "./recovery";
 import { services } from "./catalog";
 import { identifier, type Operation } from "./operation";
+
+const names = new Map<Operation, string>();
+for (const [service, group] of Object.entries(services))
+  for (const [action, op] of Object.entries(group)) names.set(op, service + "." + action);
 
 function lookup(service: string, action: string) {
   const group = Object.hasOwn(services, service) && services[service];
@@ -84,6 +90,9 @@ export class ServiceOperations {
     await evaluateAlerts(this.database);
   }
   async onModuleInit() {
+    await this.database.native
+      .collection("audit_ledger")
+      .createIndex({ owner: 1, seq: 1 }, { unique: true });
     await this.database.native
       .collection("secret_versions")
       .createIndex({ owner: 1, namespace: 1, name: 1, version: -1 }, { unique: true });
@@ -160,23 +169,33 @@ export class ServiceOperations {
       if ((op === recovery.preview || op === recovery.restore) && !req.apiKey.canRead)
         throw new ForbiddenException("Recovery requires read and write permissions");
     }
-    return op.run(
-      {
-        database: this.database,
-        queues: this.queues,
-        backups: this.backups,
-        owner: serverStorageOwner(req),
-        namespace,
-        actor: req.apiKey.id,
-        via,
-        operator: req.auditOperator,
-        subject: (req as StoragePrincipal & { clientSession?: { userId: string } }).clientSession
-          ?.userId,
-        project: req.access.projectId,
-        tenant: req.apiKey.tenantId ?? null,
-      },
-      body,
-    );
+    const ctx = {
+      database: this.database,
+      queues: this.queues,
+      backups: this.backups,
+      owner: serverStorageOwner(req),
+      namespace,
+      actor: req.apiKey.id,
+      via,
+      operator: req.auditOperator,
+      subject: (req as StoragePrincipal & { clientSession?: { userId: string } }).clientSession
+        ?.userId,
+      project: req.access.projectId,
+      tenant: req.apiKey.tenantId ?? null,
+    };
+    if (!signing || op.read) return op.run(ctx, body);
+    const id = randomUUID();
+    const name = names.get(op) ?? op.scope;
+    await appendAudit(ctx, name, "started", id);
+    let result: unknown;
+    try {
+      result = await op.run(ctx, body);
+    } catch (e) {
+      await appendAudit(ctx, name, "failed", id);
+      throw e;
+    }
+    await appendAudit(ctx, name, "completed", id);
+    return result;
   }
 }
 @Controller("services")

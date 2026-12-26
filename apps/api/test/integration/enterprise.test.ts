@@ -101,3 +101,17 @@ scenario("workload-identity", async (ctx, call) => {
     call("bind", { subject: "test", keyId: "admin", provider: "oidc" }, { database }),
   ).rejects.toThrow("Dedicated");
 });
+
+import { appendAudit, signing } from "../../src/domains/services/audit";
+scenario("audit", async (ctx, call) => {
+  if (!signing) {
+    await expect(call("verify", { after: 0 })).rejects.toThrow("AUDIT_SIGNING_KEY");
+    return;
+  }
+  await Promise.all(["a", "b"].map((id) => appendAudit(ctx, "kv.put", "completed", id)));
+  expect((await call("verify", { after: 0 })).entries.length).toBe(2);
+  await ctx.database.native
+    .collection("audit_ledger")
+    .updateOne({ seq: 1 }, { $set: { event: "tampered" } });
+  await expect(call("verify", { after: 0 })).rejects.toThrow("Invalid signed chain");
+});
