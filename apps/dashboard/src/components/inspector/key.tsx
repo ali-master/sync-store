@@ -43,6 +43,8 @@ const storageScopes = [
   ["dead-letters:read", "Dead-letters · read"],
   ["dead-letters:write", "Dead-letters · write"],
   ["rate-limiter:write", "Rate-limiter · write"],
+  ["schema:read", "Schema · read"],
+  ["schema:write", "Schema · write"],
   ["queue:consume", "Consume queue messages"],
 ] as const;
 
