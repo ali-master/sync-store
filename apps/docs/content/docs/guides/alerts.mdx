@@ -1,0 +1,7 @@
+---
+title: Project monitoring and alerts
+---
+
+Services → Alerts shows project-wide MCP calls, failures, access denials and approximate p95 execution time. The report also shows bytes written to sync storage and the current number of exhausted queue jobs. The optional changedBytes and deadLetters thresholds cover these two signals. Saving replaces all thresholds. Review the previous five minutes with `alerts-status`. Set thresholds with `alerts-configure` for the administrator’s current project. Namespace is ignored. Every five minutes a threshold reached in the preceding complete window creates a single incident across replicas. Use MongoDB 7 or newer for percentile aggregation.
+
+Review the last 50 incidents with `alerts-history`. History expires after 30 days. Configured signed webhook destinations receive mcp.alert with the breached metric names. `alerts-disable` stops further evaluation. All four tools require administrator permissions.
