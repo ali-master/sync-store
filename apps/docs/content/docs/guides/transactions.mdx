@@ -14,6 +14,8 @@ Use a MongoDB replica set. Up to 16 KV puts, a durable queue job, a channel even
 
 Use the queue job as the outbox for external effects. Consumers must deduplicate by job ID. External services do not participate in this database commit. Use a follow-up transaction with its own ID for compensation.
 
+To compensate a committed step, submit a new business ID with `compensates` set to the original ID. Supply the replacement values, message and event. Only one compensation can claim a receipt. Retry that same ID after a timeout. External effects need idempotent handlers.
+
 ## Operations
 
 Open **Dashboard → Services → Transactions**. Choose the namespace before running an action. Review the JSON before submitting changes.

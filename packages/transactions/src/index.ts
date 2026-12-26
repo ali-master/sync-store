@@ -1,5 +1,5 @@
 import { ServerStorageClient, type ServerStorageOptions } from "@usex/sync-store/server";
-export type Receipt = { job: string; sequence: number };
+export type Receipt = { compensatedBy?: string; job: string; sequence: number };
 export function transactions(options: ServerStorageOptions & { namespace: string }) {
   const client = new ServerStorageClient(options);
   const namespace = options.namespace;
@@ -8,6 +8,7 @@ export function transactions(options: ServerStorageOptions & { namespace: string
       client.adminService<{ receipt: Receipt | null }>(namespace, "transactions", "status", input),
     commit: (input: {
       id: string;
+      compensates?: string;
       entries: { key: string; value: unknown }[];
       message: unknown;
       event: unknown;

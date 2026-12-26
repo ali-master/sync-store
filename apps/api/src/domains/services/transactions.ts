@@ -7,6 +7,7 @@ import { KvService } from "../kv/kv.service";
 import { pubsub } from "./pubsub";
 
 const input = z.strictObject({
+  compensates: identifier.optional(),
   id: identifier,
   entries: z
     .array(z.strictObject({ key: identifier, value: z.json() }))
@@ -21,7 +22,14 @@ const sample = {
   message: { order: 1 },
   event: { paid: true },
 };
-type Receipt = { _id: string; fingerprint: string; job: string; sequence: number; at: Date };
+type Receipt = {
+  _id: string;
+  fingerprint: string;
+  compensatedBy?: string;
+  job: string;
+  sequence: number;
+  at: Date;
+};
 const receipts = (ctx: Context) => ctx.database.native.collection<Receipt>("service_transactions");
 const key = (ctx: Context, id: string) => JSON.stringify([ctx.owner, ctx.namespace, id]);
 export const transactions = {
@@ -48,6 +56,21 @@ export const transactions = {
       const kv = new KvService(ctx.database);
       return inMutation(ctx.database, async () => {
         const session = mutationSession.getStore();
+        if (v.compensates) {
+          const prior = key(ctx, v.compensates);
+          const origin = await receipts(ctx).findOne({ _id: prior }, { session });
+          if (
+            !origin ||
+            v.compensates === v.id ||
+            (origin.compensatedBy && origin.compensatedBy !== v.id)
+          )
+            throw new ConflictException("Missing or already compensated transaction");
+          await receipts(ctx).updateOne(
+            { _id: prior },
+            { $set: { compensatedBy: v.id } },
+            { session },
+          );
+        }
         const current = await receipts(ctx).findOne({ _id }, { session });
         if (current) {
           if (current.fingerprint !== fingerprint)
