@@ -29,7 +29,8 @@ const oldStages = [
   "20261025T1530_tenant_versioning",
   "20261025T1552_tenant_query_indexes",
 ];
-const markerCollection = "_prisma_migrations";
+const markerCollection = "prisma_signatures";
+const legacyCollection = "_prisma_migrations";
 const lockCollection = "sync_store_migration_locks";
 const fixedDate = new Date("2025-03-17T05:11:12.345Z");
 const bigTimestamp = 9_007_199_254_740_993n;
@@ -98,15 +99,25 @@ function oldMigrate(path: string, url: string, stage: string) {
 }
 
 async function marker(db: Db) {
-  return db
-    .collection<{ _id: string; storageHash: string }>(markerCollection)
-    .findOne({ _id: "app" });
+  const read = (name: string) =>
+    db
+      .collection<{ _id: string; storageHash: string }>(name)
+      .findOne(
+        { _id: "app" },
+        { projection: { storageHash: 1, profileHash: 1, invariants: 1, updatedAt: 1 } },
+      );
+  return (await read(markerCollection)) ?? read(legacyCollection);
 }
 
 async function ledger(db: Db) {
+  // Prisma splits receipts from signatures and removes the legacy type and edgeId.
+  const current = await db.listCollections({ name: "prisma_ledger" }).hasNext();
   const rows = await db
-    .collection(markerCollection)
-    .find({ edgeId: { $exists: true } }, { promoteValues: false })
+    .collection(current ? "prisma_ledger" : legacyCollection)
+    .find(current ? { space: "app" } : { type: "ledger", space: "app" }, {
+      promoteValues: false,
+      projection: { type: 0, edgeId: 0 },
+    })
     .sort({ _id: 1 })
     .toArray();
   return rows.map((row) => BSON.EJSON.stringify(row, { relaxed: false }));
@@ -147,7 +158,16 @@ async function seedData(db: Db) {
 async function catalog(db: Db) {
   const result = new Map<string, { uuid: string; indexes: string[] }>();
   for (const info of await db.listCollections().toArray()) {
-    if (info.name === markerCollection || info.name === lockCollection) continue;
+    if (
+      [
+        markerCollection,
+        legacyCollection,
+        "prisma_ledger",
+        "prisma_config",
+        lockCollection,
+      ].includes(info.name)
+    )
+      continue;
     const indexes = await db.collection(info.name).listIndexes().toArray();
     result.set(info.name, {
       uuid: BSON.EJSON.stringify(info.info?.uuid, { relaxed: false }),
@@ -230,6 +250,8 @@ describe.skipIf(!connection)("Prisma Mongo migration upgrades", () => {
         expect(await db.listCollections().toArray()).toHaveLength(0);
         deploy(url);
         expect((await marker(db))?.storageHash).toBe(targetHash);
+        expect(await db.listCollections({ name: markerCollection }).hasNext()).toBe(true);
+        expect(preview(url)).toContain(targetHash.slice(0, 7));
         const after = await catalog(db);
         expect(after.has("projects")).toBe(true);
         expect(after.has("sync_storage_items")).toBe(true);
@@ -264,22 +286,66 @@ describe.skipIf(!connection)("Prisma Mongo migration upgrades", () => {
     120_000,
   );
 
+  for (const collection of [legacyCollection, markerCollection]) {
+    test(
+      `an unknown signature in ${collection} is refused without modification`,
+      () =>
+        isolated(async (db, url) => {
+          if (collection === legacyCollection) oldMigrate(oldApi, url, oldStages[4]);
+          else deploy(url);
+          await seedData(db);
+          const result = await db
+            .collection<Document & { _id: string }>(collection)
+            .updateOne({ _id: "app" }, { $set: { storageHash: "0".repeat(64) } });
+          expect(result.matchedCount).toBe(1);
+          const stored = await marker(db);
+          const before = await catalog(db);
+          const data = await records(db);
+          expect(deploy(url, false)).toMatch(/unknown|signature|unrecognized/i);
+          expect(await marker(db)).toEqual(stored);
+          expect(await catalog(db)).toEqual(before);
+          expect(await records(db)).toEqual(data);
+        }),
+      120_000,
+    );
+  }
+
   test(
-    "an unrecognized signed database is refused without replacing its signature",
+    "legacy metadata with a recognized snapshot previews without re-signing",
     () =>
       isolated(async (db, url) => {
         oldMigrate(oldApi, url, oldStages[4]);
-        await seedData(db);
+        const { to } = await Bun.file(
+          join(api, "prisma/migrations/app", oldStages[4], "migration.json"),
+        ).json();
+        const snapshot = await Bun.file(
+          join(api, "prisma/migrations/snapshots", to, "contract.json"),
+        ).json();
         await db
-          .collection<Document & { _id: string }>(markerCollection)
-          .updateOne({ _id: "app" }, { $set: { storageHash: "0".repeat(64) } });
+          .collection<Document & { _id: string }>(legacyCollection)
+          .updateOne(
+            { _id: "app" },
+            { $set: { storageHash: to, profileHash: snapshot.profileHash } },
+          );
         const stored = await marker(db);
-        const before = await catalog(db);
-        const data = await records(db);
-        expect(deploy(url, false)).toMatch(/unknown|signature|unrecognized/i);
+        expect(preview(url)).toContain(to);
         expect(await marker(db)).toEqual(stored);
-        expect(await catalog(db)).toEqual(before);
-        expect(await records(db)).toEqual(data);
+        expect(await db.listCollections({ name: markerCollection }).hasNext()).toBe(false);
+        deploy(url);
+        expect((await marker(db))?.storageHash).toBe(targetHash);
+      }),
+    120_000,
+  );
+
+  test(
+    "unrelated records in legacy metadata block conversion",
+    () =>
+      isolated(async (db, url) => {
+        oldMigrate(oldApi, url, oldStages[4]);
+        const metadata = db.collection(legacyCollection);
+        const { insertedId } = await metadata.insertOne({ custom: true });
+        expect(deploy(url, false)).toMatch(/unrecognized records/i);
+        expect(await metadata.findOne({ _id: insertedId })).toMatchObject({ custom: true });
       }),
     120_000,
   );

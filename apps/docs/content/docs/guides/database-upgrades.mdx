@@ -35,11 +35,24 @@ reads the connection from `DATABASE_URL`.
 bun run db:deploy --show
 ```
 
-The preview reports the route and any planned historical signing step. Live
+For legacy metadata the preview checks the historical stage and displays the
+migration graph offline. Prisma needs upgraded metadata for a live dry run.
+For current signatures it runs Prisma's read-only migration preview. Live
 signing and the final `prisma db verify` run during deployment. Verification
 can report extra native collections, including the deployment lock collection.
 Prisma checks the contract-managed layout. Application data and behavior also
 need a restore test. [Prisma migration graph and contract signatures](https://www.prisma.io/docs/orm/migrations/the-migration-graph)
+
+## Moving to Prisma 8.0.1
+
+Stop old API replicas and workers before upgrading. The first write by the new
+Prisma CLI splits `_prisma_migrations` into `prisma_signatures`, `prisma_config`
+and `prisma_ledger`, then drops the old metadata collection. Check for custom
+documents, dependent views or conflicting collection names before the upgrade.
+Keep the full backup for rollback. Older clients cannot read the new metadata.
+
+The final `20261226T1317_mongo_8_0_1` migration records the new contract hash.
+It has zero operations on application collections.
 
 ## Rehearse an upgrade
 
