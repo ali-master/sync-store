@@ -126,7 +126,10 @@ export function decide(input: Policy, f: Facts) {
 export async function enforcePermissions(db: Context["database"], owner: string, f: Facts) {
   const row = await db.native
     .collection<Row>("service_permissions")
-    .findOne({ _id: owner }, { projection: { policy: 1 } });
+    .findOne(
+      { _id: owner, "policy.bindings.principal": f.principal },
+      { projection: { "policy.roles": 1, "policy.bindings.$": 1 } },
+    );
   if (row && decide(row.policy, f).decision === "deny")
     throw new ForbiddenException("Project policy denied access");
 }
