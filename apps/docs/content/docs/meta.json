@@ -32,6 +32,7 @@
     "guides/frameworks",
     "guides/memory",
     "guides/mcp-gateway",
+    "guides/billing",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",

@@ -217,6 +217,17 @@
         "typescript": "^7.1.2",
       },
     },
+    "packages/billing": {
+      "name": "@usex/billing",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/cache": {
       "name": "@usex/cache",
       "version": "0.1.0",
@@ -1994,6 +2005,8 @@
     "@usex/audit": ["@usex/audit@workspace:packages/audit"],
 
     "@usex/backup": ["@usex/backup@workspace:packages/backup"],
+
+    "@usex/billing": ["@usex/billing@workspace:packages/billing"],
 
     "@usex/cache": ["@usex/cache@workspace:packages/cache"],
 
