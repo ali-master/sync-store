@@ -300,6 +300,17 @@
         "typescript": "^7.1.2",
       },
     },
+    "packages/governance": {
+      "name": "@usex/governance",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/identity": {
       "name": "@usex/identity",
       "version": "0.1.0",
@@ -1761,6 +1772,8 @@
     "@usex/edge": ["@usex/edge@workspace:packages/edge"],
 
     "@usex/flags": ["@usex/flags@workspace:packages/flags"],
+
+    "@usex/governance": ["@usex/governance@workspace:packages/governance"],
 
     "@usex/identity": ["@usex/identity@workspace:packages/identity"],
 
