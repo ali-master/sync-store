@@ -24,6 +24,7 @@
   ],
   "scripts": {
     "build": "bun --bun tsup src/index.ts --format esm,cjs --dts --clean",
+    "test": "bun test test",
     "test:types": "tsc --noEmit",
     "prepack": "bun run build"
   },
