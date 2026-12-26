@@ -1,15 +1,13 @@
 #!/usr/bin/env node
 import { ServerStorageClient } from "@usex/sync-store/server";
+import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import { readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { cli } from "./dist/index.mjs";
 async function main() {
-  const {
-    values,
-    positionals: [cmd, action],
-  } = parseArgs({
+  const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
       profile: { type: "string", default: "default" },
@@ -20,9 +18,10 @@ async function main() {
       describe: { type: "boolean" },
     },
   });
+  let [cmd, action] = positionals;
   if (!cmd || cmd === "help")
     return console.log(
-      "sync-store init | commands | completion | <service> <action> [--describe] [--file input.json] [--namespace demo] [--apply] [--json] [--profile prod]",
+      "sync-store init | interactive | commands | completion | <service> <action> [--describe] [--file input.json] [--namespace demo] [--apply] [--json] [--profile prod]",
     );
   if (!/^[a-zA-Z0-9_]+$/.test(values.profile)) throw Error("Invalid profile");
   if (cmd === "init")
@@ -43,6 +42,33 @@ async function main() {
   if (cmd === "commands") return print(await client.commands());
   if (cmd === "completion")
     return console.log((await client.commands()).map((v) => v.service + " " + v.action).join("\n"));
+  if (cmd === "interactive") {
+    if (!process.stdin.isTTY || !process.stdout.isTTY || values.json)
+      throw Error("Interactive mode requires a terminal");
+    const choices = await client.commands();
+    const terminal = createInterface({ input: process.stdin, output: process.stdout });
+    try {
+      choices.forEach((op, i) => console.log(i + 1, op.service, op.action, op.scope));
+      const selected = choices[Number(await terminal.question("Command number: ")) - 1];
+      if (!selected) throw Error("Invalid selection");
+      ({ service: cmd, action } = selected);
+      const op = await client.describe({ service: cmd, action });
+      print(op);
+      const answer = await terminal.question("JSON body (blank cancels): ");
+      if (!answer.trim()) return;
+      const body = JSON.parse(answer);
+      if (!op.read) {
+        const confirmation = cmd + "/" + action + "@" + values.namespace;
+        if ((await terminal.question("Type " + confirmation + " to apply: ")) !== confirmation)
+          return;
+      }
+      return print(
+        await new ServerStorageClient(options).adminService(values.namespace, cmd, action, body),
+      );
+    } finally {
+      terminal.close();
+    }
+  }
   const op = await client.describe({ service: cmd, action });
   if (values.describe) return print(op);
   if (!op.read && !values.apply)

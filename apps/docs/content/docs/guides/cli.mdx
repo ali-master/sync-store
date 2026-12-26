@@ -22,6 +22,8 @@ sync-store workflows inspect --namespace orders --file request.json
 
 Pass `--file -` to read a JSON object from standard input. Writes require `--apply`. Commands operate on the admin service catalog. Protect output in CI.
 
+Run `sync-store interactive` in a trusted terminal to select a command and inspect its sample. A blank body cancels. Writes require entering the full action and namespace. For CI use explicit commands with `--json` and reviewed input.
+
 ## Operations
 
 Open **Dashboard → Services → Cli**. These settings apply across the project. Use `default` as the namespace. Review the JSON before submitting changes.
