@@ -1,3 +1,4 @@
+import { regions } from "./regions";
 import { audit } from "./audit";
 import { workload_identity } from "./workload-identity";
 import { secrets } from "./secrets";
@@ -40,4 +41,5 @@ export const services: Record<string, Record<string, Operation>> = {
   secrets: secrets,
   "workload-identity": workload_identity,
   audit: audit,
+  regions: regions,
 };

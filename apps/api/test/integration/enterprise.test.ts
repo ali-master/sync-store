@@ -115,3 +115,12 @@ scenario("audit", async (ctx, call) => {
     .updateOne({ seq: 1 }, { $set: { event: "tampered" } });
   await expect(call("verify", { after: 0 })).rejects.toThrow("Invalid signed chain");
 });
+
+scenario("regions", async (_, call) => {
+  await call("configure", { local: "us", primary: "eu", allowed: ["us", "eu"], version: 0 });
+  await expect(call("write", { key: "x", value: 1 })).rejects.toThrow();
+  const record = { key: "x", value: 1, source: "eu", counter: 1 };
+  expect((await call("merge", record)).applied).toBe(true);
+  expect((await call("merge", record)).applied).toBe(false);
+  await expect(call("pull", { key: "x", peer: "external" })).rejects.toThrow();
+});
