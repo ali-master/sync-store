@@ -523,6 +523,17 @@
         "typescript": "^7.1.2",
       },
     },
+    "packages/version-control": {
+      "name": "@usex/version-control",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/webhooks": {
       "name": "@usex/webhooks",
       "version": "0.1.0",
@@ -1794,6 +1805,8 @@
     "@usex/utils": ["@usex/utils@workspace:packages/utils"],
 
     "@usex/vector": ["@usex/vector@workspace:packages/vector"],
+
+    "@usex/version-control": ["@usex/version-control@workspace:packages/version-control"],
 
     "@usex/webhooks": ["@usex/webhooks@workspace:packages/webhooks"],
 

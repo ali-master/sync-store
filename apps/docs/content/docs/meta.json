@@ -18,6 +18,7 @@
     "guides/database",
     "guides/search",
     "guides/vector",
+    "guides/version-control",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",
