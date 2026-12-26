@@ -38,7 +38,7 @@ export function featureFlags(options: ServiceOptions) {
   const request = serviceClient(options, "flags");
   const preview = async (version: number, name: string, user?: string) =>
     (await request<{ enabled: boolean }>("preview", { version, name, user })).enabled;
-  const commit = (input: Target & { changes: readonly FlagChange[] }) =>
+  const commit = (input: Target & { createOnly?: boolean; changes: readonly FlagChange[] }) =>
     request<Result>("commit", input);
   return {
     enabled: async (name: string, user?: string) =>

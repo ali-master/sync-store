@@ -26,7 +26,11 @@ type Commit = Scope &
     changes: Delta[];
   };
 type Edit = { branch: string; expectedVersion?: number; message: string } & (
-  | { action: "commit"; changes: Array<Flag | { name: string; remove: true }> }
+  | {
+      action: "commit";
+      createOnly?: boolean;
+      changes: Array<Flag | { name: string; remove: true }>;
+    }
   | { action: "branch"; from: number }
   | { action: "restore"; from: number }
   | { action: "merge"; source: string; sourceVersion: number }
@@ -330,6 +334,8 @@ export class FlagVersions {
         const names = input.changes.map((c) => c.name);
         if (new Set(names).size !== names.length)
           throw new BadRequestException("Duplicate flag in commit");
+        if (input.createOnly && input.changes.some((c) => "remove" in c || result.has(c.name)))
+          throw new ConflictException("Only new flags may be added in create-only mode");
         const values = await this.load(names.map((n) => result.get(n)));
         const writes: Flag[] = [];
         for (const change of input.changes) {

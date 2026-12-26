@@ -132,6 +132,7 @@ export const flags = {
     "Commit up to 32 replacements or deletions atomically at the expected head.",
     z.strictObject({
       ...target,
+      createOnly: z.boolean().optional(),
       changes: z
         .array(z.union([settings, z.strictObject({ name: identifier, remove: z.literal(true) })]))
         .min(1)
