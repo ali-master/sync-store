@@ -35,6 +35,7 @@
     "guides/agents",
     "guides/storage",
     "guides/recovery",
+    "guides/alerts",
     "guides/queues",
     "guides/idempotency",
     "guides/multi-tenancy",
