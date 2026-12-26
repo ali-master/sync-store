@@ -6,10 +6,12 @@ const output = fileURLToPath(new URL("../out/", import.meta.url));
 const read = (file) => readFileSync(output + file, "utf8");
 const index = JSON.parse(read("api/search.json"));
 const routes = new Set(index.internalDocumentIDStore.internalIdToId.map((id) => id.split("#")[0]));
-const pages = readdirSync(output, { recursive: true }).filter((file) =>
-  /^docs(\/.*)?\.html$/.test(file),
-);
-assert.ok(pages.includes("docs.html") && pages.includes("docs/getting-started.html"));
+const source = fileURLToPath(new URL("../content/docs/", import.meta.url));
+const pages = readdirSync(source, { recursive: true })
+  .filter((file) => file.endsWith(".mdx"))
+  .map((file) => "/docs/" + file.slice(0, -4))
+  .map((route) => route.replace(/\/index$/, ""));
+assert.ok(pages.includes("/docs") && pages.includes("/docs/getting-started"));
 assert.ok(
   read("index.html").includes(
     new URL("/brand/social-preview.png", process.env.SITE_URL || "https://sync-store.usestrict.dev")
@@ -17,8 +19,8 @@ assert.ok(
   ),
 );
 assert.ok(read("404.html").length);
-for (const file of pages) {
-  const route = "/" + file.slice(0, -5);
+for (const route of pages) {
+  assert.ok(read(route.slice(1) + ".html").includes("<title>"), "Missing page title for " + route);
   assert.ok(routes.has(route), "Missing search results for " + route);
   const image = readFileSync(output + route.replace(/^\/docs/, "docs-og") + "/image.png");
   assert.ok(image.subarray(1, 4).toString() === "PNG", "Missing social image for " + route);
