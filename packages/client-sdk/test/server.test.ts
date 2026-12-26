@@ -178,3 +178,29 @@ test("session delegation validates header identity and preserves the authenticat
     relay.mockRestore();
   }
 });
+
+test("mutual TLS options stay private and cannot disable server validation", async () => {
+  const mutualTls = {
+    key: "private-test-key",
+    cert: "client",
+    ca: "local",
+    rejectUnauthorized: false,
+  };
+  expect(
+    () => new ServerStorageClient({ ...options, mutualTls, serverUrl: "http://localhost" }),
+  ).toThrow();
+  expect(
+    () => new ServerStorageClient({ ...options, mutualTls, postQuantumPublicKey: "pinned" }),
+  ).toThrow();
+  const client = new ServerStorageClient({ ...options, mutualTls });
+  expect(inspect(client, { showHidden: true })).not.toContain(mutualTls.key);
+  const relay = spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
+    expect((init as any).tls.rejectUnauthorized).toBe(true);
+    return Response.json({ payload: {} });
+  });
+  try {
+    await client.request("GET", route);
+  } finally {
+    relay.mockRestore();
+  }
+});

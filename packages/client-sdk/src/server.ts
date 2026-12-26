@@ -7,6 +7,8 @@ export interface ServerStorageOptions {
   apiKey: string;
   postQuantumPublicKey?: string;
   timeoutMs?: number;
+  /** PEM credentials for Bun's direct HTTPS transport. */
+  mutualTls?: { cert: string; key: string; ca: string };
 }
 
 export class ServerStorageError extends Error {
@@ -23,6 +25,7 @@ export class ServerStorageError extends Error {
 export class ServerStorageClient {
   private readonly base: string;
   readonly #apiKey: string;
+  readonly #tls?: ServerStorageOptions["mutualTls"];
   private readonly pin?: string;
   private readonly timeout: number;
   private readonly instanceId = randomUUID();
@@ -48,6 +51,17 @@ export class ServerStorageClient {
     )
       throw new TypeError("A backend API key is required");
     this.base = url.origin + (url.pathname.replace(/\/$/, "") || "/api/v1");
+    if (options.mutualTls) {
+      const { ca, cert, key } = options.mutualTls;
+      if (
+        url.protocol !== "https:" ||
+        !process.versions.bun ||
+        options.postQuantumPublicKey !== undefined ||
+        ![ca, cert, key].every((v) => typeof v === "string" && v.trim())
+      )
+        throw new TypeError("Mutual TLS requires Bun, PEM credentials and direct HTTPS");
+      this.#tls = { ca, cert, key };
+    }
     this.#apiKey = options.apiKey;
     this.pin = options.postQuantumPublicKey;
     if (this.pin !== undefined && (url.protocol !== "https:" || !this.pin))
@@ -147,6 +161,7 @@ export class ServerStorageClient {
       cache: "no-store",
       credentials: "omit",
       signal: AbortSignal.timeout(this.timeout),
+      ...(this.#tls ? { tls: { ...this.#tls, rejectUnauthorized: true } } : {}),
     };
     let response: Response;
     if (this.pin !== undefined) {
