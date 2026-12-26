@@ -30,6 +30,7 @@
     "guides/emulator",
     "guides/languages",
     "guides/frameworks",
+    "guides/memory",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",
