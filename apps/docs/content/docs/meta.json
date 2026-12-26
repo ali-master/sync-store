@@ -22,6 +22,7 @@
     "guides/offline-sync",
     "guides/collab",
     "guides/cache",
+    "guides/locks",
     "guides/queues",
     "guides/idempotency",
     "guides/multi-tenancy",

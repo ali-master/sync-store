@@ -28,6 +28,8 @@ const storageScopes = [
   ["queue:send", "Send queue messages"],
   ["cache:read", "Cache · read"],
   ["cache:write", "Cache · write"],
+  ["locks:read", "Locks · read"],
+  ["locks:write", "Locks · write"],
   ["queue:consume", "Consume queue messages"],
 ] as const;
 
