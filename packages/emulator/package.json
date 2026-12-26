@@ -24,6 +24,7 @@
   ],
   "scripts": {
     "build": "bun --bun tsdown --config ../tsdown.config.ts",
+    "test": "bun test test",
     "test:types": "tsc --noEmit",
     "prepack": "bun run build"
   },
