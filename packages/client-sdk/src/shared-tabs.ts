@@ -1,3 +1,6 @@
+import { serviceBase } from "./services";
+import { acquireBrowserSession, validateBrowserSession } from "./core/delegated-session";
+import { browserConnectivity } from "./core/network-manager";
 import { SyncStore } from "./remote-storage";
 import type { BrowserSession, ChangeEvent } from "./types";
 
@@ -14,11 +17,15 @@ export function serveSharedTabs(options: Options) {
   const ports = new Set<MessagePort>();
   let connection: ReturnType<typeof SyncStore.connect> | undefined;
   async function connect(scope: string) {
-    const first = await options.session();
+    const base = serviceBase(options.serverUrl);
+    const first = await acquireBrowserSession(options.session, browserConnectivity);
+    validateBrowserSession(first);
     if (first.cacheScope !== scope) throw new Error("Session scope changed");
-    const policy = await fetch(new URL("/api/v1/tabs/policy", options.serverUrl), {
+    const policy = await fetch(base + "/tabs/policy", {
       cache: "no-store",
       redirect: "error",
+      credentials: "omit",
+      signal: AbortSignal.timeout(15000),
       headers: {
         "x-api-key": first.token,
         "x-instance-id": crypto.randomUUID(),
