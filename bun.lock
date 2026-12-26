@@ -359,6 +359,17 @@
         "typescript": "^7.1.2",
       },
     },
+    "packages/experiments": {
+      "name": "@usex/experiments",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/fastify": {
       "name": "@usex/fastify",
       "version": "0.1.0",
@@ -2040,6 +2051,8 @@
     "@usex/edge": ["@usex/edge@workspace:packages/edge"],
 
     "@usex/emulator": ["@usex/emulator@workspace:packages/emulator"],
+
+    "@usex/experiments": ["@usex/experiments@workspace:packages/experiments"],
 
     "@usex/fastify": ["@usex/fastify@workspace:packages/fastify"],
 

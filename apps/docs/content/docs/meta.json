@@ -34,6 +34,7 @@
     "guides/mcp-gateway",
     "guides/billing",
     "guides/plugin-sdk",
+    "guides/experiments",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",
