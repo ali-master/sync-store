@@ -1,3 +1,4 @@
+import { telemetry } from "./telemetry";
 import { governance } from "./governance";
 import { version_control } from "./version-control";
 import { vector } from "./vector";
@@ -60,4 +61,5 @@ export const services: Record<string, Record<string, Operation>> = {
   vector: vector,
   "version-control": version_control,
   governance: governance,
+  telemetry: telemetry,
 };

@@ -232,3 +232,16 @@ scenario("governance", async (ctx, call) => {
   expect((await call("inspect", target)).archived).toBe(true);
   await call("erase", { ...target, version: 4 });
 });
+
+import { observed } from "../../src/domains/services/telemetry";
+scenario("telemetry", async (ctx, call) => {
+  await observed(ctx, "sample", async () => "secret", 1);
+  let spans: any[] = [];
+  for (let i = 0; i < 30 && !spans.length; i++) {
+    await Bun.sleep(20);
+    spans = await call("recent", { ms: 0 });
+  }
+  expect(spans[0].name).toBe("sample");
+  expect(JSON.stringify(spans)).not.toContain("secret");
+  expect(await call("trace", { traceId: spans[0].traceId }, { owner: "other" })).toHaveLength(0);
+});

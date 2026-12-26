@@ -1,3 +1,4 @@
+import { observed } from "./telemetry";
 import { archiveExpired } from "./governance";
 import { randomUUID } from "node:crypto";
 import { appendAudit, signing } from "./audit";
@@ -94,6 +95,13 @@ export class ServiceOperations {
     await archiveExpired(this.database);
   }
   async onModuleInit() {
+    await this.database.native
+      .collection("service_spans")
+      .createIndexes([
+        { key: { at: 1 }, expireAfterSeconds: 604800 },
+        { key: { owner: 1, at: -1 } },
+        { key: { owner: 1, traceId: 1, at: 1 } },
+      ]);
     await this.database.native
       .collection("service_documents")
       .createIndex({ retention: 1 }, { sparse: true });
@@ -202,13 +210,14 @@ export class ServiceOperations {
       project: req.access.projectId,
       tenant: req.apiKey.tenantId ?? null,
     };
-    if (!signing || op.read) return op.run(ctx, body);
-    const id = randomUUID();
     const name = names.get(op) ?? op.scope;
+    const run = () => observed(ctx, name, () => op.run(ctx, body));
+    if (!signing || op.read) return run();
+    const id = randomUUID();
     await appendAudit(ctx, name, "started", id);
     let result: unknown;
     try {
-      result = await op.run(ctx, body);
+      result = await run();
     } catch (e) {
       await appendAudit(ctx, name, "failed", id);
       throw e;
