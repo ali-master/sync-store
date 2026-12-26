@@ -185,3 +185,9 @@ scenario("database", async (_, call) => {
   expect((await call("list", { after: next })).items).toHaveLength(0);
   expect((await call("count", { tag: "demo" }, { actor: "other" })).count).toBe(0);
 });
+
+scenario("search", async (_, call) => {
+  await call("index", { text: "کتاب‌های فارسی", id: "one", facet: "book" });
+  expect((await call("query", { q: "كِتاب" })).facets.book).toBe(1);
+  expect((await call("query", { q: "فارسی" }, { actor: "other" })).items).toHaveLength(0);
+});

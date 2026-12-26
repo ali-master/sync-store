@@ -1,3 +1,4 @@
+import { search } from "./search";
 import { database } from "./database";
 import { cdc } from "./cdc";
 import { workflows } from "./workflows";
@@ -52,4 +53,5 @@ export const services: Record<string, Record<string, Operation>> = {
   workflows: workflows,
   cdc: cdc,
   database: database,
+  search: search,
 };

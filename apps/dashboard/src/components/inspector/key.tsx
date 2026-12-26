@@ -43,6 +43,8 @@ const storageScopes = [
   ["edge:read", "Edge · read"],
   ["database:read", "Database · read"],
   ["database:write", "Database · write"],
+  ["search:read", "Search · read"],
+  ["search:write", "Search · write"],
   ["flags:read", "Flags · read"],
   ["flags:write", "Flags · write"],
   ["dead-letters:read", "Dead-letters · read"],

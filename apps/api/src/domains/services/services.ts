@@ -91,6 +91,9 @@ export class ServiceOperations {
   }
   async onModuleInit() {
     await this.database.native
+      .collection("service_search")
+      .createIndex({ partition: 1, tokens: 1 });
+    await this.database.native
       .collection("service_documents")
       .createIndexes([
         { key: { partition: 1, seq: 1 }, unique: true },
