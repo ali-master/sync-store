@@ -1,3 +1,4 @@
+import { services } from "../../src/domains/services/catalog";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { MongoClient } from "mongodb";
 import { openValue } from "../../src/modules/db/value-cipher";
@@ -113,7 +114,9 @@ describe.skipIf(!base || !database)("Project services over HTTP", () => {
   const item = { key: "item" };
   test("catalog exposes only validated operations and protects administrative actions", async () => {
     const groups = await send("admin/services", undefined, admin.key, "GET");
-    expect(groups).toHaveLength(15);
+    expect(groups.map((group: { name: string }) => group.name).sort()).toEqual(
+      Object.keys(services).sort(),
+    );
     const list = await request(
       "/mcp",
       { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} },
@@ -124,6 +127,9 @@ describe.skipIf(!base || !database)("Project services over HTTP", () => {
       (tool: { name: string }) => tool.name,
     );
     for (const group of groups) {
+      expect(group.actions.map((v: { action: string }) => v.action).sort()).toEqual(
+        Object.keys(services[group.name]).sort(),
+      );
       for (const { action } of group.actions) {
         const name = group.name + "-" + action;
         expect(tools.includes(name)).toBe(!["agents-configure", "agents-review"].includes(name));
