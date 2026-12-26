@@ -6,6 +6,17 @@ export function versionControl(options: ServerStorageOptions) {
   const client = new ServerStorageClient(options);
   const namespace = "default";
   return {
+    propose: (input: Proposal) =>
+      client.adminService<{ changes: number; conflicts: string[] }>(
+        namespace,
+        "version-control",
+        "propose",
+        input,
+      ),
+    proposals: () =>
+      client.adminService<
+        (Proposal & { author: string; at: string; reviewer?: string; merged?: string })[]
+      >(namespace, "version-control", "proposals", {}),
     history: (input: { branch: string; before?: string }) =>
       client.adminService<{
         items: { revision: string; parent: string; message: string; actor: string }[];

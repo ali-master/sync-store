@@ -120,7 +120,47 @@ async function applyRevision(ctx: Context, v: z.infer<typeof replay>, reverse: b
     return save(ctx, h, target, (reverse ? "Revert " : "Cherry-pick ") + v.revision);
   });
 }
+type Review = z.infer<typeof pr> & {
+  _id: string;
+  owner: string;
+  author: string;
+  at: Date;
+  merged?: string;
+  reviewer?: string;
+};
+const reviews = (ctx: Context) => ctx.database.native.collection<Review>("project_reviews");
+const reviewId = (ctx: Context, v: z.infer<typeof pr>) =>
+  JSON.stringify([ctx.owner, v.branch, v.source, v.target]);
 export const version_control = {
+  propose: operation(
+    "admin:write",
+    "Open an immutable pull request for two exact revisions",
+    pr,
+    sample,
+    async (ctx, v) => {
+      const { delta, conflicts } = await preview(ctx, v);
+      if (!delta.length) throw new ConflictException("No changes");
+      const _id = reviewId(ctx, v);
+      await reviews(ctx).updateOne(
+        { _id },
+        { $setOnInsert: { ...v, owner: ctx.owner, author: actor(ctx), at: new Date() } },
+        { upsert: true },
+      );
+      return { changes: delta.length, conflicts };
+    },
+  ),
+  proposals: operation(
+    "admin:read",
+    "Review recent pull requests and their merge decisions",
+    z.strictObject({}),
+    {},
+    async (ctx) =>
+      reviews(ctx)
+        .find({ owner: ctx.owner }, { projection: { _id: 0, owner: 0 } })
+        .sort({ at: -1 })
+        .limit(50)
+        .toArray(),
+  ),
   history: operation(
     "admin:read",
     "Walk a branch from its head or a specific commit",
@@ -243,7 +283,16 @@ export const version_control = {
           if (Object.hasOwn(source, k)) target[k] = source[k];
           else delete target[k];
         }
+        const review = await reviews(ctx).findOne({ _id: reviewId(ctx, v) }, { session });
+        if (review?.author === actor(ctx))
+          throw new ForbiddenException("Independent reviewer required");
         const result = await save(ctx, main, target, "Merge " + v.source);
+        if (review)
+          await reviews(ctx).updateOne(
+            { _id: review._id },
+            { $set: { merged: result.tip, reviewer: actor(ctx) } },
+            { session },
+          );
         await heads(ctx).updateOne(
           { _id: h._id },
           { $set: { base: result.tip, tip: result.tip } },

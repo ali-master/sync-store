@@ -16,12 +16,16 @@ These are staged configurations. Merging updates main in the repository. It does
 
 Follow `history` from a branch tip and pass `next` as `before` to continue. Read a previous snapshot by revision ID. Apply one commit with `cherryPick` or its inverse with `revert` on a working branch. Each operation requires the expected tip and preserves the original revision. Resolve conflicting paths explicitly in a new commit.
 
+Call `propose` with the branch and both exact tips. List stored reviews with `proposals`. In the dashboard open a diff to compare current and proposed values. A proposer cannot merge their own request. When either tip moves, inspect the new diff and open a fresh request.
+
 ## Operations
 
 Open **Dashboard → Services → Version Control**. These settings apply across the project. Use `default` as the namespace. Review the JSON before submitting changes.
 
 MCP tools take `namespace` and the action fields. Grant only the tools needed by the operator.
 
+- `version-control-propose`
+- `version-control-proposals`
 - `version-control-history`
 - `version-control-snapshot`
 - `version-control-cherry-pick`
