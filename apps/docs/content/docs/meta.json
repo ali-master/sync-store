@@ -30,6 +30,7 @@
     "guides/scheduler",
     "guides/flags",
     "guides/dead-letters",
+    "guides/rate-limiter",
     "guides/queues",
     "guides/idempotency",
     "guides/multi-tenancy",

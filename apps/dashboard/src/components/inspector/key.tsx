@@ -42,6 +42,7 @@ const storageScopes = [
   ["flags:write", "Flags · write"],
   ["dead-letters:read", "Dead-letters · read"],
   ["dead-letters:write", "Dead-letters · write"],
+  ["rate-limiter:write", "Rate-limiter · write"],
   ["queue:consume", "Consume queue messages"],
 ] as const;
 
