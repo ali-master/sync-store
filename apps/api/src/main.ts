@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { mutualTls } from "./mutual-tls";
 import { originAllowed } from "./cors";
 import { OperationsService } from "./domains/analytics/operations.service";
 import { metrics } from "./domains/metrics/metrics.service";
@@ -52,6 +53,7 @@ process.on("warning", (warning): void => {
 async function bootstrap() {
   try {
     const fastifyAdapter = new FastifyAdapter({
+      ...mutualTls(),
       ignoreDuplicateSlashes: true,
       ignoreTrailingSlash: true,
       maxParamLength: 500,
@@ -266,7 +268,8 @@ async function bootstrap() {
       customTitle: "Sync-Store API",
     });
 
-    const appUrl = await app.getUrl();
+    const origin = await app.getUrl();
+    const appUrl = process.env.SYNC_TLS_CERT ? origin.replace(/^http:/, "https:") : origin;
     logger.log(`Application is running on: ${appUrl}/api/v1`);
     logger.log(`Swagger documentation is available at: ${appUrl}/api/docs`);
     logger.log(`Swagger JSON: ${appUrl}/api/docs/openapi.json`);

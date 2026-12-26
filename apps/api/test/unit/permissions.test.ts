@@ -54,3 +54,9 @@ test("reject malformed policies before any database operation", async () => {
       }),
     ).rejects.toThrow("Unknown role");
 });
+
+import { mutualTls } from "../../src/mutual-tls";
+test("partial TLS settings cannot silently enable an unprotected listener", () => {
+  expect(mutualTls({})).toEqual({});
+  expect(() => mutualTls({ SYNC_TLS_CERT: "test" })).toThrow("together");
+});
