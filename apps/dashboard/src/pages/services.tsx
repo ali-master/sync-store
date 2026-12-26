@@ -19,6 +19,7 @@ type Service = { name: string; actions: Action[] };
 type Params = Record<string, unknown>;
 type Draft = { action: string; params: Params };
 const hints: Record<string, string> = {
+  edge: "KV namespace",
   regions: "Replica set",
   secrets: "Environment",
   pubsub: "Channel",

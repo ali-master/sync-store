@@ -256,6 +256,17 @@
         "typescript": "^7.1.2",
       },
     },
+    "packages/edge": {
+      "name": "@usex/edge",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/flags": {
       "name": "@usex/flags",
       "version": "0.1.0",
@@ -1665,6 +1676,8 @@
     "@usex/docs": ["@usex/docs@workspace:apps/docs"],
 
     "@usex/durable-objects": ["@usex/durable-objects@workspace:packages/durable-objects"],
+
+    "@usex/edge": ["@usex/edge@workspace:packages/edge"],
 
     "@usex/flags": ["@usex/flags@workspace:packages/flags"],
 

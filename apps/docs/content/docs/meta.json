@@ -11,6 +11,7 @@
     "guides/workload-identity",
     "guides/audit",
     "guides/regions",
+    "guides/edge",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",
