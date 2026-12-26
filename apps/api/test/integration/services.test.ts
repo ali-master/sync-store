@@ -1,4 +1,4 @@
-import { services } from "../../src/domains/services/catalog";
+import { pages } from "../../../docs/content/docs/meta.json";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { MongoClient } from "mongodb";
 import { openValue } from "../../src/modules/db/value-cipher";
@@ -114,8 +114,29 @@ describe.skipIf(!base || !database)("Project services over HTTP", () => {
   const item = { key: "item" };
   test("catalog exposes only validated operations and protects administrative actions", async () => {
     const groups = await send("admin/services", undefined, admin.key, "GET");
+    const enterprise = pages
+      .slice(pages.indexOf("---Enterprise---") + 1, pages.indexOf("---Guides---"))
+      .map((p) => p.slice("guides/".length));
+    const commands = await control("cli/commands");
     expect(groups.map((group: { name: string }) => group.name).sort()).toEqual(
-      Object.keys(services).sort(),
+      [
+        "cache",
+        "locks",
+        "tabs",
+        "pubsub",
+        "presence",
+        "webhooks",
+        "scheduler",
+        "flags",
+        "dead-letters",
+        "rate-limiter",
+        "schema",
+        "agents",
+        "storage",
+        "recovery",
+        "alerts",
+        ...enterprise,
+      ].sort(),
     );
     const list = await request(
       "/mcp",
@@ -128,7 +149,10 @@ describe.skipIf(!base || !database)("Project services over HTTP", () => {
     );
     for (const group of groups) {
       expect(group.actions.map((v: { action: string }) => v.action).sort()).toEqual(
-        Object.keys(services[group.name]).sort(),
+        commands
+          .filter((c: { service: string }) => c.service === group.name)
+          .map((c: { action: string }) => c.action)
+          .sort(),
       );
       for (const { action } of group.actions) {
         const name = group.name + "-" + action;
