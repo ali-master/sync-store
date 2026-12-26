@@ -191,3 +191,11 @@ scenario("search", async (_, call) => {
   expect((await call("query", { q: "كِتاب" })).facets.book).toBe(1);
   expect((await call("query", { q: "فارسی" }, { actor: "other" })).items).toHaveLength(0);
 });
+
+scenario("vector", async (_, call) => {
+  const q = { model: "v1", vector: [1, 0], tag: "docs", text: "theme" };
+  await call("upsert", { ...q, id: "doc" });
+  expect((await call("nearest", { ...q, limit: 1 })).items[0].score).toBe(1);
+  expect((await call("nearest", { ...q, limit: 1, model: "v2" })).items).toHaveLength(0);
+  await expect(call("nearest", { ...q, limit: 1, vector: [0, 0] })).rejects.toThrow("Zero");
+});

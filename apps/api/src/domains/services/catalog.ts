@@ -1,3 +1,4 @@
+import { vector } from "./vector";
 import { search } from "./search";
 import { database } from "./database";
 import { cdc } from "./cdc";
@@ -54,4 +55,5 @@ export const services: Record<string, Record<string, Operation>> = {
   cdc: cdc,
   database: database,
   search: search,
+  vector: vector,
 };
