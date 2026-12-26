@@ -365,6 +365,17 @@
         "typescript": "^7.1.2",
       },
     },
+    "packages/secrets": {
+      "name": "@usex/secrets",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/static-analyzer": {
       "name": "@usex/static-analyzer",
       "version": "0.0.0",
@@ -1644,6 +1655,8 @@
     "@usex/scheduler": ["@usex/scheduler@workspace:packages/scheduler"],
 
     "@usex/schema": ["@usex/schema@workspace:packages/schema"],
+
+    "@usex/secrets": ["@usex/secrets@workspace:packages/secrets"],
 
     "@usex/static-analyzer": ["@usex/static-analyzer@workspace:packages/static-analyzer"],
 

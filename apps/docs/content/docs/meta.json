@@ -7,6 +7,7 @@
     "---Enterprise---",
     "guides/permissions",
     "guides/identity",
+    "guides/secrets",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",
