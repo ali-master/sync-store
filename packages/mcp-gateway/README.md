@@ -12,12 +12,15 @@ Discover registered local MCP routes. Enforce an agent allow-list and approvals 
 
 An administrator sets a per-key fixed UTC minute budget. A tool caller cannot change its own budget through MCP. Suspicious inputs count toward that budget. Simulate returns only counts, never executes requests, and does not echo the input. Matching is a limited heuristic and cannot replace authorization. MCP receipts retain status and timing without arguments.
 
+Pass up to 32 captured inputs to `replay` for an offline policy check. Only counts and risk indicators are returned. The operation never dispatches tools or reproduces side effects.
+
 ## Operations
 
 Open **Dashboard → Services → Mcp Gateway**. These settings apply across the project. Use `default` as the namespace. Review the JSON before submitting changes.
 
 MCP tools take `namespace` and the action fields. Grant only the tools needed by the operator.
 
+- `mcp-gateway-replay`
 - `mcp-gateway-discover`
 - `mcp-gateway-simulate`
 - `mcp-gateway-policy`

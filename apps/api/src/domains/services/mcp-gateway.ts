@@ -56,6 +56,13 @@ export const mcp_gateway = {
       return catalog.filter((r) => r.name.startsWith(v.prefix));
     },
   ),
+  replay: operation(
+    "admin:read",
+    "Re-evaluate captured inputs against security checks without dispatch or side effects",
+    z.strictObject({ inputs: z.array(z.json()).min(1).max(32) }),
+    { inputs: [{ message: "hello" }] },
+    async (_, v) => v.inputs.map(inspect),
+  ),
   simulate: operation(
     "admin:read",
     "Evaluate sample input without invoking a tool",

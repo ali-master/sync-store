@@ -11,6 +11,13 @@ export function mcpGateway(options: ServerStorageOptions) {
         "discover",
         input,
       ),
+    replay: (input: { inputs: unknown[] }) =>
+      client.adminService<{ suspicious: boolean; signals: number; bytes: number }[]>(
+        namespace,
+        "mcp-gateway",
+        "replay",
+        input,
+      ),
     simulate: (input: { input: unknown }) =>
       client.adminService<{ suspicious: boolean; signals: number; bytes: number }>(
         namespace,
