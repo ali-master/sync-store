@@ -23,6 +23,7 @@
     "guides/collab",
     "guides/cache",
     "guides/locks",
+    "guides/tabs",
     "guides/queues",
     "guides/idempotency",
     "guides/multi-tenancy",
