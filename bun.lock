@@ -286,6 +286,18 @@
         "typescript": "^6.0.3",
       },
     },
+    "packages/presence": {
+      "name": "@usex/presence",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "^0.5.0",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "tsup": "^9.0.0",
+        "typescript": "^6.0.3",
+      },
+    },
     "packages/queues": {
       "name": "@usex/queues",
       "version": "0.1.0",
@@ -1811,6 +1823,7 @@
     "@usex/cache": ["@usex/cache@workspace:packages/cache"],
     "@usex/locks": ["@usex/locks@workspace:packages/locks"],
     "@usex/pubsub": ["@usex/pubsub@workspace:packages/pubsub"],
+    "@usex/presence": ["@usex/presence@workspace:packages/presence"],
     "@usex/queues": ["@usex/queues@workspace:packages/queues"],
 
     "@usex/static-analyzer": ["@usex/static-analyzer@workspace:packages/static-analyzer"],

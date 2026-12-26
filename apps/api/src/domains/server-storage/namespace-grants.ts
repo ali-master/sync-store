@@ -7,6 +7,8 @@ export const dataScopes = [
   "durable-objects:write",
   "queue:send",
   "queue:consume",
+  "presence:write",
+  "presence:read",
   "pubsub:write",
   "pubsub:read",
   "locks:write",

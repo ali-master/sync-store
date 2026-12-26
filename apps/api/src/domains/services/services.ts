@@ -47,6 +47,10 @@ export class ServiceOperations {
     private queues: QueuesService,
   ) {}
   async onModuleInit() {
+    const members = this.database.native.collection("service_presence");
+    await members.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+    await members.createIndex({ owner: 1, namespace: 1, expiresAt: -1 });
+
     const events = this.database.native.collection("channel_events");
     await events.createIndex({ owner: 1, namespace: 1, seq: 1 }, { unique: true });
     await events.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
@@ -66,6 +70,8 @@ export class ServiceOperations {
         owner: serverStorageOwner(req),
         namespace,
         actor: req.apiKey.id,
+        subject: (req as StoragePrincipal & { clientSession?: { userId: string } }).clientSession
+          ?.userId,
         project: req.access.projectId,
         tenant: req.apiKey.tenantId ?? null,
       },

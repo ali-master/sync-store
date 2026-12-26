@@ -15,6 +15,7 @@ export type Context = {
   queues: QueuesService;
   owner: string;
   namespace: string;
+  subject?: string;
   actor: string;
   tenant: string | null;
   project: string;
