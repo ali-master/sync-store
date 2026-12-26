@@ -255,6 +255,17 @@
         "typescript": "^7.1.2",
       },
     },
+    "packages/identity": {
+      "name": "@usex/identity",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/kv": {
       "name": "@usex/kv",
       "version": "0.2.0",
@@ -1609,6 +1620,8 @@
     "@usex/durable-objects": ["@usex/durable-objects@workspace:packages/durable-objects"],
 
     "@usex/flags": ["@usex/flags@workspace:packages/flags"],
+
+    "@usex/identity": ["@usex/identity@workspace:packages/identity"],
 
     "@usex/kv": ["@usex/kv@workspace:packages/kv"],
 

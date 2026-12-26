@@ -6,6 +6,7 @@
     "playground",
     "---Enterprise---",
     "guides/permissions",
+    "guides/identity",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",

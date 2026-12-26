@@ -26,7 +26,14 @@ const hints: Record<string, string> = {
   webhooks: "Destination name",
   recovery: "Source project ID",
 };
-const projectWide = new Set(["permissions", "agents", "alerts", "tabs", "rate-limiter"]);
+const projectWide = new Set([
+  "identity",
+  "permissions",
+  "agents",
+  "alerts",
+  "tabs",
+  "rate-limiter",
+]);
 function label(name: string) {
   return name.replace(/([a-z])([A-Z])/g, "$1 $2").replaceAll("-", " ");
 }
