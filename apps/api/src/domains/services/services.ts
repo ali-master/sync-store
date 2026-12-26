@@ -96,6 +96,7 @@ export class ServiceOperations {
     await archiveExpired(this.database);
   }
   async onModuleInit() {
+    await this.database.native.collection("backup_manifests").createIndex({ owner: 1, at: -1 });
     await this.database.native.collection("chaos_runs").createIndex({ owner: 1, at: -1 });
     await this.database.native
       .collection("service_incidents")

@@ -280,3 +280,26 @@ scenario("chaos", async (_, call) => {
   expect(result.attempts.map((v: any) => v.applied)).toEqual([1, 1]);
   await expect(call("simulate", { ...scenario, host: "production" })).rejects.toThrow();
 });
+
+import { ProjectBackupsService } from "../../src/domains/project-backups/project-backups.service";
+scenario("backup", async (ctx, call) => {
+  const saved = process.env.PROJECT_BACKUP_SECRET;
+  process.env.PROJECT_BACKUP_SECRET = "test-only-".repeat(5);
+  try {
+    const overrides = {
+      project: "default",
+      owner: '[null,"default"]',
+      backups: new ProjectBackupsService(ctx.database),
+    };
+    const { id } = await call("capture", {}, overrides);
+    await call("capture", {}, overrides);
+    expect(await ctx.database.native.collection("backup_parts").countDocuments()).toBe(4);
+    expect((await call("verify", { id }, overrides)).kv).toBe(0);
+    await call("stage", { id, selection: "kv" }, overrides);
+    await ctx.database.native.collection("backup_parts").deleteOne({});
+    await expect(call("verify", { id }, overrides)).rejects.toThrow();
+  } finally {
+    if (saved === undefined) delete process.env.PROJECT_BACKUP_SECRET;
+    else process.env.PROJECT_BACKUP_SECRET = saved;
+  }
+});
