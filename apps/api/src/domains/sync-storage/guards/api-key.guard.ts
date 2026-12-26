@@ -177,9 +177,15 @@ export class ApiKeyGuard implements CanActivate {
     if (session) {
       const delegated =
         requiredScope &&
-        ["flags:read", "presence:read", "presence:write", "pubsub:read", "pubsub:write"].includes(
-          requiredScope,
-        ) &&
+        [
+          "storage:read",
+          "storage:write",
+          "flags:read",
+          "presence:read",
+          "presence:write",
+          "pubsub:read",
+          "pubsub:write",
+        ].includes(requiredScope) &&
         request.url?.startsWith("/api/v1/services/");
       if ((requiredScope && !delegated) || request.url?.includes("/client-sessions"))
         throw new ForbiddenException("Client sessions cannot administer or delegate credentials");

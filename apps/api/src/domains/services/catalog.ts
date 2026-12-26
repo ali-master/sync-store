@@ -1,3 +1,4 @@
+import { storage } from "./storage";
 import { agents } from "./agents";
 import { schema } from "./schema";
 import { limits } from "./rate-limiter";
@@ -12,6 +13,7 @@ import { locksService } from "./locks";
 import { cache } from "./cache";
 import type { Operation } from "./operation";
 export const services: Record<string, Record<string, Operation>> = {
+  storage: storage,
   agents: agents,
   schema: schema,
   "rate-limiter": limits,
