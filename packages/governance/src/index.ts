@@ -4,6 +4,19 @@ export function governance(options: ServerStorageOptions & { namespace: string }
   const client = new ServerStorageClient(options);
   const namespace = options.namespace;
   return {
+    inventory: (input: { keyId: string; after: number }) =>
+      client.adminService<{
+        items: {
+          id: string;
+          seq: number;
+          version: number;
+          hold?: boolean;
+          archived?: boolean;
+          classification?: string;
+          retention?: string;
+        }[];
+        next: number;
+      }>(namespace, "governance", "inventory", input),
     inspect: (input: Target) =>
       client.adminService<{
         fields: { name: string; suspectedPersonal: boolean }[];

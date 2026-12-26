@@ -24,6 +24,35 @@ export async function archiveExpired(db: Database) {
     );
 }
 export const governance = {
+  inventory: operation(
+    "admin:read",
+    "List one key's document retention and erasure inventory",
+    z.strictObject({ keyId: identifier, after: z.int().nonnegative() }),
+    { keyId: "key-id", after: 0 },
+    async (ctx, v) => {
+      const partition = JSON.stringify([ctx.owner, ctx.namespace, v.keyId]);
+      const items = await collection(ctx.database)
+        .find(
+          { partition, seq: { $gt: v.after } },
+          {
+            projection: {
+              _id: 0,
+              id: 1,
+              version: 1,
+              seq: 1,
+              hold: 1,
+              classification: 1,
+              retention: 1,
+              archived: 1,
+            },
+          },
+        )
+        .sort({ seq: 1 })
+        .limit(100)
+        .toArray();
+      return { items, next: items.at(-1)?.seq ?? v.after };
+    },
+  ),
   inspect: operation(
     "admin:read",
     "Inspect masked document metadata",

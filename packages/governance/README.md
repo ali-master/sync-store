@@ -12,12 +12,15 @@ Select a document by collection, owning key ID and document ID. Inspection masks
 
 Use the current version to set a hold or retention window. A hold prevents replacement, archival and erasure. Each replica checks up to 200 due documents each minute. Archiving hides rows from document lists without moving the underlying bytes. Only an explicit erase with the archived revision permanently removes a row. Existing backups require separate retention policies.
 
+Use `inventory({keyId, after: 0})` for a page of up to 100 revision and hold records. Continue with `next`. The inventory excludes document bodies. Verify subject ownership in your application before exporting data or erasing an archived revision.
+
 ## Operations
 
 Open **Dashboard → Services → Governance**. Choose the namespace before running an action. Review the JSON before submitting changes.
 
 MCP tools take `namespace` and the action fields. Grant only the tools needed by the operator.
 
+- `governance-inventory`
 - `governance-inspect`
 - `governance-classify`
 - `governance-erase`
