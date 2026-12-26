@@ -334,7 +334,7 @@ function Operation({
     </div>
   );
 }
-export function ServicesPage() {
+export function ServicesPage({ flagsOnly = false }: { flagsOnly?: boolean }) {
   const { request } = useConsole();
   const { sessionId } = useSession();
   const [search, filter] = useState(""),
@@ -348,8 +348,58 @@ export function ServicesPage() {
   if (query.error) return <p role="alert">{query.error.message}</p>;
   if (!query.data) return <p role="status">Loading services…</p>;
   const visible = query.data.filter((s) => s.name.includes(search.toLowerCase()));
-  const service = visible.find((s) => s.name === selected) ?? visible[0];
+  const service = flagsOnly
+    ? query.data.find((s) => s.name === "flags")
+    : (visible.find((s) => s.name === selected) ?? visible[0]);
   const action = service?.actions.find((a) => a.action === draft?.action) ?? service?.actions[0];
+  const operations = service && action && (
+    <details
+      key={service.name}
+      open={service.name !== "flags"}
+      className={
+        service.name === "flags" ? "rounded-2xl border bg-card p-4 open:space-y-4" : undefined
+      }
+    >
+      <summary
+        className={
+          service.name === "flags" ? "cursor-pointer text-sm text-muted-foreground" : "hidden"
+        }
+      >
+        Advanced operations · REST and MCP
+      </summary>
+      <div className="grid gap-4">
+        <div className="flex flex-wrap gap-1">
+          {service.actions.map((a) => (
+            <Button
+              key={a.action}
+              size="sm"
+              variant={a === action ? "primary" : "outline"}
+              aria-pressed={a === action}
+              onClick={() => next({ action: a.action, params: {} })}
+            >
+              {a.action}
+            </Button>
+          ))}
+        </div>
+        <Operation
+          key={service.name + "/" + action.action + (service.name === "flags" ? namespace : "")}
+          name={service.name}
+          action={action}
+          namespace={namespace}
+          changeNamespace={changeNamespace}
+          draft={draft}
+          next={next}
+        />
+      </div>
+    </details>
+  );
+  if (flagsOnly)
+    return (
+      <div className="grid min-w-0 gap-5">
+        <FlagVersions key={namespace} namespace={namespace} open={changeNamespace} />
+        {operations}
+      </div>
+    );
   return (
     <div className="grid min-w-0 items-start gap-4 md:grid-cols-[14rem_minmax(0,1fr)]">
       <Card size="compact">
@@ -384,50 +434,16 @@ export function ServicesPage() {
       </Card>
       {service && action ? (
         <Card className="min-w-0">
-          <CardHeader>
-            <CardTitle className="capitalize">{service.name.replaceAll("-", " ")}</CardTitle>
-          </CardHeader>
+          {service.name !== "flags" && (
+            <CardHeader>
+              <CardTitle className="capitalize">{service.name.replaceAll("-", " ")}</CardTitle>
+            </CardHeader>
+          )}
           <CardContent className="grid min-w-0 gap-4">
             {service.name === "flags" && (
               <FlagVersions key={namespace} namespace={namespace} open={changeNamespace} />
             )}
-            <details key={service.name} open={service.name !== "flags"}>
-              <summary
-                className={
-                  service.name === "flags"
-                    ? "cursor-pointer text-sm text-muted-foreground"
-                    : "hidden"
-                }
-              >
-                Advanced operations · REST and MCP
-              </summary>
-              <div className="grid gap-4">
-                <div className="flex flex-wrap gap-1">
-                  {service.actions.map((a) => (
-                    <Button
-                      key={a.action}
-                      size="sm"
-                      variant={a === action ? "primary" : "outline"}
-                      aria-pressed={a === action}
-                      onClick={() => next({ action: a.action, params: {} })}
-                    >
-                      {a.action}
-                    </Button>
-                  ))}
-                </div>
-                <Operation
-                  key={
-                    service.name + "/" + action.action + (service.name === "flags" ? namespace : "")
-                  }
-                  name={service.name}
-                  action={action}
-                  namespace={namespace}
-                  changeNamespace={changeNamespace}
-                  draft={draft}
-                  next={next}
-                />
-              </div>
-            </details>
+            {operations}
           </CardContent>
         </Card>
       ) : (
