@@ -8,10 +8,15 @@ const targets = z
     z.strictObject({
       tenant: z.string().nullable(),
       project: z.string(),
-      name: z.string().regex(/^[\w-]{1,64}$/),
+      name: z.string().regex(/^[A-Za-z0-9][\w-]{0,63}$/),
       url: z.url({ protocol: /^https$/ }),
       secret: z.string().min(32),
     }),
+  )
+  .refine(
+    (rows) =>
+      new Set(rows.map((t) => JSON.stringify([t.tenant, t.project, t.name]))).size === rows.length,
+    "Webhook names must be unique within a project",
   )
   .parse(JSON.parse(process.env.SYNC_WEBHOOK_TARGETS ?? "[]"));
 type Delivery = {

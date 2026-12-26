@@ -60,7 +60,15 @@ services:
 
   api:
     <<: *api
-    environment: *environment
+    environment:
+      <<: *environment
+      SYNC_WEBHOOK_TARGETS: ${SYNC_WEBHOOK_TARGETS:-[]}
+      SYNC_STORAGE_BUCKET: ${SYNC_STORAGE_BUCKET:-}
+      SYNC_STORAGE_ENDPOINT: ${SYNC_STORAGE_ENDPOINT:-}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
     ports:
       - "127.0.0.1:${API_PORT:-3000}:3000"
     depends_on:

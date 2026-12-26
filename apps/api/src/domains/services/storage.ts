@@ -18,7 +18,7 @@ let client: S3Client | undefined;
 function location(ctx: Context, name = "") {
   const Bucket = process.env.SYNC_STORAGE_BUCKET;
   if (!Bucket) throw new ServiceUnavailableException("Set SYNC_STORAGE_BUCKET on the API");
-  const endpoint = process.env.SYNC_STORAGE_ENDPOINT;
+  const endpoint = process.env.SYNC_STORAGE_ENDPOINT || undefined;
   client ??= new S3Client({
     endpoint,
     forcePathStyle: Boolean(endpoint),
