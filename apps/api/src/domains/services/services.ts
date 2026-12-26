@@ -83,6 +83,7 @@ export class ServiceOperations {
     await evaluateAlerts(this.database);
   }
   async onModuleInit() {
+    await this.database.native.collection("service_directory").createIndex({ kind: 1, _id: 1 });
     await this.database.native
       .collection("service_alerts")
       .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });

@@ -19,3 +19,36 @@ scenario("permissions", async (ctx, call) => {
     }),
   ).rejects.toThrow("denied");
 });
+
+import { assertDirectory, directory, scimAuth } from "../../src/domains/services/identity";
+scenario("identity", async ({ database }, call) => {
+  const token = process.env.SCIM_TOKEN;
+  try {
+    process.env.SCIM_TOKEN = "z".repeat(40);
+    expect(() => scimAuth("Bearer bad")).toThrow();
+    await expect(call("list", { kind: "Users", startIndex: 1 })).rejects.toThrow("administrator");
+    const u = await directory(database, "POST", "Users", undefined, {
+      userName: "Test@example.org",
+      active: true,
+    });
+    await assertDirectory(database, "test@example.org");
+    const group = await directory(database, "POST", "Groups", undefined, { displayName: "team" });
+    await directory(database, "PATCH", "Groups", group.id, {
+      Operations: [{ op: "add", path: "members", value: [{ value: u.id }] }],
+    });
+    expect(
+      (
+        await directory(database, "GET", "Users", undefined, undefined, {
+          filter: 'userName eq "test@example.org"',
+        })
+      ).totalResults,
+    ).toBe(1);
+    await directory(database, "PATCH", "Users", u.id, {
+      Operations: [{ op: "replace", path: "active", value: false }],
+    });
+    await expect(assertDirectory(database, "test@example.org")).rejects.toThrow("membership");
+  } finally {
+    if (token === undefined) delete process.env.SCIM_TOKEN;
+    else process.env.SCIM_TOKEN = token;
+  }
+});

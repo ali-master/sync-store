@@ -1,3 +1,4 @@
+import { assertDirectory } from "../services/identity";
 import {
   ForbiddenException,
   Injectable,
@@ -311,6 +312,7 @@ export class SsoService {
     });
     if (!ssoAllowed(email, this.config))
       throw new ForbiddenException(email + " is not allowed to administer this installation");
+    await assertDirectory(this.db, email);
     const session = issueSsoSession(await this.administratorKey(), email, this.config.sessionMs);
     await this.admin.audit(BOOTSTRAP_KEY_ID, "admin.sso.login", email);
     return session;
@@ -332,6 +334,7 @@ export class SsoService {
       throw new ForbiddenException(
         session.email + " is not allowed to administer this installation",
       );
+    await assertDirectory(this.db, session.email);
     return { ...session, key };
   }
 

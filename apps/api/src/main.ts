@@ -133,6 +133,11 @@ async function bootstrap() {
     useContainer(app.select(AppModule), { fallbackOnErrors: true });
 
     const fastify = app.getHttpAdapter().getInstance();
+    fastify.addContentTypeParser(
+      "application/scim+json",
+      { parseAs: "string" },
+      fastify.getDefaultJsonParser("error", "error"),
+    );
     if (process.env.SYNC_TRANSPORT_KEY_FILE) {
       const { registerEncryptedTransport } = await import("./transport/gateway");
       await registerEncryptedTransport(fastify, process.env.SYNC_TRANSPORT_KEY_FILE);

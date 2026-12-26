@@ -1,3 +1,4 @@
+import { ScimController } from "./scim.controller";
 import { QueuesModule } from "../queues/queues.module";
 import { KvModule } from "../kv/kv.module";
 import { DurableObjectsModule } from "../durable-objects/durable-objects.module";
@@ -18,6 +19,7 @@ import { SsoService } from "./sso.service";
 @Module({
   imports: [SyncStorageModule, KvModule, DurableObjectsModule, QueuesModule],
   controllers: [
+    ScimController,
     AdminController,
     ProjectBackupsController,
     ServerStorageAdminController,
