@@ -17,6 +17,7 @@
     "guides/cdc",
     "guides/database",
     "guides/search",
+    "guides/vector",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",

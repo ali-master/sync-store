@@ -512,6 +512,17 @@
         "rxjs": "^7.8.2",
       },
     },
+    "packages/vector": {
+      "name": "@usex/vector",
+      "version": "0.1.0",
+      "dependencies": {
+        "@usex/sync-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@usex/tsconfig": "workspace:*",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/webhooks": {
       "name": "@usex/webhooks",
       "version": "0.1.0",
@@ -1781,6 +1792,8 @@
     "@usex/tsconfig": ["@usex/tsconfig@workspace:packages/tsconfig"],
 
     "@usex/utils": ["@usex/utils@workspace:packages/utils"],
+
+    "@usex/vector": ["@usex/vector@workspace:packages/vector"],
 
     "@usex/webhooks": ["@usex/webhooks@workspace:packages/webhooks"],
 

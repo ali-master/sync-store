@@ -19,6 +19,7 @@ type Service = { name: string; actions: Action[] };
 type Params = Record<string, unknown>;
 type Draft = { action: string; params: Params };
 const hints: Record<string, string> = {
+  vector: "Vector index",
   search: "Search index",
   database: "Collection",
   cdc: "KV namespace",
