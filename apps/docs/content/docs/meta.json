@@ -9,6 +9,7 @@
     "guides/identity",
     "guides/secrets",
     "guides/workload-identity",
+    "guides/audit",
     "---Guides---",
     "guides/self-hosted",
     "guides/transport-encryption",
