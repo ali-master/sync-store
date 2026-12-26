@@ -40,7 +40,13 @@ export const chaos = {
         attempts.push({ attempt: i + 1, elapsed, delivered, lostAck, applied: applied.size });
         if (!delivered && i < v.attempts - 1) elapsed += Math.min(30000, 250 * 2 ** i);
       }
-      const result = { attempts, recovered: delivered, elapsed };
+      const result = {
+        attempts,
+        recovered: delivered,
+        elapsed,
+        verified: delivered && applied.size === 1,
+        duplicateAttempts: attempts.filter((step) => step.lostAck).length,
+      };
       await ctx.database.native
         .collection("chaos_runs")
         .insertOne({ owner: ctx.owner, actor: ctx.actor, at: new Date(), plan: v, ...result });

@@ -8,6 +8,8 @@ export type Plan = {
 };
 export type Drill = {
   recovered: boolean;
+  verified?: boolean;
+  duplicateAttempts?: number;
   elapsed: number;
   attempts: {
     attempt: number;

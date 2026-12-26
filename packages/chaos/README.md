@@ -12,6 +12,8 @@ Run a virtual-time simulation of socket disconnection, Redis delay, unavailable 
 
 The model assumes one idempotent command. A lost acknowledgement can cause a retry after the command already applied. No target host, shell command or live fault injection is accepted. Results model the configured assumptions and do not establish production resilience.
 
+Inspect `verified` and `duplicateAttempts` in new drill results. A successful model run requires an acknowledgement and one distinct application. Validate deployment recovery separately with the live distributed SDK suite.
+
 ## Operations
 
 Open **Dashboard → Services → Chaos**. These settings apply across the project. Use `default` as the namespace. Review the JSON before submitting changes.
