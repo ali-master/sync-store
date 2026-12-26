@@ -49,6 +49,7 @@ const storageScopes = [
   ["vector:write", "Vector · write"],
   ["memory:read", "Memory · read"],
   ["memory:write", "Memory · write"],
+  ["plugin-sdk:read", "Plugin-sdk · read"],
   ["flags:read", "Flags · read"],
   ["flags:write", "Flags · write"],
   ["dead-letters:read", "Dead-letters · read"],

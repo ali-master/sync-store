@@ -364,15 +364,34 @@ scenario("billing", async (ctx, call) => {
     month,
     plan: { name: "test", base: 50, perThousand: 10, included: 10, ceiling: 65 },
   });
-  await ctx.database.native
-    .collection("operation_metrics")
-    .insertOne({
-      tenantId: "default",
-      project: ctx.project,
-      apiKeyId: "test",
-      httpRequests: 1011,
-      time: new Date(),
-    });
+  await ctx.database.native.collection("operation_metrics").insertOne({
+    tenantId: "default",
+    project: ctx.project,
+    apiKeyId: "test",
+    httpRequests: 1011,
+    time: new Date(),
+  });
   expect((await call("estimate", { month })).cents).toBe(65);
   await expect(call("estimate", { month }, { owner: "other" })).rejects.toThrow();
+});
+
+import { generateKeyPairSync, sign } from "node:crypto";
+scenario("plugin-sdk", async (_, call) => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const original = process.env.PLUGIN_PUBLIC_KEY;
+  process.env.PLUGIN_PUBLIC_KEY = publicKey.export({ format: "pem", type: "spki" }).toString();
+  try {
+    const v = { name: "double", version: 1, widget: "number", program: [["multiply", 2]] };
+    const signature = sign(
+      null,
+      Buffer.from(JSON.stringify(["sync-store-plugin-v1", v.name, v.version, v.widget, v.program])),
+      privateKey,
+    ).toString("base64");
+    await call("register", { ...v, signature });
+    expect((await call("run", { name: v.name, version: 1, value: 8 })).value).toBe(16);
+    await expect(call("register", { ...v, version: 2, signature })).rejects.toThrow("signature");
+  } finally {
+    if (original === undefined) delete process.env.PLUGIN_PUBLIC_KEY;
+    else process.env.PLUGIN_PUBLIC_KEY = original;
+  }
 });

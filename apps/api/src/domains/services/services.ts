@@ -96,6 +96,7 @@ export class ServiceOperations {
     await archiveExpired(this.database);
   }
   async onModuleInit() {
+    await this.database.native.collection("signed_plugins").createIndex({ owner: 1, namespace: 1 });
     await this.database.native
       .collection("gateway_windows")
       .createIndex({ expires: 1 }, { expireAfterSeconds: 0 });

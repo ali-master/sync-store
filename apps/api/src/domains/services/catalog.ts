@@ -1,3 +1,4 @@
+import { plugin_sdk } from "./plugin-sdk";
 import { billing } from "./billing";
 import { mcp_gateway } from "./mcp-gateway";
 import { memory } from "./memory";
@@ -86,4 +87,5 @@ export const services: Record<string, Record<string, Operation>> = {
   memory: memory,
   "mcp-gateway": mcp_gateway,
   billing: billing,
+  "plugin-sdk": plugin_sdk,
 };

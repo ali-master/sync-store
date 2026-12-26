@@ -26,6 +26,7 @@ export const dataScopes = [
   "vector:write",
   "memory:read",
   "memory:write",
+  "plugin-sdk:read",
   "flags:read",
   "scheduler:write",
   "scheduler:read",
