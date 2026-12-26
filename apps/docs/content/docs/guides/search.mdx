@@ -14,12 +14,15 @@ Index short searchable summaries by ID with a non-sensitive facet. Search with t
 
 Use the returned normalized highlights as autocomplete suggestions. Render text safely without HTML. At most 128 candidates are scored and 20 returned. Facets summarize the scored candidates. Narrow by facet if truncated. Token frequency and facets are visible even when stored text is encrypted.
 
+Call `stats()` for partition-local query, empty-result, truncation and returned-result totals. Counters do not store search text. The counts measure queries including retries.
+
 ## Operations
 
 Open **Dashboard → Services → Search**. Choose the namespace before running an action. Review the JSON before submitting changes.
 
 MCP tools take `namespace` and the action fields. Grant only the tools needed by the operator.
 
+- `search-stats`
 - `search-index` requires `search:write` on the backend path `/api/v1/services/{namespace}/search/index`.
 - `search-query` requires `search:read` on the backend path `/api/v1/services/{namespace}/search/query`.
 

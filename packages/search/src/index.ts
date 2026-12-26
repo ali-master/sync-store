@@ -4,6 +4,12 @@ export function search(options: ServerStorageOptions & { namespace: string }) {
   const client = new ServerStorageClient(options);
   const namespace = options.namespace;
   return {
+    stats: () =>
+      client.request<{ queries: number; empty: number; truncated: number; results: number }>(
+        "POST",
+        "/services/" + encodeURIComponent(namespace) + "/search/stats",
+        {},
+      ),
     index: (input: { id: string; text: string; facet: string }) =>
       client.request<{ indexed: string }>(
         "POST",

@@ -40,7 +40,22 @@ const input = z.strictObject({
   text: z.string().min(1).max(2048),
   facet: identifier,
 });
+type Totals = { _id: string; queries: number; empty: number; truncated: number; results: number };
+const counters = (ctx: Context) => ctx.database.native.collection<Totals>("search_metrics");
 export const search = {
+  stats: operation(
+    "search:read",
+    "Inspect aggregate counts without retaining query text",
+    z.strictObject({}),
+    {},
+    async (ctx) =>
+      (await counters(ctx).findOne({ _id: partition(ctx) }, { projection: { _id: 0 } })) ?? {
+        queries: 0,
+        empty: 0,
+        truncated: 0,
+        results: 0,
+      },
+  ),
   index: operation(
     "search:write",
     "Index a short text and facet",
@@ -106,6 +121,18 @@ export const search = {
         .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
       const facets: Record<string, number> = Object.create(null);
       for (const m of matches) facets[m.facet] = (facets[m.facet] ?? 0) + 1;
+      await counters(ctx).updateOne(
+        { _id: partition(ctx) },
+        {
+          $inc: {
+            queries: 1,
+            empty: matches.length ? 0 : 1,
+            truncated: candidates.length > 128 ? 1 : 0,
+            results: Math.min(20, matches.length),
+          },
+        },
+        { upsert: true },
+      );
       return { items: matches.slice(0, 20), facets, truncated: candidates.length > 128 };
     },
   ),
