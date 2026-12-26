@@ -19,6 +19,7 @@ import { SettingsPage } from "./pages/settings";
 import { AboutPage } from "./pages/about";
 import { VersioningPage } from "./pages/versioning";
 import { ProjectBackupsPage } from "./pages/project-backups";
+import { ServicesPage } from "./pages/services";
 import { McpPage } from "./pages/mcp";
 import { ServerStoragePage } from "./pages/server-storage";
 
@@ -73,6 +74,7 @@ export default function App({ section }: { section: string }) {
         "usage",
         "changes",
         "versioning",
+        "services",
         "mcp",
         "kv",
         "queues",
@@ -182,6 +184,8 @@ export default function App({ section }: { section: string }) {
         )}
         {section === "connect" ? (
           <ConnectApp />
+        ) : section === "services" ? (
+          <ServicesPage />
         ) : section === "mcp" ? (
           <McpPage />
         ) : section === "queues" || section === "kv" || section === "durable-objects" ? (

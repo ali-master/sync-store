@@ -26,6 +26,8 @@ const storageScopes = [
   ["durable-objects:read", "Read Durable Objects"],
   ["durable-objects:write", "Write Durable Objects"],
   ["queue:send", "Send queue messages"],
+  ["cache:read", "Cache · read"],
+  ["cache:write", "Cache · write"],
   ["queue:consume", "Consume queue messages"],
 ] as const;
 

@@ -8,6 +8,7 @@ export const sections = [
   ["overview", "Overview", "◈"],
   ["storage", "Data explorer", "▤"],
   ["queues", "Queues", "≡"],
+  ["services", "Services", "◇"],
   ["mcp", "MCP activity", "◈"],
   ["kv", "Key-value storage", "▤"],
   ["project-backups", "Project backups", "↥"],
@@ -44,6 +45,7 @@ export const descriptions: Record<string, string> = {
   overview: "Your installation, at a glance. Real data from your connected backend.",
   storage: "Inspect and edit JSON across users. Changes use the live synchronization pipeline.",
   queues: "Inspect jobs that exhausted their delivery attempts.",
+  services: "Manage backend operations within this key’s tenant and project.",
   mcp: "Explore execution history and manage tool access.",
   kv: "Browse namespaced JSON values, update keys and manage their expiry.",
   "project-backups":
