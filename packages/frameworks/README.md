@@ -12,6 +12,8 @@ Use `@usex/nestjs`, `@usex/nextjs`, `@usex/fastify` or `@usex/hono` in trusted r
 
 Use `@usex/vue`, `@usex/nuxt`, `@usex/svelte`, `@usex/angular` or `@usex/react-native` to observe an existing client store. Connect using a session callback to your own endpoint with caching disabled. Dispose subscriptions on unmount. The adapter does not take ownership of the store.
 
+Backend handlers fail closed for unauthenticated callers. Use one subscription per mounted store. Dispose listeners on teardown. Check the application adapter against the framework version used in your deployment.
+
 ## Operations
 
 Open **Dashboard → Services → Frameworks**. These settings apply across the project. Use `default` as the namespace. Review the JSON before submitting changes.
