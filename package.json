@@ -61,6 +61,8 @@
     "bun": ">=1.4.4"
   },
   "resolutions": {
+    "mongodb": "8.0.0",
+    "bson": "8.0.0",
     "@usex/utils": "workspace:*",
     "@usex/tsconfig": "workspace:*",
     "@usex/static-analyzer": "workspace:*"
