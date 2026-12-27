@@ -9,6 +9,10 @@ Create that application key in the [dashboard](/docs/guides/dashboard). Keep the
 
 ![Two connected playground clients synchronizing JSON](/screenshots/playground.png)
 
+## Inspect the timeline
+
+In development, open **Sync Store DevTools** after connecting to inspect both clients. Before connecting, choose **DevTools demo** or append `?devtools` to open a resizable dock in the playground. Drag the six dots to either side, the bottom edge or a floating position. The browser remembers the layout. Replay a synthetic offline session without credentials while keeping your draft in view. See the [DevTools guide](/docs/guides/devtools).
+
 ## Two clients, one user
 
 Client A and Client B use the same user ID and server, but different instance IDs and local cache namespaces. The replica receives its data through its own transport; the UI never copies A's state into B.
@@ -41,6 +45,7 @@ The log holds the last 30 observed events and deliberately excludes credentials 
 
 ```sh
 bun run --cwd packages/client-sdk build
+bun run --cwd packages/devtools build
 bun run --cwd examples/react-app dev
 bun run --cwd examples/react-app test:types
 bun run --cwd examples/react-app build

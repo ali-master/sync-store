@@ -1,0 +1,488 @@
+#nd-home-layout {
+  --home-width: min(1180px, 88%);
+  --home-bg: #fff;
+  --tile: white;
+  --blue: #0755f5;
+  --ink: #101725;
+  --text: #505d72;
+  --line: #dfe5f0;
+  --wash: #e8f1ff;
+  --dot: #b6ccf3;
+  color: var(--ink);
+  background: var(--home-bg);
+}
+
+.dark #nd-home-layout {
+  --home-bg: #0e131f;
+  --tile: #141d2e;
+  --blue: #83b3ff;
+  --ink: #f3f6ff;
+  --text: #b1bed5;
+  --line: #293650;
+  --wash: #182b4b;
+  --dot: #365589;
+}
+
+#nd-home-layout #nd-nav > nav {
+  background: color-mix(in srgb, var(--home-bg) 92%, transparent);
+  border-color: var(--line);
+}
+
+#nd-home-layout #nd-nav > nav > div:first-child {
+  width: var(--home-width);
+  padding: 0;
+  height: 67px;
+}
+#nd-home-layout .site-brand {
+  font-size: 19px;
+  letter-spacing: -0.8px;
+  gap: 7px;
+}
+#nd-home-layout .site-brand img {
+  width: 34px;
+  height: 34px;
+}
+.docs-home {
+  overflow: clip;
+}
+.home-width {
+  width: var(--home-width);
+  margin-inline: auto;
+}
+.home-hero {
+  border-bottom: 1px solid var(--line);
+  background: radial-gradient(ellipse 42% 76% at 73% 54%, var(--wash), transparent);
+}
+.home-hero .home-width {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: clamp(530px, 42vw, 600px);
+  padding-block: 66px;
+  isolation: isolate;
+}
+.home-hero .home-width::before,
+.guide-cards summary::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  background: radial-gradient(var(--dot) 0.9px, transparent 1px) center / 17px 17px;
+  pointer-events: none;
+}
+.home-hero .home-width::before {
+  inset: 0 -18% 0 32%;
+  mask-image: radial-gradient(ellipse, black 15%, transparent 76%);
+}
+.hero-copy {
+  width: 46%;
+}
+.hero-kicker {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--blue);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font:
+    600 11px/1.5 var(--font-mono),
+    monospace;
+}
+.hero-kicker::before {
+  content: "";
+  width: 24px;
+  height: 2px;
+  background: currentColor;
+}
+.hero-copy h1 {
+  margin: 22px 0;
+  font-size: clamp(64px, 6.42vw, 88px);
+  line-height: 1.01;
+  font-weight: 650;
+  letter-spacing: -0.064em;
+}
+.hero-copy h1 span {
+  color: var(--blue);
+}
+.hero-description {
+  max-width: 448px;
+  font-size: clamp(16px, 1.33vw, 18px);
+  line-height: 1.64;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  text-wrap: pretty;
+}
+.hero-actions,
+.home-install,
+.directory-heading,
+.directory-heading [role="group"],
+.home-footer,
+.home-footer span {
+  display: flex;
+  align-items: center;
+}
+.hero-actions {
+  gap: 12px;
+  margin-top: 30px;
+}
+.hero-actions a,
+.directory-heading button,
+.home-install button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
+}
+.hero-actions a {
+  height: 48px;
+  padding-inline: 21px;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  font-weight: 550;
+  background: var(--tile);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 2px 4px #182f5a0a;
+}
+.hero-actions a:hover {
+  background: var(--wash);
+}
+.hero-actions a:first-child {
+  background: #0755f5;
+  color: white;
+  border-color: #004bea;
+  box-shadow:
+    inset 0 1px #ffffff42,
+    0 3px 8px #0755f529;
+}
+.hero-actions a:first-child:hover {
+  background: #003ecd;
+}
+.docs-home :is(a, button, summary span) svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.home-install {
+  margin-top: 14px;
+  gap: 6px;
+  position: relative;
+  color: var(--text);
+  font-size: 13px;
+}
+.home-install code {
+  user-select: all;
+}
+.home-install::before {
+  content: "$";
+  margin-right: 3px;
+  font-family: var(--font-mono), monospace;
+  color: var(--blue);
+}
+.home-install button {
+  width: 36px;
+  height: 36px;
+  border-radius: 7px;
+}
+.home-install button:hover {
+  background: var(--wash);
+  color: var(--blue);
+}
+.home-install [role="status"] {
+  position: absolute;
+  top: 100%;
+  color: var(--blue);
+}
+.sync-diagram a text {
+  opacity: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.sync-diagram a:is(:hover, :focus-visible) text {
+  opacity: 1;
+}
+.sync-diagram a:is(:hover, :focus-visible) rect {
+  stroke: var(--blue);
+  stroke-width: 2;
+}
+.sync-diagram {
+  width: 57%;
+  position: absolute;
+  right: -3%;
+  z-index: -1;
+  color: var(--dot);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sync-pulse {
+    animation: transmit 2.4s linear 2;
+  }
+}
+@keyframes transmit {
+  to {
+    stroke-dashoffset: -206;
+  }
+}
+.capabilities {
+  padding: 48px 0 72px;
+}
+.directory-heading {
+  justify-content: space-between;
+  margin-bottom: 26px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.directory-heading h2 {
+  font-size: clamp(28px, 2.5vw, 36px);
+  line-height: 1.2;
+  letter-spacing: -0.054em;
+  font-weight: 620;
+}
+.directory-heading [role="group"] {
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--line) 32%, transparent);
+}
+.directory-heading button {
+  font-size: 13px;
+  font-weight: 500;
+  gap: 7px;
+  height: 32px;
+  padding-inline: 13px;
+  border-radius: 7px;
+  color: var(--text);
+}
+.directory-heading button[aria-pressed="true"] {
+  color: var(--blue);
+  background: var(--tile);
+  box-shadow:
+    0 1px 3px #0f173422,
+    0 0 0 1px #67739515;
+}
+.directory-heading button:hover {
+  color: var(--blue);
+}
+.directory-heading button svg {
+  width: 16px;
+  height: 16px;
+}
+.guide-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.capabilities summary {
+  cursor: pointer;
+  list-style: none;
+  border-radius: inherit;
+}
+.capabilities summary::-webkit-details-marker {
+  display: none;
+}
+.guide-cards details {
+  background: var(--tile);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 3px 6px #19387004;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.guide-cards details:is(:hover, [open]) {
+  border-color: color-mix(in srgb, var(--blue) 50%, var(--line));
+  box-shadow: 0 6px 24px #184baa0d;
+}
+.guide-cards summary {
+  position: relative;
+  isolation: isolate;
+  padding: 0 26px 20px;
+}
+.guide-cards summary::before {
+  inset: 0 0 auto;
+  height: 136px;
+  mask-image: radial-gradient(ellipse, #000a, transparent 74%);
+}
+.capability-art {
+  width: 100%;
+  height: 130px;
+  padding: 10px 0;
+  color: var(--blue);
+  filter: drop-shadow(0 5px 6px #0755f512);
+}
+.capabilities h3 {
+  font-size: 21px;
+  font-weight: 620;
+  letter-spacing: -0.04em;
+}
+.guide-cards p {
+  margin-block: 8px 18px;
+  min-height: 4.8em;
+  font-size: 15px;
+  letter-spacing: -0.012em;
+  color: var(--text);
+  line-height: 1.6;
+}
+.capabilities summary span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--blue);
+  font-size: 14px;
+  font-weight: 550;
+}
+.capabilities details[open] span svg {
+  transform: rotate(180deg);
+}
+.guide-cards ul {
+  border-top: 1px solid var(--line);
+  margin-inline: 26px;
+  padding-block: 10px 18px;
+}
+.capabilities li a {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 10px;
+  font-size: 14px;
+  color: var(--text);
+}
+.capabilities li a::after {
+  content: "↗";
+}
+.capabilities li a:hover,
+.home-footer a:hover {
+  color: var(--blue);
+  text-decoration: underline;
+}
+.guide-list details {
+  border-top: 1px solid var(--line);
+  padding-block: 16px;
+}
+.guide-list summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 6px;
+}
+.guide-list :is(.capability-art, p) {
+  display: none;
+}
+.guide-list ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 48px;
+}
+.home-footer {
+  border-top: 1px solid var(--line);
+  padding-block: 36px;
+  gap: 20px;
+  flex-wrap: wrap;
+  color: var(--text);
+  font-size: 14px;
+}
+.home-footer span {
+  color: var(--ink);
+  margin-right: auto;
+  gap: 6px;
+  font-weight: 600;
+}
+@media (max-width: 1050px) {
+  #nd-home-layout {
+    --home-width: 92%;
+  }
+  .hero-copy h1 {
+    font-size: 6.6vw;
+  }
+  .guide-cards,
+  .guide-list ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  #nd-home-layout {
+    --home-width: calc(100% - 40px);
+  }
+  #nd-home-layout #nd-nav,
+  #nd-home-layout #nd-nav > nav > div:first-child {
+    height: 60px;
+  }
+  .home-hero {
+    background: radial-gradient(ellipse 70% 32% at 50% 77%, var(--wash), transparent);
+  }
+  .home-hero .home-width {
+    flex-direction: column;
+    padding-block: 46px 8px;
+  }
+  .home-hero .home-width::before {
+    inset: 46% -12% 0;
+  }
+  .hero-copy {
+    width: 100%;
+    max-width: 470px;
+    text-align: center;
+  }
+  .hero-copy h1 {
+    font-size: clamp(44px, 13.8vw, 72px);
+    margin-block: 18px;
+  }
+  .hero-kicker,
+  .hero-actions,
+  .home-install {
+    justify-content: center;
+  }
+  .hero-kicker::before {
+    display: none;
+  }
+  .hero-actions {
+    margin-top: 24px;
+    gap: 8px;
+  }
+  .hero-actions a {
+    padding-inline: clamp(10px, 4vw, 22px);
+    font-size: 14px;
+    gap: 6px;
+  }
+  .home-install {
+    margin-top: 10px;
+    font-size: 12px;
+  }
+  .sync-diagram {
+    position: static;
+    width: min(108%, 490px);
+    margin-top: 18px;
+  }
+  .capabilities {
+    padding-block: 36px 48px;
+  }
+  .home-footer span {
+    width: 100%;
+  }
+}
+@media (max-width: 640px) {
+  .guide-cards,
+  .guide-list ul {
+    grid-template-columns: 1fr;
+  }
+  .guide-cards p {
+    min-height: auto;
+  }
+  .directory-heading {
+    margin-bottom: 18px;
+  }
+  .guide-list h3 {
+    font-size: 17px;
+  }
+  .guide-list summary span {
+    flex-shrink: 0;
+  }
+}

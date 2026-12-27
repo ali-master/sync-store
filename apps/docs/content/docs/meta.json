@@ -48,6 +48,7 @@
     "guides/api-key-management",
     "guides/mcp",
     "guides/client-sdk",
+    "guides/devtools",
     "guides/server-storage",
     "guides/project-backups",
     "guides/react",

@@ -28,6 +28,14 @@ application state. Run it on your own infrastructure and manage it from one dash
   set request quotas, inspect records and manage live connections.
 - **Understand how the service is being used.** Explore request trends, quota usage,
   publication health and data growth, then save report views or export CSV.
+- **Debug sync across clients.** Inspect offline writes, follow a key between
+  clients and replay a conflict in [Sync Store DevTools](#sync-store-devtools).
+- **Build shared experiences.** Combine [collaborative documents](apps/docs/content/docs/guides/collab.mdx),
+  room presence, channel subscriptions and versioned feature flags.
+- **Run backend tasks.** Store expiring keys, coordinate Durable Objects,
+  schedule jobs, send webhooks and process queues. The
+  [service guide](apps/docs/content/docs/guides/enterprise.mdx) covers deployment
+  requirements for search, workflows, agent memory and other extensions.
 
 ## See synchronization happen
 
@@ -35,7 +43,15 @@ The [playground](examples/README.md) connects two real clients to your running
 installation. Change a value on one side, watch the other update, then disconnect
 and reconnect a client to see queued delivery in action.
 
-To connect your own application:
+Install the TypeScript SDK in your application with Bun or npm.
+
+```sh
+bun add @usex/sync-store-sdk
+# Or use npm
+npm install @usex/sync-store-sdk
+```
+
+Create a client with a scoped application key in a trusted environment.
 
 ```ts
 import { SyncStore } from "@usex/sync-store-sdk";
@@ -61,16 +77,124 @@ An API key authorizes application access; it does not authenticate the user ID
 supplied by a caller. Validate user identity in a trusted application backend and
 keep administrator or unrestricted shared keys out of public browser code.
 
+## Sync Store DevTools
+
+![DevTools inspecting a sample conflict with four pending writes on the writer and an empty replica queue](assets/devtools.png)
+
+**DevTools 1.0.0** follows a write from the local outbox to its acknowledgement
+and the revision seen by a replica. Press **⌘K** or **Ctrl+K** to jump between tools.
+
+| Question | Where to look |
+| --- | --- |
+| Why is a write stuck? | Follow the key in Sync DNA, then check the queue, connection and findings in Health. |
+| What changed in the document? | Inspect the JSON diff, filter by path and follow a property across versions in JSON X-Ray. |
+| Which client is falling behind? | Orbit the live WebGL view in Universe, compare observed revisions and inspect request timing, cache sizes and subscriptions in Profiler. |
+| What if a client crashes during reconnect? | Fork the session in Lab, introduce faults, stop at a breakpoint and compare conflict policies. |
+| How can my team reproduce this? | Bookmark and replay a `.synctrace`, export HTML or generate a regression test for Bun, Vitest, Jest or Playwright. |
+
+<details>
+<summary>Preview the JSON comparison</summary>
+
+![JSON X-Ray aligning changes in the theme, layout and revision fields](assets/devtools-diff.png)
+
+Use **Split** or **Inline** to review edits. **Changes only** filters out unchanged
+fields. Expand a property in its history to compare a previous edit.
+
+</details>
+
+### Try the demo
+
+From a checkout with Bun installed, run the following commands at the repository root.
+
+```sh
+bun install --frozen-lockfile
+bun run --cwd packages/client-sdk build
+bun run --cwd packages/devtools build
+bun run --cwd examples/react-app dev
+```
+
+Choose **DevTools demo** in the playground, or append `?devtools` to the printed
+URL to start with the dock open. The sample runs without a database or API key.
+Click the orange issue count to find the conflict on `draft`. Drag the six dots
+to the left, right or bottom edge, or drop in the middle to float the inspector.
+Minimize the dock and drag its floating button to any of the four screen edges.
+The browser remembers the button position separately from the panel layout and sizes.
+Connect both clients to your development API and open **Sync Store DevTools**
+to inspect live events.
+
+![The DevTools timeline docked to the right of both React playground clients](assets/devtools-dock.png)
+
+### Add DevTools to an application
+
+Install the SDK and add DevTools as a development dependency.
+
+```sh
+npm install @usex/sync-store-sdk@^0.5.2
+npm install --save-dev @usex/sync-store-devtools@^1.0.0
+```
+
+Inside the monorepo, use `workspace:*` for both packages. SDK 0.5.2 adds
+queue, request and revision details. Earlier compatible versions
+provide limited event data. In Vite, attach the dock before connecting the client.
+
+```ts
+if (import.meta.env.DEV) {
+  const { createDevtools, mountDevtools } = await import("@usex/sync-store-devtools");
+  const tools = createDevtools({ Writer: store });
+  const unmount = mountDevtools(tools);
+  import.meta.hot?.dispose(() => {
+    unmount();
+    tools.dispose();
+  });
+}
+```
+
+Keys are masked and JSON capture is off by default. Use non-sensitive client
+labels. Private exports can contain application data. Review reports before sharing.
+
+### Automate a replay
+
+From the repository root after building, run a budget check or generate a test.
+
+```sh
+trace=packages/devtools/test/fixtures/offline.synctrace
+node packages/devtools/cli.mjs ci "$trace" --pending 4 --errors 0
+node packages/devtools/cli.mjs test "$trace" --runner bun > replay.test.ts
+bun run --cwd packages/devtools build:extensions
+```
+
+The extension build produces a Chrome folder and a VS Code installer in
+`packages/devtools/dist-extensions`. See the [walkthrough](apps/docs/content/docs/guides/devtools.mdx)
+for editor setup, multi-tab feeds, the terminal inspector and simulation limits.
+The [package reference](packages/devtools/README.md) covers framework integration,
+custom panels, authenticated HTTP inspection, read-only MCP tools and opt-in
+AI debugging. No AI provider is configured by default.
+
 ## Run your own installation
 
-You only need **Docker with Compose** on the host. The
-[self-hosting guide](apps/docs/content/docs/guides/self-hosted.mdx) walks through
-creating secrets and starting the service. You do not need a local runtime or
-database installation.
+Install **Docker with Compose**. For a fresh installation, clone the repository,
+generate secrets once and start the services. Run these commands in a macOS,
+Linux or WSL shell.
+
+```sh
+git clone https://github.com/ali-master/sync-store.git
+cd sync-store
+(umask 077 && test ! -e .env && docker run --rm oven/bun:1.4.5 bun -e '
+for (const name of ["MONGO_ROOT_PASSWORD", "JWT_SECRET", "CSRF_SECRET"]) {
+  console.log(name + "=" + require("node:crypto").randomBytes(32).toString("hex"));
+}' > .env)
+docker compose up -d --build
+docker compose ps -a
+docker compose logs api
+```
+
+Back up `.env` privately. For an existing installation, follow the
+[self-hosting guide](apps/docs/content/docs/guides/self-hosted.mdx) before
+changing credentials or upgrading MongoDB.
 
 Once the service is running:
 
-1. Open `/dashboard/` and use the setup code from the server logs.
+1. Open the [local dashboard](http://localhost:3000/dashboard/) and use the setup code from the server logs.
 2. Create and save your administrator key.
 3. Issue a separate application key, then connect your application or the playground.
 
@@ -89,6 +213,7 @@ For a portable Kubernetes installation, use the
 | Run Sync Store on your own server | [Self hosting](apps/docs/content/docs/guides/self-hosted.mdx) |
 | Install on Kubernetes with Helm | [Helm chart](charts/sync-store/README.md) |
 | Connect an application | [Client SDK](packages/client-sdk/README.md) |
+| Trace a write across clients | [Sync Store DevTools](packages/devtools/README.md) |
 | Explore a working example | [Examples](examples/README.md) |
 | Manage credentials and data | [Dashboard guide](apps/docs/content/docs/guides/dashboard.mdx) |
 | Separate customer workspaces | [Multi-tenancy](apps/docs/content/docs/guides/multi-tenancy.mdx) |

@@ -1,0 +1,186 @@
+---
+title: Sync Store DevTools
+description: Follow a write from the outbox to a replica, replay a conflict and turn the session into a regression test with DevTools 1.0.
+---
+
+## Investigate a stalled write
+
+Start with the included session. No API credentials, server or database are needed for this exercise.
+
+```sh
+bun install --frozen-lockfile
+bun run --cwd packages/client-sdk build
+bun run --cwd packages/devtools build
+bun run --cwd examples/react-app dev
+```
+
+Open the printed address and choose **DevTools demo** in the playground. Append `?devtools` to the development URL to load the same playground with the dock open. The **Demo** badge identifies the synthetic trace. Editing the playground leaves those events unchanged.
+
+### Arrange the inspector
+
+Drag the six dots or the Sync Store logo in the dock header. Move toward the left, right or bottom edge to preview a docked layout. Drop elsewhere to float the inspector. Press Escape during a drag to cancel.
+
+| Action | Pointer | Keyboard |
+| --- | --- | --- |
+| Choose a position | Click the six dots | Focus **Move dock**, press Enter, then use Left, Right and Enter |
+| Move a floating window | Drag its header logo | Focus **Move dock** and press the arrow keys |
+| Resize | Drag the inner edge handle or the floating window’s lower-right corner | Focus **Resize DevTools** and use the arrow keys, Home or End |
+
+**Expand dock** and **Restore dock** switch between the largest size and your previous dimensions. **Minimize DevTools** pauses replay. Reopen the dock from the floating button to resume from the same event. Connecting both clients replaces the sample with a live inspector.
+
+The browser remembers the last position, each docked size and the floating window’s dimensions and coordinates. A smaller window temporarily constrains the inspector to the visible area. If browser storage is blocked, the layout lasts until the inspector unmounts.
+
+### Move the minimized button
+
+Drag the floating **Sync Store DevTools** button with a mouse or touch. A dotted line points to the nearest screen edge, including the top. Release to snap the button into place or press Escape to cancel. A click or tap reopens the panel at its previous position.
+
+With the button focused, use the arrow keys to move along an edge or switch to another edge. Enter or Space reopens the dock. The browser remembers which edge you chose and how far along it the button sits. Reduced motion disables the snap animation.
+
+### Explore the trace
+
+1. Click the orange issue counter. The writer has four pending writes at the conflict. The replica has none.
+2. Select `draft` in the timeline and step forward. The horizontal axis follows event order. Each peak shows the queue depth, capped visually at five. The detail view retains the actual count.
+3. Open **Sync DNA**. A write alias links queued work to a response. A matching server record and version links an observed revision. Two events that mention the same key alone do not prove delivery.
+4. Select a local edit and open **JSON X-Ray**. Switch between **Split** and **Inline** to compare the before and after trees. **Changes only** hides unchanged fields. Rows align by key or array index. Select a property and expand an entry in its history to see an earlier edit. Query a field with a path such as `$.title`. Paths support simple property, index and wildcard selection. Script expressions are disabled.
+5. Press **Ctrl+K** or **⌘K** and open **Health**. Jump from a finding to the event that triggered it. Review which keys changed most often, where schemas changed and the last revisions seen by each client.
+6. In **Universe**, drag to orbit, scroll to zoom and filter by key. Select a client to inspect its latest event. Particle speed is illustrative. Use **Profiler** for measured durations. Timeline works without WebGL 2.
+
+Use the same SelectBox controls for playback speed, property history, the Universe key filter, Lab scenarios and test runners. Open a list with Enter or Space, type to jump to a matching option and use the arrow keys to move. Enter applies the highlighted option. Escape cancels. The menu opens above the trigger when space below is limited and follows your reduced motion setting.
+
+## Connect your application
+
+The [playground](/docs/playground) attaches the dock after connecting in development. To include connection events in your own app, attach before connecting. Observe clients in the same project and user scope so that key comparisons are meaningful.
+
+Install both packages in your application.
+
+```sh
+npm install @usex/sync-store-sdk@^0.5.2
+npm install --save-dev @usex/sync-store-devtools@^1.0.0
+```
+
+Inside the monorepo use `workspace:*` for both packages. SDK 0.5.2 adds request, outbox, revision and subscription information. Older clients supply fewer events.
+
+```ts
+if (import.meta.env.DEV) {
+  const { createDevtools, mountDevtools } = await import("@usex/sync-store-devtools");
+  const tools = createDevtools({ Writer: writer, Replica: replica }, { limit: 500 });
+  const unmount = mountDevtools(tools, undefined, {
+    budgets: { pending: 5, durationMs: 300, bytes: 65536, errors: 0 },
+  });
+  import.meta.hot?.dispose(() => {
+    unmount();
+    tools.dispose();
+  });
+}
+```
+
+Use the equivalent development flag for your bundler. Call the same cleanup functions when your app unmounts. They leave the SDK clients running. Pass a container as the second argument for an inline inspector.
+
+**Profiler** groups instrumented operations and reports HTTP status, socket operations, cached bytes, listener counts and subscription leases where available. Resource counts are current samples. They cannot reconstruct historical heap usage. For notifications outside the panel, `monitor(tools, budgets, onFinding)` returns a function that stops monitoring.
+
+## Capture and share a session
+
+Pause the timeline to hold the cursor while recording continues. Step through individual events or replay at 0.5× to 4×. In **Sessions**, add a bookmark, import a trace or compare event counts with another file. Save before returning to **Go live**. Imported files replace the view without writing to your clients.
+
+| Action | Data retained |
+| --- | --- |
+| Default recorder | Client labels, key aliases, value shapes, sizes, timings and transport summaries |
+| Capture with `showKeys: true` | Actual key names up to 256 characters |
+| Capture with `captureValues: true` | Previous and current JSON and metadata up to a combined 32 KiB per change |
+| Save redacted | Aliases and event summaries without payloads or notes |
+| Save private copy | Captured values, visible names and bookmarks |
+| Export report | Standalone HTML summary with the labels and key names currently supplied |
+
+Use disposable test data for JSON inspection. Values, metadata, bookmarks and even labels can contain secrets. Raw transport headers, response bodies and error text are excluded from protocol events. The recorder keeps 300 events by default and supports 1 to 5,000. Eviction can remove evidence. An acknowledgement says the writer received a successful response. Observed versions alone cannot establish global convergence.
+
+```ts
+import { parseTrace, redact, renderReport, serializeTrace } from "@usex/sync-store-devtools";
+const file = serializeTrace(tools.snapshot());
+const session = parseTrace(file);
+const html = renderReport(redact(session));
+```
+
+Use `parseTrace` on external input. The reader checks the file format, JSON, client references and event order with a 16 MiB limit.
+
+## Rehearse a failure
+
+Open **Lab** and fork at an event. Save a clean branch, switch to **Subway Mode**, then enter `{"pendingAbove":2}` and choose **Run to breakpoint**. Step or continue, change a local write and save a second branch. Compare delivery order, pending IDs and final state. Saved branches live in the current Lab view.
+
+| Preset | Experiment |
+| --- | --- |
+| Subway Mode | Delay, lose and duplicate deliveries with a repeatable seed |
+| Elevator Mode | Hold traffic during the opening events and add latency |
+| Airplane Mode | Observe a queue with no delivery |
+| Black Friday | Reorder and duplicate traffic during repeated reconnect attempts |
+| Zombie Client | Crash early and recover with outstanding writes |
+
+Adjust clock skew, partitioned clients, queue byte quota, crash step and retry count in the fault settings. Breakpoints can combine `key`, `kind`, `pendingAbove`, `retryAbove` and `bytesAbove`.
+
+```ts
+import { scenarios, simulate } from "@usex/sync-store-devtools/simulation";
+const faults = { ...scenarios["Subway Mode"], seed: 7 };
+const first = simulate(session, { ...faults, policy: "first" });
+const last = simulate(session, { ...faults, policy: "last" });
+const merged = simulate(session, { ...faults, policy: "merge" });
+```
+
+The simulator replays recorded local writes and connection events against a virtual clock. Missing values become event tokens. Merge is shallow for objects. No traffic is intercepted, no process is killed and no write reaches the application.
+
+## Turn the trace into a test
+
+Choose **Tests** to generate a Bun, Vitest, Jest or Playwright test. Run the file in a project with the chosen runner and DevTools installed. Assertions cover the isolated model's expected write order and pending IDs. Keep end-to-end checks for the real service.
+
+```sh
+sync-store-devtools inspect session.synctrace
+sync-store-devtools tui session.synctrace
+sync-store-devtools test session.synctrace --runner bun > replay.test.ts
+bun test replay.test.ts
+sync-store-devtools ci session.synctrace --pending 5 --ms 500 --bytes 65536 --errors 0
+sync-store-devtools html session.synctrace > report.html
+```
+
+The CLI redacts loaded sessions. In the terminal view, type n, p or q followed by Enter. CI exits with 1 for an exceeded budget and 2 for invalid input. In the repository you can run `node packages/devtools/cli.mjs` after building.
+
+## Inspect another tab or editor
+
+```ts
+import { exposeToExtension, publishTab } from "@usex/sync-store-devtools/tabs";
+const stopPublishing = publishTab(tools, "checkout-debug");
+const removeBridge = exposeToExtension(tools);
+```
+
+Use only the integrations you need. Other scripts on the same origin can read the redacted channel. The bridge exposes a redacted snapshot to scripts on the inspected page. Call both cleanup functions on teardown.
+
+- **Tabs** — enter `checkout-debug` in a second tab on the same origin and select the publisher.
+- **Chrome** — run `bun run --cwd packages/devtools build:extensions`, load `packages/devtools/dist-extensions/chrome` as an unpacked extension, open the Sync Store panel in DevTools and click **Connect to inspected app**.
+- **VS Code** — install `packages/devtools/dist-extensions/sync-store-devtools.vsix` from the same build and run **Sync Store: Open Trace**.
+
+## Extend the inspector
+
+The package includes `/vite`, `/react`, `/vue`, `/nuxt`, `/svelte` and `/next` entry points. Framework adapters take lifecycle hooks from your application. Trusted plugins may render custom panels and return a cleanup function.
+
+```ts
+import { definePlugin, mountDevtools } from "@usex/sync-store-devtools";
+const counter = definePlugin({
+  name: "Counts",
+  mount(element, trace) {
+    element.textContent = String(trace.events.length);
+  },
+});
+const unmount = mountDevtools(tools, undefined, { plugins: [counter] });
+```
+
+For server-side inspection, pass an authorization callback to `createDevtoolsHandler`. Only an explicit true allows GET. JSON responses can contain private fields if enabled on that recorder.
+
+### Agents and AI
+
+Run `sync-store-devtools mcp session.synctrace` over stdio to expose three read-only tools for diagnosis, lineage and regression generation. For an in-process server, import `createMcpServer` from `@usex/sync-store-devtools/mcp`.
+
+```ts
+import { askDebugger } from "@usex/sync-store-devtools/ai";
+
+// On the authenticated backend, after checking the developer's consent
+const answer = await askDebugger(session, question, { model, consent });
+```
+
+Supply a Vercel AI SDK language model on your backend. To show the AI panel, provide an `ask(trace, question)` callback returning `{ text, evidence: number[] }` to the panel options. The panel asks for confirmation before invoking the callback. Require consent on the server as well. The model receives the question, up to 100 redacted events and up to 30 findings. Do not include secrets in the question. Check the linked events before relying on an answer.

@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const output = fileURLToPath(new URL("../out/", import.meta.url));
 const read = (file) => readFileSync(output + file, "utf8");
+const home = read("index.html");
 const index = JSON.parse(read("api/search.json"));
 const routes = new Set(index.internalDocumentIDStore.internalIdToId.map((id) => id.split("#")[0]));
 const source = fileURLToPath(new URL("../content/docs/", import.meta.url));
@@ -13,13 +14,14 @@ const pages = readdirSync(source, { recursive: true })
   .map((route) => route.replace(/\/index$/, ""));
 assert.ok(pages.includes("/docs") && pages.includes("/docs/getting-started"));
 assert.ok(
-  read("index.html").includes(
+  home.includes(
     new URL("/brand/social-preview.png", process.env.SITE_URL || "https://sync-store.usestrict.dev")
       .href,
   ),
 );
 assert.ok(read("404.html").length);
 for (const route of pages) {
+  assert.ok(home.includes(`href="${route}"`), "Missing homepage link for " + route);
   assert.ok(read(route.slice(1) + ".html").includes("<title>"), "Missing page title for " + route);
   assert.ok(routes.has(route), "Missing search results for " + route);
   const image = readFileSync(output + route.replace(/^\/docs/, "docs-og") + "/image.png");
