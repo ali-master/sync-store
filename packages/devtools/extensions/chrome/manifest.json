@@ -1,0 +1,7 @@
+{
+  "manifest_version": 3,
+  "name": "Sync Store DevTools",
+  "description": "Inspect redacted sessions exposed by your development app.",
+  "version": "1.0.0",
+  "devtools_page": "devtools.html"
+}

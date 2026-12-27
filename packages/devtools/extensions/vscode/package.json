@@ -1,0 +1,29 @@
+{
+  "name": "sync-store-devtools",
+  "displayName": "Sync Store DevTools",
+  "publisher": "usex",
+  "version": "1.0.0",
+  "description": "Inspect a local .synctrace capture in VS Code.",
+  "repository": "https://github.com/ali-master/sync-store",
+  "license": "Apache-2.0",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "main": "./extension.cjs",
+  "contributes": {
+    "commands": [
+      {
+        "command": "syncStore.openTrace",
+        "title": "Sync Store: Open Trace"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "syncStore.openTrace",
+          "when": "resourceExtname == .synctrace"
+        }
+      ]
+    }
+  }
+}
