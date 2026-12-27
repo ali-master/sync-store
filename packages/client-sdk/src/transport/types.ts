@@ -28,6 +28,8 @@ export enum TransportMode {
  * @property {RetryConfig} [retry] - Retry configuration for failed requests
  */
 export interface TransportConfig {
+  /** Internal SDK instrumentation. Never pass URLs, headers or message bodies. */
+  onDiagnostic?: (event: import("../types").SyncDiagnostic) => void;
   /** Internal credential hooks shared by HTTP, live socket handshakes and delegated sessions. */
   getCredential?: () => string | undefined | Promise<string | undefined>;
   renewCredential?: (rejected: string) => Promise<string> | undefined;

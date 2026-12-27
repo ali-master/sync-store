@@ -26,6 +26,7 @@ import type {
   ConnectivitySignal,
   RetryConfig,
   ClientLogger,
+  SyncDiagnostic,
   SyncStatus,
   StoreSnapshot,
 } from "./types";
@@ -47,6 +48,7 @@ interface QueuedOperation {
 }
 
 interface RemoteStorageEvents {
+  diagnostic: SyncDiagnostic;
   status: Readonly<SyncStatus>;
   change: ChangeEvent;
   sync: SyncEvent;
@@ -232,6 +234,9 @@ export class SyncStore<
     this.online = this.connectivity.isOnline();
     const transportConfig = {
       ...this.config,
+      onDiagnostic: (event: SyncDiagnostic) => {
+        if (this.hasListeners("diagnostic")) this.emitSync("diagnostic", event);
+      },
       getCredential: () => {
         if (this.closed) throw new Error("Client is closed");
         return this.delegatedSession?.token() ?? this.config.apiKey;
@@ -493,6 +498,7 @@ export class SyncStore<
 
     // Emit local change event
     void this.emit("change", {
+      operation: "setItem",
       key,
       oldValue,
       newValue: value,
@@ -541,6 +547,7 @@ export class SyncStore<
 
     // Emit local change event
     void this.emit("change", {
+      operation: "removeItem",
       key,
       oldValue,
       newValue: null,
@@ -566,6 +573,7 @@ export class SyncStore<
     // Emit change events for each cleared key
     keys.forEach((key) => {
       void this.emit("change", {
+        operation: "clear",
         key,
         oldValue: null,
         newValue: null,
@@ -861,6 +869,26 @@ export class SyncStore<
     this.syncFilter = filter;
     this.outbox.removeItem("checkpoint");
     this.analytics.track("sync_filter_set", filter);
+  }
+
+  /** On-demand local inspection. No credentials, cached values or network requests. */
+  inspectSync() {
+    return {
+      cacheSize: this.localStorage.getStats().totalSize,
+      listeners: this.eventNames().reduce((n, name) => n + this.listenerCount(name), 0),
+      subscriptions: [...new Set([...this.subscriptions, ...this.subscriptionUsers.keys()])].map(
+        (key) => ({
+          key,
+          direct: this.subscriptions.has(key),
+          leases: this.subscriptionUsers.get(key) ?? 0,
+        }),
+      ),
+      outbox: this.syncQueue.map(({ method, args, timestamp }) => ({
+        method,
+        key: method === "clear" ? undefined : String(args[0]),
+        timestamp,
+      })),
+    };
   }
 
   /**
@@ -1179,8 +1207,19 @@ export class SyncStore<
     this.localStorage.setItem(data.key, data.value, { metadata: customMetadata });
     this.recordEventVersion(data);
 
+    if (this.hasListeners("diagnostic"))
+      this.emitSync("diagnostic", {
+        phase: "received",
+        operation: data.type,
+        key: data.key,
+        revision:
+          data.recordId && data.version !== undefined
+            ? data.recordId + ":" + data.version
+            : undefined,
+      });
     void this.emit("sync", data);
     void this.emit("change", {
+      operation: "setItem",
       key: data.key,
       oldValue: currentValue,
       newValue: data.value,
@@ -1199,8 +1238,19 @@ export class SyncStore<
     if (!data.recordId) this.remoteVersions.delete(data.key);
     this.recordEventVersion(data);
 
+    if (this.hasListeners("diagnostic"))
+      this.emitSync("diagnostic", {
+        phase: "received",
+        operation: data.type,
+        key: data.key,
+        revision:
+          data.recordId && data.version !== undefined
+            ? data.recordId + ":" + data.version
+            : undefined,
+      });
     void this.emit("sync", data);
     void this.emit("change", {
+      operation: "removeItem",
       key: data.key,
       oldValue,
       newValue: null,
@@ -1281,6 +1331,7 @@ export class SyncStore<
           this.outbox.setItem("pending", this.syncQueue);
         }
         const [key, value, metadata, version, timestamp] = operation.args;
+        const startedAt = performance.now();
         const response =
           operation.method === "clear"
             ? await this.transport.clear(operation.requestId)
@@ -1294,15 +1345,35 @@ export class SyncStore<
                   timestamp,
                   operation.requestId,
                 );
-        this.unwrap(response);
+        const result = this.unwrap(response) as { id?: string; version?: number } | undefined;
         const remaining = this.syncQueue.slice(1);
         this.outbox.setItem("pending", remaining);
         this.syncQueue = remaining;
         this.adjustPendingCount(operation, -1);
         this.updateStatus({ lastAcknowledgedAt: Date.now() });
+        if (this.hasListeners("diagnostic"))
+          this.emitSync("diagnostic", {
+            phase: "ack",
+            operation: operation.method,
+            key,
+            requestId: operation.requestId,
+            durationMs: performance.now() - startedAt,
+            revision:
+              result?.id && result.version !== undefined
+                ? result.id + ":" + result.version
+                : undefined,
+          });
       }
     })()
       .catch((error) => {
+        const operation = this.syncQueue[0];
+        if (operation && this.hasListeners("diagnostic"))
+          this.emitSync("diagnostic", {
+            phase: "failed",
+            operation: operation.method,
+            key: operation.args[0],
+            requestId: operation.requestId,
+          });
         if ((this.online && this.wantsConnection) || this.isConnected())
           this.updateStatus({ state: "error", error: error.message });
         else this.updateStatus({ state: "offline", ready: false, error: null });
@@ -1415,6 +1486,13 @@ export class SyncStore<
     this.writesDuringSync?.add(method === "clear" ? null : args[0]);
     this.adjustPendingCount(operation, 1);
     this.updateStatus({ state: this.isConnected() ? "syncing" : "offline" });
+    if (this.hasListeners("diagnostic"))
+      this.emitSync("diagnostic", {
+        phase: "queued",
+        operation: method,
+        key: args[0],
+        requestId: operation.requestId,
+      });
   }
 
   private adjustPendingCount(operation: QueuedOperation, change: 1 | -1): void {

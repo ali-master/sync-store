@@ -1,6 +1,6 @@
 {
   "name": "@usex/sync-store-sdk",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Keep JSON application data in sync across tabs and devices with real-time updates, offline write queues, reconnect recovery and React hooks for self-hosted Sync Store.",
   "keywords": [
     "sync-store",

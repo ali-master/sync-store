@@ -246,6 +246,7 @@ export type StorageEventType =
   | "performance-warning";
 
 export interface ChangeEvent<T = any> {
+  operation?: "setItem" | "removeItem" | "clear";
   key: string;
   oldValue: T | null;
   newValue: T | null;
@@ -287,6 +288,18 @@ export type EventListener<T = any> = (event: T) => void | Promise<void>;
 export type UnsubscribeFn = () => void;
 
 /** Delivery state concerns server acknowledgement, not whether another device has received it. */
+export interface SyncDiagnostic {
+  phase: "queued" | "ack" | "received" | "request" | "failed";
+  operation: string;
+  key?: string;
+  requestId?: string;
+  revision?: string;
+  protocol?: "http" | "websocket";
+  durationMs?: number;
+  statusCode?: number;
+  success?: boolean;
+}
+
 export interface SyncStatus {
   state: "offline" | "initializing" | "syncing" | "synced" | "error" | "closed";
   ready: boolean;

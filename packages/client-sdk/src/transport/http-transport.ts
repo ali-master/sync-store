@@ -515,6 +515,8 @@ export class HttpTransport extends BaseTransport {
     if (!connectivity.isOnline()) return { success: false, error: "Network is offline" };
     const controller = new AbortController();
     this.requests.add(controller);
+    const started = performance.now();
+    let statusCode: number | undefined;
     const timer = setTimeout(() => controller.abort(), this.config.timeout ?? 5000);
     try {
       const token = this.config.getCredential
@@ -545,6 +547,7 @@ export class HttpTransport extends BaseTransport {
       } else {
         response = await fetch(this.apiBaseUrl + path, init);
       }
+      statusCode = response.status;
       if (response.status === 401 && retryAuth && token) {
         const renewal = this.config.renewCredential?.(token);
         if (renewal) {
@@ -577,6 +580,15 @@ export class HttpTransport extends BaseTransport {
       return { success: false, error: error instanceof Error ? error.message : String(error) };
     } finally {
       this.requests.delete(controller);
+      this.config.onDiagnostic?.({
+        phase: "request",
+        protocol: "http",
+        operation: method,
+        requestId,
+        statusCode,
+        success: statusCode !== undefined && statusCode >= 200 && statusCode < 300,
+        durationMs: performance.now() - started,
+      });
       clearTimeout(timer);
     }
   }

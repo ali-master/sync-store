@@ -178,3 +178,9 @@ This is a breaking SDK API change: replace `new RemoteStorage(config)` and
 `await SyncStore(options)` browser factory with `await SyncStore.connect(options)`.
 Use `SyncStoreConfig` for configuration types. The old class and factory are no
 longer exported. React hooks are in `/react` and transport utilities in `/advanced`.
+
+## Local DevTools diagnostics
+
+Use `store.inspectSync()` to sample local cache bytes, listener counts, direct subscriptions, retained subscription leases and pending operations. This is a local read and includes real key names. The diagnostic event exposes operation names, request identifiers, protocol timings and, when available, record revisions. Keep these events inside your development process.
+
+The companion [Sync Store DevTools](https://github.com/ali-master/sync-store/tree/master/packages/devtools) recorder replaces identifiers with aliases. Its default trace excludes JSON values and raw errors. Development tools attach to existing clients and never take ownership of their connection or pending queue.

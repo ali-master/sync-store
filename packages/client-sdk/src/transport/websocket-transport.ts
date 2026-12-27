@@ -70,6 +70,12 @@ export class WebSocketTransport extends BaseTransport {
       "pending-updates",
     ] as const) {
       socket.on(event, (data) => {
+        this.config.onDiagnostic?.({
+          phase: "request",
+          protocol: "websocket",
+          operation: event,
+          success: true,
+        });
         void this.emit(event, data);
       });
     }
@@ -138,11 +144,12 @@ export class WebSocketTransport extends BaseTransport {
   ): Promise<TransportResponse<T>> {
     if (!this.socket?.connected) return { success: false, error: "Not connected" };
     const start = Date.now();
+    let success = false;
     try {
       const response = await this.socket
         .timeout(this.config.timeout ?? 5000)
         .emitWithAck(event, data);
-      const success = response?.type === "response" && !response.error;
+      success = response?.type === "response" && !response.error;
       this.trackRequest(start, success);
       return success
         ? { success: true, data: response }
@@ -150,6 +157,15 @@ export class WebSocketTransport extends BaseTransport {
     } catch (error) {
       this.trackRequest(start, false);
       return { success: false, error: error instanceof Error ? error.message : String(error) };
+    } finally {
+      this.config.onDiagnostic?.({
+        phase: "request",
+        protocol: "websocket",
+        operation: event,
+        success,
+        requestId: typeof data.requestId === "string" ? data.requestId : undefined,
+        durationMs: Math.max(0, Date.now() - start),
+      });
     }
   }
 

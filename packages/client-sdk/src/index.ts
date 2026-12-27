@@ -8,6 +8,7 @@ export type {
   StorageItem,
   SyncEvent,
   StorageEventType,
+  SyncDiagnostic,
   SyncStatus,
   ClientLogger,
   StoreSnapshot,
