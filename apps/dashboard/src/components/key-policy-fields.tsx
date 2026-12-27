@@ -2,13 +2,7 @@ import { useState } from "react";
 import { Gauge, Globe2, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { Checkbox } from "@/components/motion/checkbox";
 import { Input } from "@/components/motion/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/motion/select";
+import { Select } from "@/components/motion/select";
 import { httpMethods, localExpiry, quotaPeriods } from "../lib/key-policy";
 import { DateTimePicker } from "./date-time-picker";
 import { helpClass, labelClass, textareaClass } from "./inspector/sheet";
@@ -120,17 +114,16 @@ export function KeyPolicyFields({
           <div className="space-y-1.5">
             <span className={labelClass}>IP rule behavior</span>
             <input type="hidden" name="restrictionMode" value={restrictionMode ?? ""} />
-            <Select value={restrictionMode} onValueChange={setRestrictionMode} disabled={disabled}>
-              <SelectTrigger>
-                {/* The trigger takes no aria-label; this names it for screen readers. */}
-                <span className="sr-only">IP rule behavior: </span>
-                <SelectValue placeholder={restrictionMode} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="allow">Allow only listed IP addresses</SelectItem>
-                <SelectItem value="deny">Block listed IP addresses</SelectItem>
-              </SelectContent>
-            </Select>
+            <Select
+              label="IP rule behavior"
+              value={restrictionMode}
+              onValueChange={setRestrictionMode}
+              disabled={disabled}
+              options={[
+                { value: "allow", label: "Allow only listed IP addresses" },
+                { value: "deny", label: "Block listed IP addresses" },
+              ]}
+            />
           </div>
           {lists.slice(0, 2).map(([field, title, placeholder, help]) => (
             <label key={field} className="block space-y-1.5">

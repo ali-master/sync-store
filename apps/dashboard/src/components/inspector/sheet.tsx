@@ -1,3 +1,4 @@
+import { JsonText } from "@/components/json";
 import type { ReactNode } from "react";
 import { Copy, X } from "lucide-react";
 import { Alert, AlertContent, AlertIcon, AlertTitle } from "@/components/motion/alert";
@@ -131,7 +132,9 @@ export function InspectorSheet({
                 <summary className="cursor-pointer text-sm font-semibold marker:text-muted-foreground">
                   All record fields
                 </summary>
-                <pre className={jsonClass + " mt-3"}>{JSON.stringify(selected, null, 2)}</pre>
+                <pre className={jsonClass + " mt-3"}>
+                  <JsonText text={JSON.stringify(selected, null, 2)} />
+                </pre>
               </details>
             )}
           </>

@@ -1,3 +1,4 @@
+import { JsonEditor } from "@/components/json";
 import { useState } from "react";
 import type { DataScope } from "@/components/data-scope";
 import { Button } from "@/components/motion/button/base";
@@ -70,7 +71,7 @@ export function StorageInspector({ selected, dataScope }: { selected: Row; dataS
       />
       <label className="block space-y-1.5">
         <span className={labelClass}>JSON value</span>
-        <textarea
+        <JsonEditor
           className={textareaClass + " min-h-64"}
           required
           value={editor}

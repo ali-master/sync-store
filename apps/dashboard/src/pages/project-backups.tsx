@@ -1,3 +1,4 @@
+import { Select } from "@/components/motion/select";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "@/lib/session";
 import { useState } from "react";
@@ -196,17 +197,19 @@ export function ProjectBackupsPage({ platform }: { platform: boolean }) {
                 </dl>
                 <label className="block text-sm font-medium">
                   Browse preview
-                  <select
-                    className="ml-2 rounded-md border bg-background p-2"
+                  <Select
+                    label="Browse preview"
+                    className="ml-2"
                     value={kind}
                     disabled={busy}
-                    onChange={(e) => void run(() => inspect(preview.id, e.target.value as Kind, 0))}
-                  >
-                    <option value="sync">Sync records</option>
-                    <option value="branches">Branches</option>
-                    <option value="kv">KV entries</option>
-                    <option value="objects">Durable Objects</option>
-                  </select>
+                    onValueChange={(value) => void run(() => inspect(preview.id, value as Kind, 0))}
+                    options={[
+                      { value: "sync", label: "Sync records" },
+                      { value: "branches", label: "Branches" },
+                      { value: "kv", label: "KV entries" },
+                      { value: "objects", label: "Durable Objects" },
+                    ]}
+                  />
                 </label>
                 {page && (
                   <div className="space-y-2">

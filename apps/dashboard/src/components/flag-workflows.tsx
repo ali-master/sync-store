@@ -1,7 +1,7 @@
+import { JsonDiff } from "@/components/json";
 import { useCallback, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
-  ArrowRight,
   Box,
   FlaskConical,
   GitBranch,
@@ -85,20 +85,9 @@ function FieldChanges({ data }: { data: FlagPage<FlagDelta> & Partial<FlagCommit
             <span className="rounded-full bg-muted px-2 py-1 text-xs capitalize">{row.action}</span>
           </div>
           {row.fields.map((f) => (
-            <div
-              key={f.field}
-              className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 text-xs"
-            >
-              <span className="col-span-3 font-medium text-muted-foreground">{f.field}</span>
-              <del className="max-h-24 overflow-auto break-all rounded-lg bg-rose-500/10 p-2 font-mono text-rose-800 no-underline dark:text-rose-200">
-                <span className="sr-only">Before </span>
-                {JSON.stringify(f.before)}
-              </del>
-              <ArrowRight size={14} className="text-muted-foreground" />
-              <ins className="max-h-24 overflow-auto break-all rounded-lg bg-emerald-500/10 p-2 font-mono text-emerald-800 no-underline dark:text-emerald-200">
-                <span className="sr-only">After </span>
-                {JSON.stringify(f.after)}
-              </ins>
+            <div key={f.field} className="min-w-0 text-xs">
+              <span className="font-medium text-muted-foreground">{f.field}</span>
+              <JsonDiff before={f.before} after={f.after} />
             </div>
           ))}
         </div>

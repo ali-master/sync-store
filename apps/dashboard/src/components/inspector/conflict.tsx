@@ -1,12 +1,7 @@
+import { JsonText } from "@/components/json";
 import { useState } from "react";
 import { Button } from "@/components/motion/button/base";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/motion/select";
+import { Select } from "@/components/motion/select";
 import type { Row } from "@/lib/console";
 import { useConsole } from "@/lib/console-actions";
 import { helpClass, jsonClass, labelClass } from "./sheet";
@@ -25,22 +20,22 @@ export function ConflictInspector({
   const [editor, setEditor] = useState(() => JSON.stringify(selected, null, 2));
   return (
     <>
-      <pre className={jsonClass}>{editor}</pre>
+      <pre className={jsonClass}>
+        <JsonText text={editor} />
+      </pre>
       <div className="space-y-4 border-t pt-5">
         <div className="space-y-1.5">
           <span className={labelClass}>Resolution strategy</span>
-          <Select value={strategy} onValueChange={onStrategyChange}>
-            <SelectTrigger>
-              {/* The trigger takes no aria-label; this names it for screen readers. */}
-              <span className="sr-only">Resolution strategy: </span>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="last_write_wins">Use conflicting value</SelectItem>
-              <SelectItem value="first_write_wins">Keep original value</SelectItem>
-              <SelectItem value="merge">Merge values</SelectItem>
-            </SelectContent>
-          </Select>
+          <Select
+            label="Resolution strategy"
+            value={strategy}
+            onValueChange={onStrategyChange}
+            options={[
+              { value: "last_write_wins", label: "Use conflicting value" },
+              { value: "first_write_wins", label: "Keep original value" },
+              { value: "merge", label: "Merge values" },
+            ]}
+          />
           <p className={helpClass}>
             Records a proposal only. Review resolvedValue, then apply it explicitly in Data
             explorer.

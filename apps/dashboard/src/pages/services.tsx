@@ -1,3 +1,4 @@
+import { JsonText, JsonEditor, JsonDiff } from "@/components/json";
 import { ServiceHeading } from "@/components/service-directory";
 import { CodeBlock } from "@/components/agents/code-block";
 import { groups, groupFor, matchesService } from "@/lib/service-groups";
@@ -172,23 +173,7 @@ function Results({
                 <code>{row.path}</code>
                 {row.conflict && <strong className="text-destructive">Conflict</strong>}
               </div>
-              <div className="grid gap-2 text-xs sm:grid-cols-2">
-                {["before", "after"].map((key, i) => (
-                  <div
-                    key={key}
-                    className={
-                      i
-                        ? "min-w-0 rounded bg-emerald-500/10 p-2"
-                        : "min-w-0 rounded bg-rose-500/10 p-2"
-                    }
-                  >
-                    <span className="font-semibold">{i ? "Proposed" : "Current"}</span>
-                    <pre className="mt-2 max-h-56 overflow-auto">
-                      {JSON.stringify(row[key], null, 2) ?? "Absent"}
-                    </pre>
-                  </div>
-                ))}
-              </div>
+              <JsonDiff before={row.before} after={row.after} labels={["Current", "Proposed"]} />
             </section>
           ))}
         </div>
@@ -413,7 +398,11 @@ function Results({
                     </td>
                     {columns.map((field) => (
                       <td className="min-w-28 max-w-72 break-words p-3" key={field}>
-                        {typeof row[field] === "string" ? row[field] : JSON.stringify(row[field])}
+                        {typeof row[field] === "string" ? (
+                          row[field]
+                        ) : (
+                          <JsonText text={JSON.stringify(row[field]) ?? "Absent"} />
+                        )}
                       </td>
                     ))}
                   </tr>
@@ -426,7 +415,7 @@ function Results({
       <details open={!rows}>
         <summary className="cursor-pointer text-xs text-muted-foreground">JSON response</summary>
         <pre role="status" className="mt-2 max-h-96 overflow-auto rounded-xl border p-4 text-xs">
-          {JSON.stringify(result, null, 2)}
+          <JsonText text={JSON.stringify(result, null, 2) ?? "Absent"} />
         </pre>
       </details>
     </div>
@@ -592,7 +581,7 @@ function Operation({
           {raw !== undefined ? (
             <label className="grid gap-2 text-sm">
               JSON
-              <textarea
+              <JsonEditor
                 className="min-h-36 rounded-xl border bg-muted/50 p-4 font-mono text-xs"
                 value={raw}
                 onChange={(e) => {
@@ -625,7 +614,7 @@ function Operation({
                   return (
                     <label key={field} className="grid gap-1 text-sm capitalize">
                       {label(field)} (JSON)
-                      <textarea
+                      <JsonEditor
                         spellCheck={false}
                         aria-invalid={invalid.has(field)}
                         className="min-h-24 rounded-lg border bg-muted/50 p-3 font-mono text-xs"

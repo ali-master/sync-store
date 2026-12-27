@@ -1,3 +1,4 @@
+import { JsonDiff, decode } from "@/components/json";
 import { useCallback, useId, useRef, type ReactNode } from "react";
 import { useIsPresent } from "motion/react";
 import { Button } from "@/components/motion/button/base";
@@ -47,20 +48,10 @@ export function ConfirmDialog({ confirm }: { confirm: Confirm | null }) {
             </p>
           </div>
           {confirm?.after !== undefined && (
-            <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-              <div className="min-w-0">
-                <p className="mb-2 text-xs font-medium text-muted-foreground">When opened</p>
-                <pre className="max-h-72 overflow-auto rounded-xl border bg-muted p-3 font-mono text-xs leading-5">
-                  {confirm.before}
-                </pre>
-              </div>
-              <div className="min-w-0">
-                <p className="mb-2 text-xs font-medium text-primary">After</p>
-                <pre className="max-h-72 overflow-auto rounded-xl border border-primary/30 bg-accent p-3 font-mono text-xs leading-5 text-accent-foreground">
-                  {confirm.after}
-                </pre>
-              </div>
-            </div>
+            <JsonDiff
+              before={confirm.before === "New item" ? undefined : decode(confirm.before)}
+              after={decode(confirm.after)}
+            />
           )}
           <div className="flex justify-end gap-2">
             <Button variant="outline" disabled={busy} onClick={() => setConfirm(null)}>

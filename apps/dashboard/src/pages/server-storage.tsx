@@ -1,3 +1,4 @@
+import { JsonEditor } from "@/components/json";
 import { QueueFailures } from "@/components/queue-failures";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -456,7 +457,7 @@ function EntryEditor({
       </p>
       <label className="block space-y-1">
         <span className="text-sm font-medium">JSON value</span>
-        <textarea
+        <JsonEditor
           className={textareaClass + " min-h-40 font-mono"}
           value={text}
           readOnly={!access.canPut}

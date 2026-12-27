@@ -1,3 +1,4 @@
+import { JsonEditor } from "@/components/json";
 import { useState } from "react";
 import { Alert, AlertContent, AlertDescription, AlertIcon } from "@/components/motion/alert";
 import { Button } from "@/components/motion/button/base";
@@ -38,7 +39,7 @@ export function QuotaInspector({ selected }: { selected: Row }) {
       </Alert>
       <label className="block space-y-1.5">
         <span className={labelClass}>Quota settings · JSON</span>
-        <textarea
+        <JsonEditor
           className={textareaClass + " min-h-64"}
           value={editor}
           onChange={(e) => setEditor(e.target.value)}

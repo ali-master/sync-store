@@ -21,13 +21,7 @@ import {
   CardTitle,
 } from "@/components/motion/card";
 import { Input } from "@/components/motion/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/motion/select";
+import { Select } from "@/components/motion/select";
 import { Table } from "@/components/motion/table";
 import type { TableColumn } from "@/components/motion/table/types";
 import { Tabs, TabsList, TabsTrigger } from "@/components/motion/tabs";
@@ -366,27 +360,18 @@ export function Reports({
                 Replica
               </span>
               <Select
+                label="Replica"
                 className="w-52"
                 value={replica}
                 onValueChange={(value) => {
-                  if (value === replica) return;
                   setReplica(value);
                   setPage(1);
                 }}
-              >
-                <SelectTrigger>
-                  {/* The replica list reloads with the report; keep naming the active filter. */}
-                  <SelectValue placeholder={replica || "All replicas"} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">All replicas</SelectItem>
-                  {data?.replicas?.map((name: string) => (
-                    <SelectItem key={name} value={name}>
-                      {name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                options={[
+                  { value: "", label: "All replicas" },
+                  ...(data?.replicas ?? []).map((value: string) => ({ value, label: value })),
+                ]}
+              />
             </div>
           )}
           <Button

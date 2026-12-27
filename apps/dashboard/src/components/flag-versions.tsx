@@ -1,3 +1,4 @@
+import { Select } from "@/components/motion/select";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -365,21 +366,18 @@ export function FlagVersions({
           />
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-              <label className="relative inline-flex min-w-0 max-w-full items-center">
-                <GitBranch size={15} className="pointer-events-none absolute left-3.5" />
-                <select
-                  aria-label="Flag branch"
-                  className="h-9 max-w-56 cursor-pointer appearance-none truncate rounded-full border bg-card pr-9 pl-9 text-sm font-medium outline-ring"
+              <label className="inline-flex min-w-0 max-w-full items-center gap-2">
+                <GitBranch size={15} aria-hidden />
+                <Select
+                  label="Flag branch"
+                  className="max-w-56"
                   value={branch}
-                  onChange={(e) => select(e.target.value)}
-                >
-                  {branches.map((h) => (
-                    <option key={h.branch} value={h.branch}>
-                      {h.branch} · v{h.version}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown size={14} className="pointer-events-none absolute right-3.5" />
+                  onValueChange={select}
+                  options={branches.map((h) => ({
+                    value: h.branch,
+                    label: h.branch + " · v" + h.version,
+                  }))}
+                />
               </label>
               <span
                 className={

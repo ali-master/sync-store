@@ -4,13 +4,7 @@ import { Alert, AlertContent, AlertDescription, AlertIcon } from "@/components/m
 import { Button } from "@/components/motion/button/base";
 import { Checkbox } from "@/components/motion/checkbox";
 import { Input } from "@/components/motion/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/motion/select";
+import { Select } from "@/components/motion/select";
 import { bootstrapId, parseJson, policyFields, type Row } from "@/lib/console";
 import { useConsole } from "@/lib/console-actions";
 import { readKeyPolicy } from "@/lib/key-policy";
@@ -164,24 +158,15 @@ export function KeyInspector({
             <span className={labelClass}>Project</span>
             <input type="hidden" name="projectId" value={projectId} />
             <Select
+              label="Project"
               value={projectId}
               onValueChange={setProjectId}
               disabled={!selected._new || busy}
-            >
-              <SelectTrigger>
-                {/* The trigger takes no aria-label; this names it for screen readers. */}
-                <span className="sr-only">Project: </span>
-                <SelectValue placeholder={projectId} />
-              </SelectTrigger>
-              <SelectContent className="max-h-64 overflow-y-auto">
-                <SelectItem value="default">Default (existing data)</SelectItem>
-                {projects?.map((project) => (
-                  <SelectItem key={project._id} value={project._id}>
-                    {project.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              options={[
+                { value: "default", label: "Default (existing data)" },
+                ...(projects ?? []).map((project) => ({ value: project._id, label: project.name })),
+              ]}
+            />
             <p className={helpClass}>
               Project binding cannot change after creation. Create projects from the Projects page.
             </p>

@@ -1,3 +1,4 @@
+import { Select } from "@/components/motion/select";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/motion/button/base";
 import { useConsole } from "@/lib/console-actions";
@@ -67,18 +68,20 @@ export function KeyRotation({
           {status.allowOverlap && (
             <label className={labelClass}>
               Keep the previous secret valid for
-              <select
-                value={seconds}
-                onChange={(e) => setSeconds(Number(e.target.value))}
+              <Select
+                label="Keep the previous secret valid for"
+                className="mt-1 w-full"
+                value={String(seconds)}
+                onValueChange={(value) => setSeconds(Number(value))}
                 disabled={busy}
-                className="mt-1 block w-full rounded-md border bg-background p-2"
-              >
-                <option value="0">Revoke immediately</option>
-                <option value="900">15 minutes</option>
-                <option value="3600">1 hour</option>
-                <option value="86400">1 day</option>
-                <option value="604800">7 days</option>
-              </select>
+                options={[
+                  { value: "0", label: "Revoke immediately" },
+                  { value: "900", label: "15 minutes" },
+                  { value: "3600", label: "1 hour" },
+                  { value: "86400", label: "1 day" },
+                  { value: "604800", label: "7 days" },
+                ]}
+              />
             </label>
           )}
           <Button

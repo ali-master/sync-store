@@ -1,3 +1,4 @@
+import { JsonEditor, JsonDiff, decode } from "@/components/json";
 import { useState } from "react";
 import { Button } from "@/components/motion/button/base";
 import { display, prettyJson, type Row } from "@/lib/console";
@@ -25,7 +26,7 @@ export function HistoryInspector({ selected }: { selected: Row }) {
       </div>
       <label className="block space-y-1.5">
         <span className={labelClass}>Retained value</span>
-        <textarea
+        <JsonEditor
           readOnly
           rows={8}
           value={selected.isDeleted ? "Deleted" : prettyJson(selected.value)}
@@ -50,41 +51,26 @@ export function HistoryInspector({ selected }: { selected: Row }) {
       {historyPreview && (
         <section className="space-y-4 border-t pt-5">
           <h3 className="text-sm font-semibold">Review before restoring</h3>
-          <label className="block space-y-1.5">
-            <span className={labelClass}>Current value</span>
-            <textarea
-              readOnly
-              rows={6}
-              className={textareaClass}
-              value={
-                historyPreview.current && !historyPreview.current.isDeleted
-                  ? prettyJson(historyPreview.current.value)
-                  : "Deleted or missing"
-              }
-            />
-          </label>
+          <JsonDiff
+            before={
+              historyPreview.current && !historyPreview.current.isDeleted
+                ? decode(historyPreview.current.value)
+                : undefined
+            }
+            after={
+              historyPreview.snapshot.isDeleted ? undefined : decode(historyPreview.snapshot.value)
+            }
+            labels={["Current value", "Retained value"]}
+          />
           <details>
             <summary className="cursor-pointer text-sm font-medium marker:text-muted-foreground">
               Metadata changes
             </summary>
-            <label className="mt-3 block space-y-1.5">
-              <span className={labelClass}>Current metadata</span>
-              <textarea
-                readOnly
-                rows={3}
-                className={textareaClass}
-                value={historyPreview.current?.metadata || "null"}
-              />
-            </label>
-            <label className="mt-3 block space-y-1.5">
-              <span className={labelClass}>Retained metadata</span>
-              <textarea
-                readOnly
-                rows={3}
-                className={textareaClass}
-                value={historyPreview.snapshot.metadata || "null"}
-              />
-            </label>
+            <JsonDiff
+              before={decode(historyPreview.current?.metadata)}
+              after={decode(historyPreview.snapshot.metadata)}
+              labels={["Current metadata", "Retained metadata"]}
+            />
           </details>
           <p className={helpClass}>
             This creates a new version and notifies connected clients. If another client changes the
