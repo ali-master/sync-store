@@ -1,0 +1,176 @@
+{
+  "name": "@usex/sync-store-devtools",
+  "version": "1.0.0",
+  "description": "Trace, diagnose, replay and simulate Sync Store sessions across browsers, editors and CI",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ali-master/sync-store.git",
+    "directory": "packages/devtools"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    },
+    "./core": {
+      "types": "./dist/recorder.d.ts",
+      "import": "./dist/recorder.mjs",
+      "require": "./dist/recorder.js"
+    },
+    "./ui": {
+      "types": "./dist/panel.d.ts",
+      "import": "./dist/panel.mjs",
+      "require": "./dist/panel.js"
+    },
+    "./recorder": {
+      "types": "./dist/recorder.d.ts",
+      "import": "./dist/recorder.mjs",
+      "require": "./dist/recorder.js"
+    },
+    "./replay": {
+      "types": "./dist/replay.d.ts",
+      "import": "./dist/replay.mjs",
+      "require": "./dist/replay.js"
+    },
+    "./inspector": {
+      "types": "./dist/inspector.d.ts",
+      "import": "./dist/inspector.mjs",
+      "require": "./dist/inspector.js"
+    },
+    "./diagnostics": {
+      "types": "./dist/diagnostics.d.ts",
+      "import": "./dist/diagnostics.mjs",
+      "require": "./dist/diagnostics.js"
+    },
+    "./timeline": {
+      "types": "./dist/view.d.ts",
+      "import": "./dist/view.mjs",
+      "require": "./dist/view.js"
+    },
+    "./simulation": {
+      "types": "./dist/simulation.d.ts",
+      "import": "./dist/simulation.mjs",
+      "require": "./dist/simulation.js"
+    },
+    "./breakpoints": {
+      "types": "./dist/breakpoints.d.ts",
+      "import": "./dist/breakpoints.mjs",
+      "require": "./dist/breakpoints.js"
+    },
+    "./reports": {
+      "types": "./dist/report.d.ts",
+      "import": "./dist/report.mjs",
+      "require": "./dist/report.js"
+    },
+    "./plugins": {
+      "types": "./dist/plugins.d.ts",
+      "import": "./dist/plugins.mjs",
+      "require": "./dist/plugins.js"
+    },
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "import": "./dist/vite.mjs",
+      "require": "./dist/vite.js"
+    },
+    "./next": {
+      "types": "./dist/next.d.ts",
+      "import": "./dist/next.mjs",
+      "require": "./dist/next.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.mjs",
+      "require": "./dist/react.js"
+    },
+    "./vue": {
+      "types": "./dist/vue.d.ts",
+      "import": "./dist/vue.mjs",
+      "require": "./dist/vue.js"
+    },
+    "./nuxt": {
+      "types": "./dist/nuxt.d.ts",
+      "import": "./dist/nuxt.mjs",
+      "require": "./dist/nuxt.js"
+    },
+    "./svelte": {
+      "types": "./dist/svelte.d.ts",
+      "import": "./dist/svelte.mjs",
+      "require": "./dist/svelte.js"
+    },
+    "./cli": {
+      "types": "./dist/cli.d.ts",
+      "import": "./dist/cli.mjs",
+      "require": "./dist/cli.js"
+    },
+    "./mcp": {
+      "types": "./dist/mcp.d.ts",
+      "import": "./dist/mcp.mjs",
+      "require": "./dist/mcp.js"
+    },
+    "./ai": {
+      "types": "./dist/ai.d.ts",
+      "import": "./dist/ai.mjs",
+      "require": "./dist/ai.js"
+    },
+    "./universe": {
+      "types": "./dist/universe.d.ts",
+      "import": "./dist/universe.mjs",
+      "require": "./dist/universe.js"
+    },
+    "./tabs": {
+      "types": "./dist/tabs.d.ts",
+      "import": "./dist/tabs.mjs",
+      "require": "./dist/tabs.js"
+    },
+    "./testing": {
+      "types": "./dist/generate.d.ts",
+      "import": "./dist/generate.mjs",
+      "require": "./dist/generate.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "cli.mjs"
+  ],
+  "scripts": {
+    "build": "bun --bun tsdown",
+    "test": "bun test test",
+    "test:types": "tsc --noEmit",
+    "prepack": "bun run build",
+    "build:extensions": "bash extensions/build.sh",
+    "test:extensions": "node scripts/extensions.mjs",
+    "test:browser": "node scripts/browser.mjs",
+    "test:select": "node scripts/select.mjs"
+  },
+  "devDependencies": {
+    "@usex/sync-store-sdk": "workspace:*",
+    "@usex/sync-store-tsconfig": "workspace:*",
+    "typescript": "^7.1.2",
+    "@types/three": "^0.188.0",
+    "playwright": "1.62.1"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "packageManager": "bun@1.4.5",
+  "peerDependencies": {
+    "@usex/sync-store-sdk": "^0.5.1"
+  },
+  "bin": {
+    "sync-store-devtools": "./cli.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "ai": "^7.1.21",
+    "jsonpath-plus": "^11.3.0",
+    "three": "^0.188.0",
+    "zod": "^4.6.7",
+    "@types/json-schema": "^7.0.15"
+  }
+}
