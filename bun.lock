@@ -179,6 +179,7 @@
       "devDependencies": {
         "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
+        "@usex/sync-store-devtools": "workspace:*",
         "@vitejs/plugin-react-swc": "^4.3.3",
         "typescript": "^7.1.2",
         "vite": "^8.4.6",

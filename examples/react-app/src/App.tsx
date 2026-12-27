@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { createSelectBox } from "../../../packages/devtools/src/ui/select";
+import { json } from "../../../packages/devtools/src/ui/json";
+import { colorEditor } from "../../../packages/devtools/src/ui/editor";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SyncStore } from "@usex/sync-store-sdk";
 import logo from "../../../assets/logo.svg";
 import "./App.css";
@@ -36,6 +39,65 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [events, setEvents] = useState<Activity[]>([]);
   const clients = useRef<Pair | null>(null);
+  const demoTrigger = useRef<HTMLButtonElement>(null);
+  const [demoRequested, setDemoRequested] = useState(
+    () => import.meta.env.DEV && new URLSearchParams(location.search).has("devtools"),
+  );
+  const transport = useRef<HTMLSpanElement>(null);
+  const selector = useRef<ReturnType<typeof createSelectBox> | null>(null);
+  useLayoutEffect(() => {
+    const config = {
+      label: "Transport",
+      value: mode,
+      disabled: active || busy,
+      controlled: true,
+      options: [
+        { value: "websocket", label: "WebSocket · real-time" },
+        { value: "http", label: "HTTP · polling" },
+      ],
+      onValueChange: (value: string) => setMode(value as typeof mode),
+    };
+    if (selector.current) selector.current.update(config);
+    else selector.current = createSelectBox(transport.current!, config);
+  }, [mode, active, busy]);
+  useLayoutEffect(
+    () => () => {
+      selector.current?.dispose();
+      selector.current = null;
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const pair = clients.current;
+    let cancelled = false;
+    let cleanup: (() => void) | undefined;
+    async function attach() {
+      if (active && pair) {
+        const { createDevtools, mountDevtools } = await import("@usex/sync-store-devtools");
+        if (cancelled) return;
+        const tools = createDevtools({ Writer: pair[0], Replica: pair[1] });
+        const unmount = mountDevtools(tools, undefined, { dock: { reserveSpace: true } });
+        cleanup = () => {
+          unmount();
+          tools.dispose();
+        };
+      } else if (demoRequested && !active) {
+        const { showDemo } = await import("./trace-demo");
+        if (!cancelled && demoTrigger.current) cleanup = showDemo(demoTrigger.current);
+      }
+    }
+    void attach().catch(() => {
+      if (cancelled) return;
+      setDemoRequested(false);
+      setError("Could not load Sync Store DevTools. Check the development build.");
+    });
+    return () => {
+      cancelled = true;
+      cleanup?.();
+    };
+  }, [active, demoRequested]);
 
   useEffect(() => {
     const pair = clients.current;
@@ -166,6 +228,7 @@ export default function App() {
         setConnected([false, false]);
         throw failure.reason;
       }
+      setDemoRequested(false);
       setActive(true);
       setNotice("Both clients are ready. Save a value to see it arrive on Client B.");
     });
@@ -220,6 +283,28 @@ export default function App() {
           <span className="muted">Playground</span>
         </a>
         <nav aria-label="Project links">
+          {import.meta.env.DEV && !active && (
+            <button
+              type="button"
+              ref={demoTrigger}
+              className="demo-trigger"
+              onClick={() => setDemoRequested(true)}
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                aria-hidden="true"
+              >
+                <rect x="2" y="3" width="16" height="14" rx="3" />
+                <path d="M2 11h16M6 14h3" />
+              </svg>
+              DevTools demo
+            </button>
+          )}
           <a href={docsUrl} target="_blank" rel="noreferrer">
             Documentation ↗
           </a>
@@ -279,14 +364,7 @@ export default function App() {
             </label>
             <label>
               Transport
-              <select
-                value={mode}
-                onChange={(e) => setMode(e.target.value as typeof mode)}
-                disabled={active || busy}
-              >
-                <option value="websocket">WebSocket · real-time</option>
-                <option value="http">HTTP · polling</option>
-              </select>
+              <span className="transport-select" ref={transport} />
             </label>
             {active ? (
               <button
@@ -393,14 +471,17 @@ export default function App() {
               <label className="sr-only" htmlFor="json-value">
                 JSON value
               </label>
-              <textarea
-                id="json-value"
-                className="code-editor"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                spellCheck={false}
-                aria-describedby="editor-help"
-              />
+              <span className="jx-edit">
+                <textarea
+                  ref={colorEditor}
+                  id="json-value"
+                  className="code-editor"
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  spellCheck={false}
+                  aria-describedby="editor-help"
+                />
+              </span>
               <div className="editor-help" id="editor-help">
                 A draft until you save. Objects, arrays and JSON primitives are supported.
               </div>
@@ -474,9 +555,8 @@ export default function App() {
                   className="code-editor replica-value"
                   aria-label="Replica value"
                   aria-live="polite"
-                >
-                  {JSON.stringify(replica.value, null, 2)}
-                </pre>
+                  dangerouslySetInnerHTML={{ __html: json(replica.value) }}
+                />
               ) : (
                 <div className="empty-replica">
                   <span className="empty-symbol">⇄</span>

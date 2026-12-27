@@ -1,9 +1,12 @@
+import { uiStyles } from "../../../packages/devtools/src/ui/styles";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.tsx";
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
+const root = document.getElementById("root")!;
+ReactDOM.createRoot(root).render(
   <React.StrictMode>
+    <style>{uiStyles}</style>
     <App />
   </React.StrictMode>,
 );

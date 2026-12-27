@@ -32,10 +32,11 @@ commands from the repository root:
 ```sh
 bun install --frozen-lockfile
 bun run --cwd packages/client-sdk build
+bun run --cwd packages/devtools build
 bun run --cwd examples/react-app dev
 ```
 
-Open the URL printed in the terminal. The
+Open the URL printed in the terminal. Choose **DevTools demo** to replay a synthetic trace without an API. Drag the six dots to dock on the left, right or bottom, or drop in the middle for a floating window. Append `?devtools` to start with the dock open. You can keep editing the playground while inspecting events. Once both real clients connect, open the floating [DevTools dock](../packages/devtools/README.md) to watch the live session. The
 [playground walkthrough](../apps/docs/content/docs/playground.mdx) explains its controls
 and how to interpret connection and delivery status.
 
