@@ -65,6 +65,8 @@ test("independent tags, interrupted releases and explicit version bumps", (t) =>
   save("kv", "0.2.0");
   commit("initial");
   assert.throws(() => plan(folders), /baseline/);
+  save("devtools", "1.0.0");
+  assert.equal(plan(["devtools"])[0].tag, "devtools-v1.0.0");
   save("audit", "0.1.0");
   commit("feat(audit): publish signed audit client");
   const [first] = plan(["audit"]);

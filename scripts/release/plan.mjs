@@ -14,6 +14,7 @@ const firstReleases = [
   "chaos",
   "cli",
   "database",
+  "devtools",
   "edge",
   "emulator",
   "experiments",
@@ -101,7 +102,11 @@ export function plan(folders = packages) {
         "false",
         "Fetch full history and tags",
       );
-      assert.equal(version, "0.1.0", "Missing release baseline for " + name);
+      assert.equal(
+        version,
+        folder === "devtools" ? "1.0.0" : "0.1.0",
+        "Missing release baseline for " + name,
+      );
       changes.push({ folder, dir, name, version, previous: null, tag: prefix + version });
       continue;
     }

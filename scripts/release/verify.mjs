@@ -59,7 +59,7 @@ try {
     run(dir, "bun", "pm", "pack", "--ignore-scripts", "--filename", file, "--quiet");
     const contents = execFileSync("tar", ["-tzf", file], { encoding: "utf8" }).trim().split("\n");
     for (const path of contents) {
-      if (folder === "cli" && path === "package/cli.mjs") continue;
+      if ((folder === "cli" || folder === "devtools") && path === "package/cli.mjs") continue;
       assert(
         /^package\/(package\.json|README\.md|LICENSE(\.md)?|dist\/[\w./-]+\.(?:[cm]?js|d\.[cm]?ts)(?:\.map)?)$/.test(
           path,
